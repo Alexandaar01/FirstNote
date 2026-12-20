@@ -3,7 +3,7 @@
 Everything runs on your own computer. There is no server.
 """
 
-__version__ = "0.6.0"
+__version__ = "0.6.1"
 
 # Where the update checker looks for new releases (owner/repo on GitHub).
 UPDATE_REPO = "Alexandaar01/FirstNote"

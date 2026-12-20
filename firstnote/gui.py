@@ -24,13 +24,24 @@ from . import __version__
 from .library import data_dir
 
 THEMES = {
-    "dark": dict(bg="#12141a", card="#1b1e27", card2="#232734", text="#eceef3", muted="#9097a6",
-                 accent="#7c6cff", accent2="#22c1c3", line="#2c3140", entry="#151820",
+    "dark": dict(bg="#0f1118", card="#181b25", card2="#222636", text="#eef0f6", muted="#939aab",
+                 accent="#7c6cff", accent2="#22c1c3", line="#2a2f40", entry="#12151d",
                  good="#3ecf8e", warn="#f5b74e", bad="#ff5d6c", key_white="#f4f5f8", key_black="#1b1e27"),
-    "light": dict(bg="#f3f4f8", card="#ffffff", card2="#eef0f6", text="#171a21", muted="#5f6676",
-                  accent="#5b4cf0", accent2="#0aa5a8", line="#dfe2ea", entry="#f7f8fb",
+    "light": dict(bg="#eef0f7", card="#ffffff", card2="#eceff8", text="#161923", muted="#5d6577",
+                  accent="#5b4cf0", accent2="#0aa5a8", line="#dde1ec", entry="#f6f7fb",
                   good="#1f9d63", warn="#c98500", bad="#e0384a", key_white="#ffffff", key_black="#232734"),
 }
+
+
+def make_colors(prefs):
+    """The colours for the chosen theme (dark or light) and colour scheme."""
+    from . import settings
+    c = dict(THEMES.get(prefs.get("theme", "dark"), THEMES["dark"]))
+    accent, accent2 = settings.palette_colors(prefs)
+    if prefs.get("theme") == "light":          # a little deeper so white text and thin lines stay readable on white
+        accent, accent2 = mix(accent, "#000000", 0.14), mix(accent2, "#000000", 0.14)
+    c["accent"], c["accent2"] = accent, accent2
+    return c
 
 
 def severity_color(c, score):
@@ -43,8 +54,8 @@ def asset(name):
     return os.path.join(base, "assets", name)
 
 
-def set_window_icon(root):
-    """Give the window, the Dock/taskbar and Alt-Tab the FirstNote icon instead of the default Tk one."""
+def set_window_icon(root, accent="#7c6cff", accent2="#22c1c3"):
+    """Give the window, the Dock/taskbar and Alt-Tab the FirstNote icon, painted in the user's colours."""
     if os.name == "nt":
         try:    # tell Windows this is its own app, so the taskbar shows our icon and not Python's
             import ctypes
@@ -56,10 +67,17 @@ def set_window_icon(root):
         except tk.TclError:
             pass
     try:
-        root._icon_image = tk.PhotoImage(file=asset("icon-256.png"))      # keep a reference so it isn't dropped
-        root.iconphoto(True, root._icon_image)
+        from . import icon
+        root._icon_image = tk.PhotoImage(data=icon.tk_data(accent, accent2))
+    except Exception:                                                       # no numpy mask file: use the picture as shipped
+        try:
+            root._icon_image = tk.PhotoImage(file=asset("icon-256.png"))
+        except tk.TclError:
+            return                                                          # a missing icon is never worth a crash
+    try:
+        root.iconphoto(True, root._icon_image)                              # keep a reference so it isn't dropped
     except tk.TclError:
-        pass                                                              # a missing icon is never worth a crash
+        pass
 
 
 def wheel_pixels(num, delta, platform):
@@ -77,23 +95,55 @@ def wheel_pixels(num, delta, platform):
     return -max(-240, min(240, int(delta / 120 * 60)))
 
 
-class FlatButton(tk.Label):
-    """A button that looks the same on Mac, Windows and Linux."""
+def rounded(cv, x0, y0, x1, y1, r, **kw):
+    """A rounded rectangle on a canvas (Tk has none built in), drawn as a smoothed polygon."""
+    pts = [x0 + r, y0, x1 - r, y0, x1, y0, x1, y0 + r, x1, y1 - r, x1, y1, x1 - r, y1,
+           x0 + r, y1, x0, y1, x0, y1 - r, x0, y0 + r, x0, y0]
+    return cv.create_polygon(pts, smooth=True, **kw)
+
+
+def mix(a, b, t):
+    """The colour a fraction t of the way from colour a to colour b (both '#rrggbb')."""
+    ca, cb = _rgb(a), _rgb(b)
+    return "#%02x%02x%02x" % tuple(int(ca[i] + (cb[i] - ca[i]) * t) for i in range(3))
+
+
+class FlatButton(tk.Canvas):
+    """A rounded button that looks the same on Mac, Windows and Linux, and lights up under the mouse."""
 
     def __init__(self, parent, text, command, app, kind="primary", **kw):
-        self.app, self.kind, self.command = app, kind, command
-        super().__init__(parent, text=text, cursor="hand2", padx=16, pady=8, font=app.f_button, **kw)
-        self.bind("<Button-1>", lambda e: self.command())
+        self.app, self.kind, self.command, self.text, self.state = app, kind, command, text, "normal"
+        font = app.f_button
+        super().__init__(parent, width=font.measure(text) + 36, height=font.metrics("linespace") + 18,
+                         highlightthickness=0, bd=0, bg=parent["bg"], cursor="hand2")
+        self.bind("<Button-1>", lambda e: self.state == "normal" and self.command())
         self.bind("<Enter>", lambda e: self.paint(hover=True))
         self.bind("<Leave>", lambda e: self.paint())
         self.paint()
 
     def paint(self, hover=False):
         c = self.app.c
-        if self.kind == "primary":
-            self.config(bg=c["accent2"] if hover else c["accent"], fg="#ffffff")
+        self.delete("all")
+        w, h = int(self["width"]), int(self["height"])
+        if self.state == "disabled":
+            fill, fg = c["card2"], c["muted"]
+        elif self.kind == "primary":
+            fill, fg = (mix(c["accent"], c["accent2"], 0.55) if hover else c["accent"]), "#ffffff"
         else:
-            self.config(bg=c["line"] if hover else c["card2"], fg=c["text"])
+            fill, fg = (mix(c["card2"], c["accent"], 0.25) if hover else c["card2"]), c["text"]
+        edge = fill if self.kind == "primary" or self.state == "disabled" else mix(c["card2"], c["muted"], 0.35)
+        rounded(self, 1, 1, w - 1, h - 1, 10, fill=fill, outline=edge)
+        self.create_text(w / 2, h / 2, text=self.text, fill=fg, font=self.app.f_button)
+
+    def configure(self, cnf=None, **kw):
+        if "state" in kw or "text" in kw:
+            self.state = kw.pop("state", self.state)
+            self.text = kw.pop("text", self.text)
+            self.paint()
+        if cnf or kw:
+            super().configure(cnf, **kw)
+
+    config = configure
 
 
 class App:
@@ -104,14 +154,16 @@ class App:
         self._ui_queue = queue.Queue()
         self.lib_path = Library().path
         self.prefs = settings.load()
-        self.c = THEMES[self.prefs.get("theme", "dark")]
+        self.c = make_colors(self.prefs)
         self.contour = ""
+        self.wave_phase = 0.0
+        self._busy, self._progress_exact = 0, False
         self.rec_active = False
         self.recorder = None
         self.rec_window = None
         self.page_name = "check"
         root.title(f"FirstNote {__version__}")
-        set_window_icon(root)
+        set_window_icon(root, *settings.palette_colors(self.prefs))
         root.geometry("1060x760")
         root.minsize(900, 740)
         root.protocol("WM_DELETE_WINDOW", self.quit)
@@ -126,7 +178,10 @@ class App:
 
         self.query = tk.StringVar()
         self.status_text = tk.StringVar(value="Ready. Your music stays on this computer.")
+        self.header_icon = None
+        self._make_header_icon()
         self.build()
+        self._animate()
         self._drain_ui_queue()
         self.background(self._startup)
         # Files dropped on the app icon (Mac) or passed when opening the app (all systems).
@@ -151,15 +206,22 @@ class App:
         self.sidebar = tk.Frame(body, bg=c["bg"], width=190)
         self.sidebar.pack(side="left", fill="y", padx=(18, 0), pady=18)
         self.sidebar.pack_propagate(False)
-        self.nav = {}
+        self.nav, self.nav_strip = {}, {}
         for key, label in [("check", "Check a song"), ("write", "Write notes"),
                            ("library", "Song library"), ("history", "History"),
                            ("help", "Help"), ("settings", "Settings")]:
-            b = tk.Label(self.sidebar, text=label, anchor="w", padx=14, pady=10, cursor="hand2",
+            row = tk.Frame(self.sidebar, bg=c["bg"])
+            row.pack(fill="x", pady=2)
+            strip = tk.Frame(row, width=4, bg=c["bg"])
+            strip.pack(side="left", fill="y")
+            b = tk.Label(row, text=label, anchor="w", padx=12, pady=10, cursor="hand2",
                          font=self.f_body, bg=c["bg"], fg=c["muted"])
-            b.pack(fill="x", pady=2)
+            b.pack(side="left", fill="x", expand=True)
             b.bind("<Button-1>", lambda e, k=key: self.show_page(k))
+            b.bind("<Enter>", lambda e, k=key: self.page_name != k and self.nav[k].config(bg=c["card"], fg=c["text"]))
+            b.bind("<Leave>", lambda e, k=key: self.page_name != k and self.nav[k].config(bg=c["bg"], fg=c["muted"]))
             self.nav[key] = b
+            self.nav_strip[key] = strip
         tk.Label(self.sidebar, text="Your music never\nleaves this computer.", justify="left",
                  font=self.f_small, bg=c["bg"], fg=c["muted"]).pack(side="bottom", anchor="w", padx=14)
 
@@ -212,8 +274,23 @@ class App:
     def _ignore_sideways(self, event):
         return "break"                                   # a sideways swipe must not scroll the page up and down
 
+    def _make_header_icon(self):
+        from . import icon, settings
+        accent, accent2 = settings.palette_colors(self.prefs)
+        try:
+            self.header_icon = tk.PhotoImage(data=icon.tk_data(accent, accent2)).subsample(4)    # 256 px -> 64 px
+        except Exception:
+            self.header_icon = None
+
+    def refresh_icon(self):
+        """Repaint the window icon and the header icon in the current colours."""
+        from . import settings
+        set_window_icon(self.root, *settings.palette_colors(self.prefs))
+        self._make_header_icon()
+        self.draw_header()
+
     def draw_header(self):
-        """Gradient background with a soft sound wave, drawn in code (no image files)."""
+        """Gradient background, drawn in code (no image files). The sound wave on top is animated by draw_wave."""
         cv, c = self.header, self.c
         cv.delete("all")
         w, h = max(cv.winfo_width(), 2), 116
@@ -222,30 +299,73 @@ class App:
             t = x / w
             col = "#%02x%02x%02x" % tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
             cv.create_rectangle(x, 0, x + 4, h, fill=col, outline=col)
-        # The wave sits on the right, clear of the title.
-        x0 = int(w * 0.42)
-        for k, (amp, alpha) in enumerate([(26, "#ffffff"), (14, "#e8e4ff")]):
-            pts = []
-            for x in range(x0, w + 8, 6):
-                env = math.sin(math.pi * (x - x0) / (w - x0))
-                pts += [x, h * 0.5 + amp * env * math.sin(x / (22 + 9 * k) + k) * math.cos((x - x0) / 120)]
-            cv.create_line(*pts, fill=alpha, width=2 - k * 0.5, smooth=True, stipple="gray50" if k else "")
-        cv.create_text(28, 38, text="FirstNote", anchor="w", fill="#ffffff", font=self.f_title)
-        cv.create_text(30, 72, text="Make sure your music is all yours.", anchor="w", fill="#f2f0ff", font=self.f_body)
+        if getattr(self, "header_icon", None):
+            cv.create_image(24, 18, image=self.header_icon, anchor="nw")
+        left = 104 if getattr(self, "header_icon", None) else 30
+        cv.create_text(left, 40, text="FirstNote", anchor="w", fill="#ffffff", font=self.f_title)
+        cv.create_text(left + 2, 76, text="Make sure your music is all yours.", anchor="w", fill="#f2f0ff", font=self.f_body)
         # The version, in a clear label right beside the name.
-        x = 28 + self.f_title.measure("FirstNote") + 14
+        x = left + self.f_title.measure("FirstNote") + 14
         chip = f"Version {__version__}"
-        cv.create_rectangle(x, 26, x + self.f_small.measure(chip) + 20, 52, fill="#ffffff", outline="", stipple="gray25")
-        cv.create_text(x + 10, 39, text=chip, anchor="w", fill="#ffffff", font=self.f_button)
+        rounded(cv, x, 28, x + self.f_small.measure(chip) + 24, 54, 13, fill=mix(c["accent"], "#ffffff", 0.25), outline="")
+        cv.create_text(x + 12, 41, text=chip, anchor="w", fill="#ffffff", font=self.f_button)
         if self.rec_active:  # impossible to miss: a red banner whenever the microphone is open
             cv.create_rectangle(0, h - 30, w, h, fill="#d6283b", outline="")
             cv.create_text(w / 2, h - 15, text="●  RECORDING  -  the microphone is on", fill="#ffffff", font=self.f_button)
+        self.draw_wave()
+
+    def draw_wave(self):
+        """Two soft sound waves on the right of the header that drift slowly. Cheap: only these lines are redrawn."""
+        cv = self.header
+        cv.delete("wave")
+        w, h = max(cv.winfo_width(), 2), 116
+        x0 = int(w * 0.42)
+        for k, (amp, colour) in enumerate([(26, "#ffffff"), (14, "#e8e4ff")]):
+            pts = []
+            for x in range(x0, w + 8, 6):
+                env = math.sin(math.pi * (x - x0) / (w - x0))
+                pts += [x, h * 0.5 + amp * env * math.sin(x / (22 + 9 * k) + k + self.wave_phase * (1 + k * 0.6))
+                        * math.cos((x - x0) / 120)]
+            cv.create_line(*pts, fill=colour, width=2 - k * 0.5, smooth=True, stipple="gray50" if k else "", tags="wave")
+
+    def _animate(self):
+        """Move the header wave a little, about 15 times a second, and pulse the progress bar while work is running."""
+        try:
+            if not self.rec_active:                           # keep the recording banner perfectly still
+                self.wave_phase += 0.18
+                self.draw_wave()
+            self._pulse_progress()
+            self._anim_id = self.root.after(70, self._animate)
+        except tk.TclError:
+            pass                                              # the window was closed
+
+    def _pulse_progress(self):
+        if self._busy > 0 and not self._progress_exact:
+            self.progress.delete("all")
+            x = (time.time() * 220) % 260 - 80
+            rounded(self.progress, max(0, x), 0, min(180, x + 80), 6, 3, fill=self.c["accent"], outline="")
 
     def card(self, parent, **pack):
-        f = tk.Frame(parent, bg=self.c["card"], padx=22, pady=14, highlightthickness=1,
-                     highlightbackground=self.c["line"])
-        f.pack(fill="x", pady=(0, 14), **pack)
-        return f
+        """A rounded card. Returns the frame inside it; put your widgets there."""
+        c = self.c
+        outer = tk.Canvas(parent, bg=parent["bg"], highlightthickness=0, bd=0, height=40)
+        inner = tk.Frame(outer, bg=c["card"], padx=16, pady=8)
+        pad = 8
+        win = outer.create_window(pad, pad, window=inner, anchor="nw")
+
+        def redraw(_=None):
+            w = max(outer.winfo_width(), 2)
+            h = inner.winfo_reqheight() + 2 * pad
+            outer.delete("bg")
+            rounded(outer, 1, 1, w - 1, h - 1, 16, fill=c["card"], outline=c["line"], tags="bg")
+            outer.tag_lower("bg")
+            outer.itemconfig(win, width=max(w - 2 * pad, 2))
+            outer.configure(height=h, width=inner.winfo_reqwidth() + 2 * pad)   # so the page knows how wide it needs to be
+
+        outer.bind("<Configure>", redraw)
+        inner.bind("<Configure>", redraw)
+        outer.pack(fill="x", pady=(0, 14), **pack)
+        return inner
 
     def label(self, parent, text, kind="body", **kw):
         c = self.c
@@ -263,6 +383,7 @@ class App:
         self.page_name = key
         for k, b in self.nav.items():
             b.config(bg=self.c["card2"] if k == key else self.c["bg"], fg=self.c["text"] if k == key else self.c["muted"])
+            self.nav_strip[k].config(bg=self.c["accent"] if k == key else self.c["bg"])
         for w in self.main.winfo_children():
             w.destroy()
         self.scroll.yview_moveto(0)
@@ -342,9 +463,19 @@ class App:
         c = self.c
         row = tk.Frame(self.results, bg=c["card"])
         row.pack(fill="x", pady=4)
-        bar = tk.Canvas(row, width=120, height=10, bg=c["line"], highlightthickness=0)
+        bar = tk.Canvas(row, width=120, height=10, bg=c["card"], highlightthickness=0)
         bar.pack(side="left", pady=6)
-        bar.create_rectangle(0, 0, int(120 * h.score), 10, fill=severity_color(c, h.score), outline="")
+        fill = severity_color(c, h.score)
+
+        def grow(step=1):                                     # the bar slides out to its length
+            try:
+                bar.delete("all")
+                rounded(bar, 1, 1, max(8, 119 * h.score * min(1, step / 8)), 9, 4, fill=fill, outline=fill)
+                if step < 8:
+                    bar.after(25, grow, step + 1)
+            except tk.TclError:
+                pass                                          # the page changed meanwhile
+        grow()
         tk.Label(row, text=f"{h.score:.0%}", width=5, font=self.f_button, bg=c["card"], fg=c["text"]).pack(side="left")
         text = tk.Frame(row, bg=c["card"])
         text.pack(side="left", fill="x", expand=True)
@@ -490,6 +621,10 @@ class App:
         self.draw_header()
 
     def quit(self):
+        try:
+            self.root.after_cancel(self._anim_id)
+        except (AttributeError, tk.TclError, ValueError):
+            pass
         self.close_recorder()
         self.root.destroy()
 
@@ -973,9 +1108,23 @@ class App:
         row = tk.Frame(look, bg=c["card"])
         row.pack(anchor="w", pady=(8, 0))
         FlatButton(row, "Dark", lambda: self.set_theme("dark"), self,
-                   kind="primary" if self.c is THEMES["dark"] else "secondary").pack(side="left")
+                   kind="primary" if self.prefs.get("theme", "dark") == "dark" else "secondary").pack(side="left")
         FlatButton(row, "Light", lambda: self.set_theme("light"), self,
-                   kind="primary" if self.c is THEMES["light"] else "secondary").pack(side="left", padx=8)
+                   kind="primary" if self.prefs.get("theme") == "light" else "secondary").pack(side="left", padx=8)
+        self.label(look, "Colours (these also colour the app icon, the header and the Dock or taskbar icon while "
+                         "FirstNote is open)", "small", wraplength=640).pack(anchor="w", pady=(14, 6))
+        swatches = tk.Frame(look, bg=c["card"])
+        swatches.pack(anchor="w")
+        from . import settings
+        for name, (label, a1, a2) in settings.PALETTES.items():
+            self._swatch(swatches, name, label, a1, a2)
+        self._swatch(swatches, "custom", "Custom", *settings.palette_colors({**self.prefs, "palette": "custom"}))
+        row2 = tk.Frame(look, bg=c["card"])
+        row2.pack(anchor="w", pady=(10, 0))
+        FlatButton(row2, "Pick my own colours...", self.pick_custom_colors, self, kind="secondary").pack(side="left")
+        self.label(look, "The file icon of the app itself (in Finder, Explorer or the pinned taskbar icon) keeps the "
+                         "original colours; your colours show on the window, in the Dock or taskbar while the app runs, "
+                         "and in the header.", "small", wraplength=640).pack(anchor="w", pady=(8, 0))
 
         search = self.card(self.main)
         self.label(search, "Web search", "body").pack(anchor="w")
@@ -1045,16 +1194,50 @@ class App:
                                                  "Your song library and history are not touched."):
             msg = repair.reset_settings()
             self.prefs = settings.load()
-            self.c = THEMES[self.prefs.get("theme", "dark")]
+            self.c = make_colors(self.prefs)
             self.build()
             self.set_status(msg)
+
+    def _swatch(self, parent, name, label, a1, a2):
+        """A small rounded colour sample you can click; the chosen one has a ring round it."""
+        c = self.c
+        cell = tk.Frame(parent, bg=c["card"])
+        cell.pack(side="left", padx=(0, 10))
+        cv = tk.Canvas(cell, width=64, height=44, bg=c["card"], highlightthickness=0, cursor="hand2")
+        cv.pack()
+        chosen = self.prefs.get("palette", "violet") == name
+        rounded(cv, 2, 2, 62, 42, 12, fill=c["text"] if chosen else c["card"], outline=c["text"] if chosen else c["line"])
+        for i in range(8):                                    # a two-colour gradient inside the ring
+            cv.create_rectangle(6 + i * 6.5, 7, 12.5 + i * 6.5, 37, fill=mix(a1, a2, i / 7), outline="")
+        cv.bind("<Button-1>", lambda e: self.set_palette(name))
+        self.label(cell, label, "small").pack()
+
+    def set_palette(self, name):
+        from . import settings
+        self.prefs["palette"] = name
+        settings.save(self.prefs)
+        self.c = make_colors(self.prefs)
+        self.build()
+        self.refresh_icon()
+
+    def pick_custom_colors(self):
+        from tkinter import colorchooser
+        from . import settings
+        first = colorchooser.askcolor(color=self.prefs.get("custom_accent"), title="Pick the main colour")[1]
+        if not first:
+            return
+        second = colorchooser.askcolor(color=self.prefs.get("custom_accent2"), title="Pick the second colour")[1]
+        if second:
+            self.prefs.update(custom_accent=first, custom_accent2=second)
+            self.set_palette("custom")
 
     def set_theme(self, name):
         from . import settings
         self.prefs["theme"] = name
         settings.save(self.prefs)
-        self.c = THEMES[name]
+        self.c = make_colors(self.prefs)
         self.build()
+        self.refresh_icon()
 
     # ---------- helpers ----------
 
@@ -1077,18 +1260,24 @@ class App:
     def set_progress(self, done, total):
         def draw():
             self.progress.delete("all")
-            if total:
-                self.progress.create_rectangle(0, 0, 180 * min(1, done / total), 6, fill=self.c["accent"], outline="")
+            self._progress_exact = bool(total and done > 0 and done < total)
+            if self._progress_exact:
+                rounded(self.progress, 0, 0, max(6, 180 * min(1, done / total)), 6, 3, fill=self.c["accent"], outline="")
         self.ui(draw)
 
     def background(self, fn, *args):
         def wrapper():
+            self._busy += 1
             try:
                 fn(*args)
             except Exception as e:
                 msg = str(e)
                 self.ui(lambda: messagebox.showerror("FirstNote", msg))
                 self.set_status("")
+            finally:
+                self._busy -= 1
+                if self._busy <= 0:
+                    self.ui(lambda: self.progress.delete("all") if not self._progress_exact else None)
         threading.Thread(target=wrapper, daemon=True).start()
 
     # ---------- actions ----------

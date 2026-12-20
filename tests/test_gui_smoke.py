@@ -9,6 +9,18 @@ import pytest
 tk = pytest.importorskip("tkinter")
 
 
+def texts_on_screen(widget):
+    """Every label and button text inside a widget (buttons are drawn on canvases, so ask them directly)."""
+    out = []
+    for ch in widget.winfo_children():
+        if ch.winfo_class() == "Label":
+            out.append(ch.cget("text"))
+        elif hasattr(ch, "text"):
+            out.append(ch.text)
+        out += texts_on_screen(ch)
+    return out
+
+
 @pytest.fixture
 def app(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
@@ -193,7 +205,7 @@ def test_recent_files_and_results_screen(app, tmp_path):
     app.show_results(check_notes(notes, None, 120, lib, "idea.mid"))
     lib.close()
     app.root.update()
-    assert "empty" in " ".join(w.cget("text") for w in app.results.winfo_children() if w.winfo_class() == "Label")
+    assert "empty" in " ".join(texts_on_screen(app.results))
     assert app.last_result["file"] == "idea.mid"
 
 
@@ -230,9 +242,8 @@ def test_history_page_and_folder_check(app, tmp_path):
     assert [e["file"].endswith("one.mid") for e in items] == [True]
     app.show_page("history")
     app.root.update()
-    texts = [w.cget("text") for w in app.main.winfo_children()[1].winfo_children()[0].winfo_children()
-             if w.winfo_class() == "Label"]
-    assert any(t in ("NOT ENOUGH TO CHECK", "DIFFERENT") or t.isupper() for t in texts)
+    shown = texts_on_screen(app.main)
+    assert "one.mid" in shown and any(t.isupper() and len(t) > 5 for t in shown)
     assert "one.mid" in history.to_csv(items)
     history.clear()
     assert history.load() == []
@@ -243,16 +254,32 @@ def test_version_is_shown_in_the_title_and_settings_has_repair(app):
     assert __version__ in app.root.title()
     app.show_page("settings")
     app.root.update()
-    texts = []
-
-    def walk(w):
-        for ch in w.winfo_children():
-            if ch.winfo_class() == "Label":
-                texts.append(ch.cget("text"))
-            walk(ch)
-    walk(app.main)
+    texts = texts_on_screen(app.main)
     assert "Repair now" in texts and "Reset settings" in texts and "Rebuild library index" in texts
 
 
 def test_window_has_the_firstnote_icon(app):
     assert getattr(app.root, "_icon_image", None) is not None and app.root._icon_image.width() == 256
+
+
+def test_colour_schemes_apply_live_and_are_remembered(app):
+    from firstnote import settings
+    app.show_page("settings")
+    app.root.update()
+    app.set_palette("sunset")
+    assert app.c["accent"] == settings.PALETTES["sunset"][1] and settings.load()["palette"] == "sunset"
+    assert app.header_icon is not None and app.root._icon_image.width() == 256
+    app.prefs.update(custom_accent="#112233", custom_accent2="#445566")
+    app.set_palette("custom")
+    assert app.c["accent"] == "#112233"
+    app.set_theme("light")                                   # light mode keeps the chosen colours (slightly deeper)
+    assert app.c["bg"] == gui_themes()["light"]["bg"] and app.c["accent"] != gui_themes()["light"]["accent"]
+    for page in ("check", "write", "library", "history", "help", "settings"):
+        app.show_page(page)
+        app.root.update()
+    assert "Pick my own colours..." in texts_on_screen(app.main)
+
+
+def gui_themes():
+    from firstnote import gui
+    return gui.THEMES

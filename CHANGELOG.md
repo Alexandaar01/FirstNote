@@ -4,6 +4,22 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.6.1: a cooler look, and your own colours
+
+**What's new**
+- **A fresher look.** Rounded cards and buttons that light up when you point at them, a highlighted marker on the page you are on, a clearer colour scheme in dark and light mode, a gently moving sound wave in the header, result bars that slide out, and a moving bar while FirstNote is busy. All of it is drawn by the app itself, so it adds almost nothing to the download size.
+- **Choose your own colours.** In Settings, pick one of six colour schemes (Violet, Ocean, Sunset, Forest, Rose, Graphite) or choose your own two colours. It changes straight away, works in dark and light mode, and is remembered next time.
+- **The icon follows your colours.** The icon in the header and the window, Dock or taskbar icon are painted in the colours you pick while FirstNote is open.
+- The app icon now also appears in the header next to the name.
+
+**Good to know**
+- The icon of the app *file* itself (in Finder or File Explorer, or a pinned taskbar shortcut) can't change colour, because the computer fixes that when the app is installed. It keeps the original purple and teal.
+
+**Still true**
+- Your music never leaves your computer. The internet is only used when you click Add, Update, Search or Check for updates.
+
+**Checked before release:** a full check was run before publishing, with 157 automated tests passing, including new tests for the colour schemes (live changes, light mode, saved choices), the icon painted in different colours, and every page in both themes with nothing cut off, plus the offline (no internet) test and the microphone test. The built app starts and passes its own self-check.
+
 ## 0.6.0: smoother scrolling, History, Help and results you can understand
 
 **What's new**

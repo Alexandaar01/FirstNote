@@ -22,7 +22,8 @@ args = ["run_app.py", "--name", "FirstNote", "--noconfirm", "--clean",
         "--collect-submodules", "mido", "--collect-all", "sounddevice", "--paths", "."]
 # The app icon (made by tools/make_icon.py): the file icon on each system, plus the picture the window itself shows.
 SEP = os.pathsep
-args += ["--add-data", f"assets/icon-256.png{SEP}assets", "--add-data", f"assets/icon.ico{SEP}assets"]
+args += ["--add-data", f"assets/icon-256.png{SEP}assets", "--add-data", f"assets/icon.ico{SEP}assets",
+         "--add-data", f"assets/icon-masks.npz{SEP}assets"]
 if sys.platform == "darwin":
     args += ["--icon", "assets/icon.icns"]
 elif sys.platform.startswith("win"):

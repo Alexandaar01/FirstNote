@@ -19,7 +19,9 @@ def main(argv=None):
     n.add_argument("--save", default="", help="also save it as a MIDI file")
     a = sub.add_parser("add", help="add a folder of songs (MIDI or audio) to your library")
     a.add_argument("folder")
-    sub.add_parser("download-library", help="download the free Lakh MIDI song set (~17,000 songs) into your library")
+    lb = sub.add_parser("library", help="free song sources: list, add, update, remove, search")
+    lb.add_argument("action", choices=["list", "add", "update", "remove", "search"])
+    lb.add_argument("names", nargs="*", help="source names (see 'library list'), or words to search for")
     w = sub.add_parser("search", help="search the web on your chosen engines")
     w.add_argument("words", nargs="*", help="what to search for, e.g. a song name")
     w.add_argument("--contour", default="", help="melody shape as U/D/R letters, for melody engines")
@@ -55,15 +57,8 @@ def main(argv=None):
         added, failed = lib.add_folder(args.folder, progress=_progress)
         lib.compact()
         print(f"\nAdded {added} files. {len(failed)} could not be read. Library size: {lib.size_mb():.1f} MB.")
-    elif args.cmd == "download-library":
-        from .library import OPEN_LIBRARY_URL
-        from .online import download_open_library
-        lib = Library()
-        print("Downloading the Lakh MIDI clean set (CC-BY 4.0, Colin Raffel)...")
-        added, failed = download_open_library(lib, OPEN_LIBRARY_URL,
-                                              lambda d, t: _progress(d >> 20, t >> 20, "MB"),
-                                              lambda k, _t, name: _progress(k, "?", name))
-        print(f"\nAdded {added} songs. Library size: {lib.size_mb():.0f} MB. The download was deleted.")
+    elif args.cmd == "library":
+        return _library(args)
     elif args.cmd == "search":
         from . import websearch
         settings = websearch.load_settings()
@@ -92,3 +87,33 @@ def main(argv=None):
 def _progress(done, total, label=""):
     sys.stdout.write(f"\r{done}/{total} {str(label)[-60:]:60}")
     sys.stdout.flush()
+
+
+def _library(args):
+    from . import sources
+    from .library import Library
+    lib = Library()
+    if args.action == "list":
+        for s in sources.SOURCES:
+            st = lib.source_state(s.id)
+            print(f"{s.id:20} {s.license:22} {'added, ' + format(st[0], ',') + ' songs' if st else 'not added'}")
+            print(f"{'':20} {s.name}. {s.blurb} {s.size}.")
+    elif args.action == "search":
+        for title, src in lib.find_titles(" ".join(args.names), limit=30):
+            print(f"{title}   ({src})")
+    elif args.action == "remove":
+        for name in args.names:
+            lib.remove_source(name)
+            print(f"Removed {name}")
+    else:  # add / update
+        ids = args.names or ([s.id for s in sources.SOURCES if lib.source_state(s.id)] if args.action == "update" else [])
+        if not ids:
+            print("Say which sources, e.g.  firstnote library add mutopia   (see: firstnote library list)")
+            return 2
+        for i in ids:
+            if i not in sources.BY_ID:
+                print(f"Unknown source '{i}'. See: firstnote library list")
+                return 2
+            added, failed = sources.install(i, lib, lambda d, t, n: _progress(d, t or "?", n))
+            print(f"\n{i}: added {added:,} songs, {len(failed)} could not be read.")
+    return 0

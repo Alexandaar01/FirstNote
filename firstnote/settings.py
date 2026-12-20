@@ -8,6 +8,7 @@ import os
 
 DEFAULTS = {
     "check_updates_on_start": False,   # opt-in: asks GitHub if a new version exists
+    "update_library_weekly": False,    # opt-in: refresh installed song sources about once a week
     "theme": "dark",                   # "dark" or "light"
 }
 

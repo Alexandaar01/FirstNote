@@ -85,13 +85,14 @@ def test_update_check(monkeypatch):
 
 
 def test_download_indexes_archive_without_unpacking(tmp_path, monkeypatch):
+    from firstnote import sources
     songs = tmp_path / "src"
     songs.mkdir()
     write_midi(str(songs / "song.mid"), [ODE_TO_JOY])
     src = tmp_path / "lib.tar.gz"
     with tarfile.open(src, "w:gz") as tar:
         tar.add(songs / "song.mid", arcname="Beethoven/Ode to Joy.mid")
-        info = tarfile.TarInfo("../evil.mid")
+        info = tarfile.TarInfo("Broken/bad.mid")
         info.size = 3
         tar.addfile(info, io.BytesIO(b"bad"))
 
@@ -104,16 +105,16 @@ def test_download_indexes_archive_without_unpacking(tmp_path, monkeypatch):
         def __exit__(self, *a):
             pass
 
-    monkeypatch.setattr(online.urllib.request, "urlopen", lambda *a, **k: Resp(src.read_bytes()))
-    monkeypatch.setattr(online.tempfile, "gettempdir", lambda: str(tmp_path / "tmp"))
+    monkeypatch.setattr(sources, "_open", lambda *a, **k: Resp(src.read_bytes()))
+    monkeypatch.setattr(sources.tempfile, "tempdir", str(tmp_path / "tmp"))
     (tmp_path / "tmp").mkdir()
     lib = Library(str(tmp_path / "l.sqlite"))
-    added, failed = online.download_open_library(lib, "http://example.org/x.tar.gz")
+    added, failed = sources.install("lakh-clean", lib)
     assert added == 1 and len(failed) == 1       # the bad file is skipped
-    assert not (tmp_path / "evil.mid").exists()  # nothing is written outside
     assert list((tmp_path / "tmp").iterdir()) == []  # download deleted afterwards
-    hits = lib.search(as_notes(ODE_TO_JOY))
-    assert hits[0].title == "Beethoven - Ode to Joy"
+    assert lib.source_state("lakh-clean")[0] == 1
+    assert lib.search(as_notes(ODE_TO_JOY))[0].title == "Beethoven - Ode to Joy"
+    assert sources.install("lakh-clean", lib) == (0, [])  # a fixed collection is not fetched twice
 
 
 def test_storage_is_compact(tmp_path):

@@ -35,18 +35,32 @@ software and open data below. Each is used as its license allows.
 - Melody-in-a-mix tracking uses harmonic summation and Viterbi decoding, standard published
   techniques. Our code is our own.
 
-## Optional song library (downloaded only when you click the button)
+## Optional song sources (downloaded only when you click Add or Update in the Song library)
 
-**Lakh MIDI Dataset, "clean MIDI" subset** by Colin Raffel, distributed under
-[CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source: https://colinraffel.com/projects/lmd/
+Every source below is free to use, including commercially. FirstNote keeps only small melody
+fingerprints, never copies of the songs, and deletes what it downloads.
 
-Colin Raffel. "Learning-Based Methods for Comparing Sequences, with Applications to
-Audio-to-MIDI Alignment and Matching". PhD Thesis, 2016.
+| Source | License | Credit |
+|---|---|---|
+| **Lakh MIDI Dataset, clean subset** | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Colin Raffel, https://colinraffel.com/projects/lmd/ . Colin Raffel. "Learning-Based Methods for Comparing Sequences, with Applications to Audio-to-MIDI Alignment and Matching". PhD Thesis, 2016. |
+| **The Mutopia Project** (only pieces marked Public Domain or CC BY; ShareAlike pieces are skipped) | Public Domain / [CC BY](https://www.mutopiaproject.org/legal.html) | The Mutopia Project and its contributors, https://www.mutopiaproject.org/ |
+| **OpenScore Lieder Corpus** | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | OpenScore and its volunteers, https://github.com/OpenScore/Lieder |
+| **OpenScore String Quartets** | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | OpenScore and its volunteers, https://github.com/OpenScore/StringQuartets |
 
-FirstNote does not ship or share these files. When you choose to download the set, the app reads
-it on your computer, stores only small melody fingerprints for comparison, and deletes the download.
-The songs in the set are themselves copyrighted works; the app uses them only to warn you
-about likeness, never to copy or play them.
+The songs and scores in these collections are themselves works with their own histories; the app uses
+them only to warn you about likeness and never copies, plays or shares them.
+
+### Considered and not included
+
+| Source | Why not |
+|---|---|
+| The Session (thesession.org) data | Its license adds a custom ban on some uses and uses the share-alike ODbL, which is unclear for our use. |
+| Meertens Tune Collections | CC BY-NC-SA: non-commercial and share-alike. |
+| Nottingham Music Database | No license stated, and part of it has a named rights holder. |
+| Open Hymnal MIDI set | Mixed per-hymn rights ("most, but not all, in the public domain"), which can't be checked automatically. |
+| GiantMIDI-Piano | Needs a manual disclaimer form to download; transcribed from recordings, so rights are less clear. |
+| Lakh "full" and "matched" sets | Same license as the clean set, but files are named by hash so results couldn't show a song title. |
+| piano-midi.de, MAESTRO, DCML corpora | Share-alike and/or non-commercial licenses. |
 
 ## Web searches (only when you click Search)
 

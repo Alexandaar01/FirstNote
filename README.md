@@ -59,9 +59,25 @@ Tip: checking a **MIDI export of just your melody** gives the most exact result.
 
 ## Getting songs into your library
 
-- **Download free song library**: the [Lakh MIDI](https://colinraffel.com/projects/lmd/) clean set,
-  about 17,000 well-known songs, shared under CC-BY 4.0 by Colin Raffel.
-- **Add song folder...**: any folder of MIDI or audio files you own.
+Open **Song library**, tick the free collections you want and click **Add selected**:
+
+| Collection | What's in it | License |
+|---|---|---|
+| Lakh MIDI | about 17,000 popular songs | CC BY 4.0 |
+| Mutopia | classical pieces (only Public Domain / CC BY ones) | Public Domain / CC BY |
+| OpenScore Lieder | about 1,300 classical songs | CC0 |
+| OpenScore String Quartets | string quartets | CC0 |
+
+- **Update library** looks for new pieces (Mutopia and OpenScore grow over time). Tick *look for new songs about
+  once a week* in the Song library page if you want that; it is off by default.
+- **Library search** finds a song or composer in your library by name.
+- **Add a folder...** adds any folder of MIDI or audio files you own. The files stay where they are.
+- From the command line: `firstnote library list`, `firstnote library add mutopia`, `firstnote library update`,
+  `firstnote library search bach`.
+
+Every source was checked for a license that allows free use, including commercial use, and nothing
+share-alike or non-commercial is included. The full list, credits, and the sources we **rejected and why**
+are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Privacy
 
@@ -69,7 +85,7 @@ Tip: checking a **MIDI export of just your melody** gives the most exact result.
   An automated test (`tests/test_privacy.py`) blocks all internet access and checks a song end to end to prove it.
 - The app has no server and no account, and collects no analytics or tracking.
 - It goes online only when **you** click one of these, and each says so on screen:
-  - **Download free song library**: fetches the Lakh MIDI set once.
+  - **Add selected / Update library**: downloads the song collections you ticked (and weekly, only if you turn that on).
   - **Search**: opens your chosen search engines in your browser with the words in the search box, and,
     for melody engines like Musipedia, the up/down shape of your tune (letters like `UDRU`), never the audio.
   - **Check for updates**: asks GitHub for the latest version number. Checking at start-up is off
@@ -137,7 +153,9 @@ Code map (all small, plain Python + numpy):
 | `compare.py` | score how alike two melodies or beats are |
 | `library.py` | the local song database and search |
 | `checker.py` | check one file and write the report |
-| `online.py` | Musipedia link, free library download |
+| `sources.py` | the free song collections and how to add and update them |
+| `mscx.py` | reads melodies from MuseScore files (OpenScore) |
+| `online.py` | Musipedia link |
 | `updater.py` | update check (opt-in) |
 | `settings.py` | app settings (online features off by default) |
 | `websearch.py` | search engines and browser choice |

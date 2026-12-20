@@ -4,6 +4,23 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.2.0: a much bigger song library
+
+**What's new**
+- You can now choose from four free song collections instead of one: popular songs (Lakh), classical pieces (Mutopia), and classical songs and string quartets (OpenScore). Every one is free for anyone to use, even commercially, and each is credited in the app.
+- New **Library search**: type a song, artist or composer to see if it is already in your library.
+- New **Update library** button, plus an optional "look for new songs about once a week" setting. It is off unless you turn it on.
+- Each source shows its license, roughly how big it is, and how many songs you have from it. You can stop a download any time and remove a source later.
+- Pages now scroll if your window is small.
+
+**Fixed**
+- Fixed a rare "database is locked" problem when the app did two things at once.
+
+**Still true**
+- Your music never leaves your computer. The internet is only used when you click Add, Update, Search or Check for updates.
+
+**Checked before release:** 100 automated tests pass, including the offline test, a test that opens every page of the app in light and dark mode, and a test that the microphone stays off until you click Start.
+
 ## 0.1.0: the first version
 
 FirstNote checks whether your melody or beat sounds too much like a song that already exists, so you can fix it before you share your music.

@@ -23,9 +23,6 @@ from .audio import AUDIO_EXTENSIONS
 from .midi import MIDI_EXTENSIONS, read_midi
 from .notes import Note
 
-# The Lakh MIDI "clean" set: ~17,000 popular songs named by artist and title (CC-BY 4.0).
-OPEN_LIBRARY_URL = "http://hog.ee.columbia.edu/craffel/lmd/clean_midi.tar.gz"
-
 MAX_NOTES_PER_PART = 800   # longer parts are trimmed; hooks repeat, so this loses little
 MAX_PARTS_PER_SONG = 3     # keep only the most melody-like parts of each MIDI song
 
@@ -55,6 +52,8 @@ CREATE TABLE IF NOT EXISTS items (
 );
 CREATE TABLE IF NOT EXISTS grams (gram INTEGER, item INTEGER, PRIMARY KEY (gram, item)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS files (path TEXT PRIMARY KEY, mtime REAL) WITHOUT ROWID;
+-- one row per installed song source (see sources.py): when it was updated and where to resume
+CREATE TABLE IF NOT EXISTS sources (id TEXT PRIMARY KEY, updated REAL, cursor TEXT) WITHOUT ROWID;
 """
 
 _NOTE = struct.Struct("<BIH")  # pitch, start in ms, duration in ms
@@ -104,6 +103,11 @@ class Library:
         except sqlite3.Error:
             self.db.close()  # Windows won't let the self-check move a file that is still open
             raise
+        # Version 0.1 named the free song set's entries "archive:..."; give them their source name.
+        if self.db.execute("SELECT 1 FROM files WHERE path LIKE 'archive:%' LIMIT 1").fetchone():
+            self.db.execute("UPDATE items SET path = 'lakh-clean:' || substr(path, 9) WHERE path LIKE 'archive:%'")
+            self.db.execute("UPDATE files SET path = 'lakh-clean:' || substr(path, 9) WHERE path LIKE 'archive:%'")
+            self.db.commit()  # never leave a write lock open: other parts of the app open the file too
 
     def close(self):
         self.db.close()
@@ -175,32 +179,103 @@ class Library:
             notes, rhythm = analyze_file(f)
             self.add(title, notes, part="audio", path=f, pattern=rhythm.pattern, tempo=rhythm.tempo)
 
-    def add_archive(self, archive, progress=None):
+    def add_archive(self, archive, progress=None, prefix="lakh-clean", cancel=None):
         """Index MIDI files straight out of a .tar.gz without unpacking it to disk."""
         added, failed = 0, []
         with tarfile.open(archive, "r:gz") as tar:
             k = 0
             for m in tar:
+                if cancel and cancel():
+                    break
                 if not m.isfile() or os.path.splitext(m.name)[1].lower() not in MIDI_EXTENSIONS:
                     continue
                 k += 1
                 if progress:
                     progress(k, 0, m.name)
-                key = "archive:" + m.name
-                if self.db.execute("SELECT 1 FROM files WHERE path=?", (key,)).fetchone():
-                    continue
                 try:
-                    parsed = read_midi(file=tar.extractfile(m))
-                    self._forget(key)
-                    self._add_midi(_title_for(m.name, ""), key, parsed)
-                    self.db.execute("INSERT OR REPLACE INTO files VALUES (?,?)", (key, 0))
-                    added += 1
+                    ok = self.index(f"{prefix}:{m.name}", _title_for(m.name, ""),
+                                    lambda m=m: read_midi(file=tar.extractfile(m)))
+                    added += ok
                 except Exception as e:
                     failed.append((m.name, str(e)))
                 if k % 200 == 0:
                     self.db.commit()
         self.compact()
         return added, failed
+
+    def add_scores_zip(self, archive, prefix, progress=None, cancel=None):
+        """Index the MuseScore (.mscx) files inside a .zip, such as a GitHub download of OpenScore."""
+        import zipfile
+        from .mscx import read_mscx
+        added, failed = 0, []
+        with zipfile.ZipFile(archive) as z:
+            names = [n for n in z.namelist() if n.endswith(".mscx")]
+            for k, name in enumerate(names, 1):
+                if cancel and cancel():
+                    break
+                if progress:
+                    progress(k, len(names), name)
+                parts = name.split("/")[2:]  # drop "<repo>-main/scores/"
+                title = f"{parts[0].replace('_', ' ')} - {parts[-2].replace('_', ' ')}" if len(parts) >= 3 else parts[-1]
+                try:
+                    added += self.index(f"{prefix}:{name}", title,
+                                        lambda n=name: ([("melody", read_mscx(z.read(n)))], None))
+                except Exception as e:
+                    failed.append((name, str(e)))
+                if k % 200 == 0:
+                    self.db.commit()
+        self.compact()
+        return added, failed
+
+    def index(self, key, title, read):
+        """Add one song. `read` is called only if the song isn't already in the library.
+        Returns 1 if added, 0 if it was already there or had no usable melody."""
+        if self.db.execute("SELECT 1 FROM files WHERE path=?", (key,)).fetchone():
+            return 0
+        parsed = read()
+        self._forget(key)
+        self._add_midi(title, key, parsed)
+        self.db.execute("INSERT OR REPLACE INTO files VALUES (?,?)", (key, 0))
+        return 1 if parsed[0] or parsed[1] is not None else 0
+
+    # ----- song sources -----
+
+    def source_state(self, source_id):
+        """(songs, updated, cursor) for an installed song source, or None if it isn't installed."""
+        row = self.db.execute("SELECT updated, cursor FROM sources WHERE id=?", (source_id,)).fetchone()
+        if row is None:
+            return None
+        songs = self.db.execute("SELECT COUNT(DISTINCT title) FROM items WHERE path LIKE ?",
+                                (source_id + ":%",)).fetchone()[0]
+        return songs, row[0], row[1]
+
+    def set_source(self, source_id, cursor=""):
+        import time
+        self.db.execute("INSERT OR REPLACE INTO sources VALUES (?,?,?)", (source_id, time.time(), cursor))
+        self.db.commit()
+
+    def remove_source(self, source_id):
+        like = source_id + ":%"
+        self.db.execute("DELETE FROM grams WHERE item IN (SELECT id FROM items WHERE path LIKE ?)", (like,))
+        self.db.execute("DELETE FROM items WHERE path LIKE ?", (like,))
+        self.db.execute("DELETE FROM files WHERE path LIKE ?", (like,))
+        self.db.execute("DELETE FROM sources WHERE id=?", (source_id,))
+        self.compact()
+
+    def find_titles(self, text, limit=200):
+        """Library search: songs whose title or artist contains every word typed. Returns [(title, source)]."""
+        words = text.split()
+        if not words:
+            return []
+        where = " AND ".join("title LIKE ?" for _ in words)
+        rows = self.db.execute(f"SELECT DISTINCT title, path FROM items WHERE {where} ORDER BY title LIMIT ?",
+                               [f"%{w}%" for w in words] + [limit * 3]).fetchall()
+        seen, out = set(), []
+        for title, path in rows:
+            if title not in seen:
+                seen.add(title)
+                out.append((title, path.split(":", 1)[0] if ":" in path[:20] else "your files"))
+        return out[:limit]
 
     def _add_midi(self, title, path, parsed):
         parts, rhythm = parsed

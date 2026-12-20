@@ -14,6 +14,7 @@ import os
 import queue
 import sys
 import threading
+import time
 import tkinter as tk
 import webbrowser
 from tkinter import filedialog, messagebox
@@ -119,8 +120,20 @@ class App:
         tk.Label(self.sidebar, text="Your music never\nleaves this computer.", justify="left",
                  font=self.f_small, bg=c["bg"], fg=c["muted"]).pack(side="bottom", anchor="w", padx=14)
 
-        self.main = tk.Frame(body, bg=c["bg"])
-        self.main.pack(side="left", fill="both", expand=True, padx=18, pady=18)
+        # The page area scrolls when a page is taller than the window.
+        outer = tk.Frame(body, bg=c["bg"])
+        outer.pack(side="left", fill="both", expand=True, padx=(18, 8), pady=18)
+        self.scroll = tk.Canvas(outer, bg=c["bg"], highlightthickness=0, bd=0)
+        self.scrollbar = tk.Scrollbar(outer, orient="vertical", command=self.scroll.yview)
+        self.scroll.configure(yscrollcommand=self.scrollbar.set)
+        self.scroll.pack(side="left", fill="both", expand=True)
+        self.main = tk.Frame(self.scroll, bg=c["bg"])
+        self.main_window = self.scroll.create_window((0, 0), window=self.main, anchor="nw")
+        self.main.bind("<Configure>", lambda e: self._fit_scroll())
+        self.scroll.bind("<Configure>", lambda e: (self.scroll.itemconfig(self.main_window, width=e.width),
+                                                   self._fit_scroll()))
+        for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            self.root.bind_all(ev, self._on_wheel)
 
         status = tk.Frame(self.root, bg=c["card"])
         status.pack(fill="x", side="bottom")
@@ -129,6 +142,26 @@ class App:
         self.progress = tk.Canvas(status, width=180, height=6, bg=c["line"], highlightthickness=0)
         self.progress.pack(side="right", padx=16)
         self.show_page(self.page_name)
+
+    def _fit_scroll(self):
+        """Show the scrollbar only when the page is taller than the window."""
+        self.scroll.configure(scrollregion=self.scroll.bbox("all"))
+        if self.main.winfo_reqheight() > self.scroll.winfo_height():
+            self.scrollbar.pack(side="right", fill="y")
+        else:
+            self.scrollbar.pack_forget()
+            self.scroll.yview_moveto(0)
+
+    def _on_wheel(self, event):
+        if self.main.winfo_reqheight() <= self.scroll.winfo_height():
+            return
+        if event.num == 4:
+            step = -1
+        elif event.num == 5:
+            step = 1
+        else:  # Windows reports multiples of 120, a Mac reports small numbers
+            step = -int(event.delta / 120) if abs(event.delta) >= 120 else -event.delta
+        self.scroll.yview_scroll(step, "units")
 
     def draw_header(self):
         """Gradient background with a soft sound wave, drawn in code (no image files)."""
@@ -179,6 +212,7 @@ class App:
             b.config(bg=self.c["card2"] if k == key else self.c["bg"], fg=self.c["text"] if k == key else self.c["muted"])
         for w in self.main.winfo_children():
             w.destroy()
+        self.scroll.yview_moveto(0)
         getattr(self, f"page_{key}")()
 
     # ---------- page: check ----------
@@ -603,26 +637,169 @@ class App:
     # ---------- page: library ----------
 
     def page_library(self):
+        from . import sources
         from .library import Library
+        c = self.c
         lib = Library(self.lib_path)
         n, mb = lib.count(), lib.size_mb()
+        states = {s.id: lib.source_state(s.id) for s in sources.SOURCES}
         lib.close()
-        top = self.card(self.main)
-        self.label(top, "Song library", "h2").pack(anchor="w")
-        self.label(top, f"{n:,} songs · {mb:.1f} MB on disk", "body").pack(anchor="w", pady=(6, 2))
-        self.label(top, "Only small melody fingerprints are stored, never copies of songs.", "small").pack(anchor="w")
 
-        dl = self.card(self.main)
-        self.label(dl, "Free song library", "body").pack(anchor="w")
-        self.label(dl, "About 17,000 well-known songs (Lakh MIDI, CC-BY 4.0). Downloads once, then the "
-                       "download is deleted.", "small", wraplength=640).pack(anchor="w", pady=(2, 10))
-        FlatButton(dl, "Download and add", self.download, self).pack(anchor="w")
+        top = self.card(self.main)
+        row = tk.Frame(top, bg=c["card"])
+        row.pack(fill="x")
+        self.label(row, "Song library", "h2").pack(side="left")
+        self.label(row, f"   {n:,} songs · {mb:.1f} MB on disk", "small").pack(side="left")
+        find = tk.Frame(top, bg=c["card"])
+        find.pack(fill="x", pady=(10, 0))
+        self.find_text = tk.StringVar()
+        e = self.entry(find, self.find_text)
+        e.pack(side="left", fill="x", expand=True, ipady=5)
+        e.bind("<Return>", lambda ev: self.find_in_library())
+        FlatButton(find, "Library search", self.find_in_library, self).pack(side="left", padx=(8, 0))
+        self.find_results = tk.Label(top, text="Type a song, artist or composer to see if it's in your library.",
+                                     font=self.f_small, bg=c["card"], fg=c["muted"], justify="left", anchor="w")
+        self.find_results.pack(fill="x", pady=(8, 0))
+
+        box = self.card(self.main)
+        self.label(box, "Free song sources", "body").pack(anchor="w")
+        self.label(box, "Only sources with free, open licenses. Tick the ones you want, then click Add. "
+                        "Only small fingerprints are kept.", "small", wraplength=700).pack(anchor="w", pady=(2, 8))
+        self.source_vars = {}
+        for src in sources.SOURCES:
+            st = states[src.id]
+            var = tk.BooleanVar(value=False)
+            self.source_vars[src.id] = var
+            r = tk.Frame(box, bg=c["card"])
+            r.pack(fill="x", pady=3)
+            tk.Checkbutton(r, variable=var, bg=c["card"], activebackground=c["card"], selectcolor=c["card2"],
+                           highlightthickness=0).pack(side="left", anchor="n")
+            text = tk.Frame(r, bg=c["card"])
+            text.pack(side="left", fill="x", expand=True)
+            self.label(text, f"{src.name}  ·  {src.license}", "body").pack(anchor="w")
+            self.label(text, f"{src.blurb} {src.size}.", "small", wraplength=640).pack(anchor="w")
+            if st:
+                when = time.strftime("%b %d", time.localtime(st[1]))
+                status = f"Added: {st[0]:,} songs, updated {when}" + (" (unfinished: click Add to continue)"
+                                                                      if st[2] == "partial" else "")
+                self.label(text, status, "small").pack(anchor="w")
+                FlatButton(r, "Remove", lambda i=src.id: self.remove_source(i), self, kind="secondary").pack(side="right")
+        buttons = tk.Frame(box, bg=c["card"])
+        buttons.pack(fill="x", pady=(10, 0))
+        self.add_btn = FlatButton(buttons, "Add selected", self.add_selected, self)
+        self.add_btn.pack(side="left")
+        FlatButton(buttons, "Update library", self.update_library, self, kind="secondary").pack(side="left", padx=8)
+        self.cancel_btn = FlatButton(buttons, "Stop", self.cancel_work, self, kind="secondary")
+        self.weekly = tk.BooleanVar(value=self.prefs["update_library_weekly"])
+        tk.Checkbutton(box, text="Look for new songs about once a week (uses the internet)", variable=self.weekly,
+                       command=self.toggle_weekly, font=self.f_small, bg=c["card"], fg=c["text"],
+                       selectcolor=c["card2"], activebackground=c["card"], activeforeground=c["text"],
+                       highlightthickness=0).pack(anchor="w", pady=(10, 0))
 
         own = self.card(self.main)
         self.label(own, "Your own songs", "body").pack(anchor="w")
         self.label(own, "Add a folder of MIDI or audio files, like your past releases or reference tracks. "
-                        "The files stay where they are.", "small", wraplength=640).pack(anchor="w", pady=(2, 10))
+                        "The files stay where they are.", "small", wraplength=700).pack(anchor="w", pady=(2, 8))
         FlatButton(own, "Add a folder...", self.add_folder, self, kind="secondary").pack(anchor="w")
+
+    def find_in_library(self):
+        from .library import Library
+        lib = Library(self.lib_path)
+        try:
+            rows = lib.find_titles(self.find_text.get(), limit=12)
+        finally:
+            lib.close()
+        names = {s.id: s.name for s in __import__("firstnote.sources", fromlist=["x"]).SOURCES}
+        if not self.find_text.get().strip():
+            text = "Type a song, artist or composer first."
+        elif not rows:
+            text = "Nothing in your library matches that."
+        else:
+            text = "\n".join(f"{t}   ({names.get(src, src)})" for t, src in rows)
+        self.find_results.config(text=text, fg=self.c["text"] if rows else self.c["muted"])
+
+    def toggle_weekly(self):
+        from . import settings
+        self.prefs["update_library_weekly"] = self.weekly.get()
+        settings.save(self.prefs)
+
+    def add_selected(self):
+        picked = [i for i, v in self.source_vars.items() if v.get()]
+        if not picked:
+            messagebox.showinfo("Song library", "Tick at least one source first.")
+            return
+        if not messagebox.askyesno("Add songs", "This uses the internet and may take a while. The downloads are "
+                                   "deleted afterwards and only small fingerprints are kept. Continue?"):
+            return
+        self.run_library_job(lambda lib, prog, cancel: self._install_many(picked, lib, prog, cancel))
+
+    def update_library(self):
+        from . import sources
+        self.run_library_job(lambda lib, prog, cancel: sources.update_all(lib, prog, cancel))
+
+    def _install_many(self, ids, lib, prog, cancel):
+        from . import sources
+        total, problems = 0, []
+        for i in ids:
+            added, failed = sources.install(i, lib, prog, cancel)
+            total += added
+            problems += failed
+        return total, problems
+
+    def run_library_job(self, job):
+        """Run a library download/update in the background, with a Stop button."""
+        if getattr(self, "job_running", False):
+            return
+        self.job_running = True
+        self.cancel = threading.Event()
+        self.cancel_btn.pack(side="left")
+        self.add_btn.config(state="disabled")
+
+        def work():
+            from .library import Library
+            lib = Library(self.lib_path)
+            def prog(done, total, name):
+                self.set_progress(done, total)
+                self.set_status(f"{os.path.basename(str(name))}: {done:,}" + (f" of {total:,}" if total else ""))
+            try:
+                added, failed = job(lib, prog, self.cancel.is_set)
+                msg = f"Added {added:,} new songs." + (f" {len(failed)} files couldn't be read." if failed else "")
+                self.set_status("Stopped. " + msg if self.cancel.is_set() else "Done. " + msg)
+            finally:
+                lib.close()
+                self.job_running = False
+                self.ui(lambda: self.page_name == "library" and self.show_page("library"))
+        self.background(work)
+
+    def cancel_work(self):
+        if getattr(self, "cancel", None):
+            self.cancel.set()
+            self.set_status("Stopping...")
+
+    def remove_source(self, source_id):
+        from .library import Library
+        if messagebox.askyesno("Remove songs", "Remove these songs from your library? You can add them again later."):
+            lib = Library(self.lib_path)
+            lib.remove_source(source_id)
+            lib.close()
+            self.show_page("library")
+
+    def add_folder(self):
+        folder = filedialog.askdirectory(title="Pick a folder of songs")
+        if folder:
+            self.background(self._index, folder)
+
+    def _index(self, folder):
+        from .library import Library
+        lib = Library(self.lib_path)
+        def prog(done, total, f):
+            self.set_progress(done, total)
+            self.set_status(f"Adding {done}/{total}: {os.path.basename(f)}")
+        added, failed = lib.add_folder(folder, progress=prog)
+        lib.compact()
+        lib.close()
+        self.set_status(f"Added {added} files" + (f", {len(failed)} could not be read." if failed else "."))
+        self.ui(lambda: self.page_name == "library" and self.show_page("library"))
 
     # ---------- page: settings ----------
 
@@ -712,6 +889,17 @@ class App:
             self.set_status("Self-check: " + "; ".join(problems))
         if self.prefs["check_updates_on_start"]:  # off unless the user turned it on
             self._check_updates(quiet=True)
+        if self.prefs["update_library_weekly"]:  # also off unless turned on
+            from . import sources
+            from .library import Library
+            lib = Library(self.lib_path)
+            try:
+                if sources.due_for_weekly_update(lib):
+                    self.set_status("Looking for new songs for your library...")
+                    sources.update_all(lib)
+                    self.set_status("Your library is up to date.")
+            finally:
+                lib.close()
 
     def check_updates(self):
         self.background(self._check_updates, False)
@@ -792,47 +980,6 @@ class App:
 
     def search_settings(self, then_search=False):
         SearchSettings(self, on_save=self.web_search if then_search else None)
-
-    def add_folder(self):
-        folder = filedialog.askdirectory(title="Pick a folder of songs")
-        if folder:
-            self.background(self._index, folder)
-
-    def _index(self, folder):
-        from .library import Library
-        lib = Library(self.lib_path)
-        def prog(done, total, f):
-            self.set_progress(done, total)
-            self.set_status(f"Adding {done}/{total}: {os.path.basename(f)}")
-        added, failed = lib.add_folder(folder, progress=prog)
-        lib.compact()
-        lib.close()
-        self.set_status(f"Added {added} files" + (f", {len(failed)} could not be read." if failed else "."))
-        self.ui(lambda: self.page_name == "library" and self.show_page("library"))
-
-    def download(self):
-        if not messagebox.askyesno("Download song library",
-                                   "Download the free Lakh MIDI song set (about 17,000 songs) and add it to your "
-                                   "library? This uses the internet once. The download is deleted afterwards; only "
-                                   "small fingerprints are kept. Shared under CC-BY 4.0 by Colin Raffel."):
-            return
-        self.background(self._download)
-
-    def _download(self):
-        from .library import OPEN_LIBRARY_URL, Library
-        from .online import download_open_library
-        lib = Library(self.lib_path)
-        def prog(done, total):
-            self.set_progress(done, total)
-            self.set_status(f"Downloading... {done >> 20} MB")
-        def iprog(k, _total, name):
-            self.set_status(f"Adding song {k:,}: {os.path.basename(name)}")
-        try:
-            added, _ = download_open_library(lib, OPEN_LIBRARY_URL, prog, iprog)
-            self.set_status(f"Added {added:,} songs. Library uses {lib.size_mb():.0f} MB; the download was deleted.")
-        finally:
-            lib.close()
-        self.ui(lambda: self.page_name == "library" and self.show_page("library"))
 
     def selfcheck(self):
         from .selfcheck import run

@@ -33,10 +33,19 @@
     <div class="downloads" id="latest-downloads"></div>
   </div>
 
-  <p class="meta"><strong>First time opening it?</strong> Your computer may warn about an unverified developer, because
-  FirstNote is free and not signed with a paid certificate. On a Mac: right-click the app, choose <em>Open</em>, then
-  <em>Open</em> again (or System Settings &gt; Privacy &amp; Security &gt; <em>Open Anyway</em>). On Windows: <em>More info</em>
-  then <em>Run anyway</em>. <a id="help" href="#">Step-by-step help</a>.</p>
+  <div class="card" id="firstopen">
+    <strong>First time opening it?</strong>
+    <p class="meta">FirstNote is free and not signed with a paid certificate, so your computer may warn about an
+    unverified developer. The app is safe: all its code is public. Do this once:</p>
+    <p class="meta"><strong>Mac:</strong> unzip, drag FirstNote to Applications, right-click it, choose <em>Open</em>, then
+    <em>Open</em> again (or System Settings &gt; Privacy &amp; Security &gt; <em>Open Anyway</em>).<br>
+    <strong>Windows:</strong> unzip, double-click FirstNote.exe, click <em>More info</em>, then <em>Run anyway</em>.<br>
+    <strong>Linux:</strong> unpack, run <code>chmod +x FirstNote</code>, then <code>./FirstNote</code>.<br>
+    <strong>Check your download:</strong> each version has a <code>SHA256SUMS.txt</code> file with the fingerprint of
+    every download <span id="sums"></span>. <a id="help" href="#">Step-by-step help and how to check it</a>.</p>
+    <p class="meta">Removing these warnings completely needs paid Apple and Windows certificates. That is an optional
+    step for later; the app works the same either way.</p>
+  </div>
 
   <ul class="features">
     <li>Listens to WAV, AIFF, MP3, M4A and MIDI, even full songs, and finds the melody and the beat.</li>
@@ -95,6 +104,8 @@ fetch(`https://api.github.com/repos/${repo}/releases?per_page=100`)
     document.getElementById("latest-meta").textContent =
       `${latest.tag_name}, released ${new Date(latest.published_at).toLocaleDateString()}`;
     document.getElementById("latest-downloads").replaceWith(buttons(latest, true));
+    const sums = latest.assets.find(a => a.name === "SHA256SUMS.txt");
+    if (sums) document.getElementById("sums").innerHTML = `(<a href="${sums.browser_download_url}">download it</a>)`;
     for (const r of releases) {
       const card = document.createElement("div");
       card.className = "card";
@@ -105,7 +116,7 @@ fetch(`https://api.github.com/repos/${repo}/releases?per_page=100`)
       meta.textContent = `  ${r.tag_name} · ${new Date(r.published_at).toLocaleDateString()}`;
       const notes = document.createElement("p");
       notes.className = "notes";
-      notes.textContent = r.body || "";
+      notes.textContent = (r.body || "").split("\n---\n")[0].trim();
       card.append(title, meta, buttons(r, false), notes);
       all.appendChild(card);
     }

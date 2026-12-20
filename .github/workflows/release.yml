@@ -4,6 +4,7 @@
 # Already-published versions are skipped, so pushing other changes never re-releases.
 name: release
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths: ["release-notes/**"]
@@ -28,7 +29,8 @@ jobs:
             echo "fresh=no" >> "$GITHUB_OUTPUT"; echo "$TAG is already released"
           else
             test -f release-notes/$TAG.md || { echo "Write release-notes/$TAG.md first"; exit 1; }
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "FirstNote $TAG" --notes-file release-notes/$TAG.md
+            cat release-notes/$TAG.md release-notes/first-open.md > notes.md
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "FirstNote $TAG" --notes-file notes.md
             echo "fresh=yes" >> "$GITHUB_OUTPUT"
           fi
   build:
@@ -69,3 +71,41 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: gh release upload ${{ needs.notes.outputs.tag }} ${{ matrix.asset }} --clobber
+  # After the builds finish, publish SHA256SUMS.txt (a fingerprint of each download) with the release.
+  checksums:
+    needs: [notes, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=${{ needs.notes.outputs.tag }}
+          mkdir dl && cd dl
+          gh release download "$TAG" --pattern 'FirstNote-*'
+          sha256sum FirstNote-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$TAG" SHA256SUMS.txt --clobber
+  # Older releases (made before checksums and first-open steps existed) get them added once.
+  catchup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for TAG in $(gh release list --json tagName --jq '.[].tagName'); do
+            if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx SHA256SUMS.txt; then continue; fi
+            ASSETS=$(gh release view "$TAG" --json assets --jq '.assets[].name' | grep '^FirstNote-' || true)
+            [ -n "$ASSETS" ] || continue
+            rm -rf dl && mkdir dl && cd dl
+            gh release download "$TAG" --pattern 'FirstNote-*'
+            sha256sum FirstNote-* > SHA256SUMS.txt
+            gh release upload "$TAG" SHA256SUMS.txt --clobber
+            cd ..
+            if ! gh release view "$TAG" --json body --jq .body | grep -q "Opening FirstNote for the first time"; then
+              gh release view "$TAG" --json body --jq .body > body.md
+              cat release-notes/first-open.md >> body.md
+              gh release edit "$TAG" --notes-file body.md
+            fi
+          done

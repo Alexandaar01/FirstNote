@@ -128,9 +128,14 @@ so your computer shows a warning the first time. The app is safe to open: its co
    FirstNote and click **Open Anyway**. You only do this once.
 4. Still blocked? Open Terminal and run: `xattr -dr com.apple.quarantine /Applications/FirstNote.app`
 
-**Windows** ("Windows protected your PC"): click **More info**, then **Run anyway**.
+**Windows** ("Windows protected your PC"): unzip `FirstNote-windows.zip`, double-click **FirstNote.exe**, click **More info**, then **Run anyway**.
 
-**Linux:** unpack the file, then `chmod +x FirstNote` and run `./FirstNote`.
+**Linux:** unpack the file (`tar -xzf FirstNote-linux.tar.gz`), then `chmod +x FirstNote` and run `./FirstNote`.
+
+**Check your download is genuine (optional):** every release includes `SHA256SUMS.txt`, the fingerprint of each download.
+Put it next to your download and run `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` (Mac),
+`sha256sum -c SHA256SUMS.txt --ignore-missing` (Linux), or on Windows `certutil -hashfile FirstNote-windows.zip SHA256`
+and compare the result with the matching line. If they match, the file is exactly what was published.
 
 Removing these warnings completely needs the maker to pay for an Apple Developer ID (US$99 a year) and a
 Windows code-signing certificate. That is an optional step for later; FirstNote works the same either way.

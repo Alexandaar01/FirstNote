@@ -1,7 +1,7 @@
 import numpy as np
 
-from gonabmusik.compare import melody_similarity, rhythm_similarity, verdict
-from gonabmusik.notes import Note, intervals, parsons, rhythm_ratios
+from firstnote.compare import melody_similarity, rhythm_similarity, verdict
+from firstnote.notes import Note, intervals, parsons, rhythm_ratios
 from helpers import FRERE_JACQUES, ODE_TO_JOY, TWINKLE, as_notes
 
 

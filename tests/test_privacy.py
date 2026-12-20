@@ -4,9 +4,9 @@ import socket
 
 import pytest
 
-from gonabmusik import audio, selfcheck, settings
-from gonabmusik.checker import check, format_report
-from gonabmusik.library import Library
+from firstnote import audio, selfcheck, settings
+from firstnote.checker import check, format_report
+from firstnote.library import Library
 from helpers import ODE_TO_JOY, full_mix, write_midi
 
 

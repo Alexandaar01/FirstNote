@@ -33,7 +33,7 @@ def asset_suffix():
 def check(repo=UPDATE_REPO, current=__version__, timeout=8):
     """Return (latest_version, download_url) if newer than current, else None."""
     req = urllib.request.Request(API.format(repo), headers={"Accept": "application/vnd.github+json",
-                                                            "User-Agent": "GonabMusik-updater"})
+                                                            "User-Agent": "FirstNote-updater"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         data = json.load(r)
     latest = data.get("tag_name", "")

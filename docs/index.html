@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GonabMusik: check your melodies before you release them</title>
+<title>FirstNote: check your melodies before you release them</title>
 <style>
   :root { --bg:#0f1115; --card:#181b22; --text:#e8e9ec; --muted:#9aa0ab; --accent:#7c9cff; }
   @media (prefers-color-scheme: light) { :root { --bg:#f6f7f9; --card:#fff; --text:#16181d; --muted:#5c6370; --accent:#3557d6; } }
@@ -25,7 +25,7 @@
 </head>
 <body>
 <main>
-  <h1>GonabMusik</h1>
+  <h1>FirstNote</h1>
   <p class="lead">Check your beats and melodies for likeness to existing songs, before you release them. Runs entirely on your own computer.</p>
 
   <div class="card" id="latest">
@@ -34,7 +34,9 @@
   </div>
 
   <ul class="features">
-    <li>Listens to WAV, MP3, M4A and MIDI and finds the melody and the beat.</li>
+    <li>Listens to WAV, AIFF, MP3, M4A and MIDI, even full songs, and finds the melody and the beat.</li>
+    <li>Type or click in your own notes and beats, play them, and save MIDI or WAV.</li>
+    <li>Works with BandLab, GarageBand, Logic Pro, FL Studio, Ableton and more through MIDI and WAV.</li>
     <li>Catches copies in another key or tempo, and borrowed hooks inside longer songs.</li>
     <li>Free library of about 17,000 songs to check against, plus one-click Musipedia search.</li>
     <li>Your music never leaves your computer: no server, no account, no tracking. Internet use is optional and only when you click.</li>
@@ -51,7 +53,7 @@
 <script>
 // The repository is worked out from this page's own address (<user>.github.io/<repo>/).
 const host = location.hostname.split(".")[0];
-const repoName = location.pathname.split("/").filter(Boolean)[0] || "gonabmusik";
+const repoName = location.pathname.split("/").filter(Boolean)[0] || "firstnote";
 const repo = `${host}/${repoName}`;
 document.getElementById("source").href = `https://github.com/${repo}`;
 

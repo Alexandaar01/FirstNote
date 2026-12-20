@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "gonabmusik"
+name = "firstnote"
 dynamic = ["version"]
 description = "Check your melodies and beats for likeness to existing songs, fully on your own computer."
 readme = "README.md"
@@ -15,10 +15,10 @@ dependencies = ["numpy>=1.24", "mido>=1.3"]
 dev = ["pytest", "pyinstaller"]
 
 [project.scripts]
-gonabmusik = "gonabmusik.cli:main"
+firstnote = "firstnote.cli:main"
 
 [tool.setuptools.dynamic]
-version = {attr = "gonabmusik.__version__"}
+version = {attr = "firstnote.__version__"}
 
 [tool.setuptools]
-packages = ["gonabmusik"]
+packages = ["firstnote"]

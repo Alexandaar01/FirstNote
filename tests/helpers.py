@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from gonabmusik.notes import Note
+from firstnote.notes import Note
 
 SR = 22050
 

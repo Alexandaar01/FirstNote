@@ -12,11 +12,11 @@ jobs:
       matrix:
         include:
           - os: macos-latest
-            asset: GonabMusik-macos.zip
+            asset: FirstNote-macos.zip
           - os: windows-latest
-            asset: GonabMusik-windows.zip
+            asset: FirstNote-windows.zip
           - os: ubuntu-latest
-            asset: GonabMusik-linux.tar.gz
+            asset: FirstNote-linux.tar.gz
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -28,13 +28,13 @@ jobs:
       - run: python build.py
       - name: Package (Mac)
         if: runner.os == 'macOS'
-        run: cd dist && ditto -c -k --keepParent GonabMusik.app ../${{ matrix.asset }}
+        run: cd dist && ditto -c -k --keepParent FirstNote.app ../${{ matrix.asset }}
       - name: Package (Windows)
         if: runner.os == 'Windows'
-        run: Compress-Archive -Path dist/GonabMusik.exe -DestinationPath ${{ matrix.asset }}
+        run: Compress-Archive -Path dist/FirstNote.exe -DestinationPath ${{ matrix.asset }}
       - name: Package (Linux)
         if: runner.os == 'Linux'
-        run: tar -czf ${{ matrix.asset }} -C dist GonabMusik
+        run: tar -czf ${{ matrix.asset }} -C dist FirstNote
       - name: Attach to release
         env:
           GH_TOKEN: ${{ github.token }}

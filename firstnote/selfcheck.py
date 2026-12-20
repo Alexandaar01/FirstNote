@@ -1,6 +1,6 @@
 """Self-check: the app tests itself and repairs what it safely can.
 
-Runs a quick built-in test on start-up (and on demand with `gonabmusik selfcheck`):
+Runs a quick built-in test on start-up (and on demand with `firstnote selfcheck`):
   1. Makes a test tune, listens to it, and checks the notes come back right.
   2. Checks the comparison finds a copied tune and ignores a different one.
   3. Checks the library database, and rebuilds it if it is damaged.

@@ -4,8 +4,8 @@ import subprocess
 import numpy as np
 import pytest
 
-from gonabmusik import audio
-from gonabmusik.analyze import estimate_tempo, extract_melody, extract_rhythm, onset_envelope
+from firstnote import audio
+from firstnote.analyze import estimate_tempo, extract_melody, extract_rhythm, onset_envelope
 from helpers import ODE_TO_JOY, SR, TWINKLE, synth
 
 
@@ -79,7 +79,7 @@ def test_missing_file_is_a_clear_error():
 # ----- full songs: lead melody with chords, bass and drums -----
 
 from helpers import FRERE_JACQUES, full_mix  # noqa: E402
-from gonabmusik.compare import melody_similarity  # noqa: E402
+from firstnote.compare import melody_similarity  # noqa: E402
 from helpers import as_notes  # noqa: E402
 
 

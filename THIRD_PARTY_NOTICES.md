@@ -1,6 +1,6 @@
 # Third-party notices and credits
 
-GonabMusik is Copyright (c) 2026 Alex, released under the MIT license (see LICENSE).
+FirstNote is Copyright (c) 2026 Alex, released under the MIT license (see LICENSE).
 All of its own code was written for this project. It builds on the free, open-source
 software and open data below. Each is used as its license allows.
 
@@ -25,7 +25,7 @@ software and open data below. Each is used as its license allows.
 
 | Component | License |
 |---|---|
-| [FFmpeg](https://ffmpeg.org/), to open MP3/M4A/FLAC files | LGPL 2.1+ / GPL. Not bundled with GonabMusik; the app runs it only if you installed it yourself |
+| [FFmpeg](https://ffmpeg.org/), to open MP3/M4A/FLAC files | LGPL 2.1+ / GPL. Not bundled with FirstNote; the app runs it only if you installed it yourself |
 
 ## Methods
 
@@ -42,7 +42,7 @@ software and open data below. Each is used as its license allows.
 Colin Raffel. "Learning-Based Methods for Comparing Sequences, with Applications to
 Audio-to-MIDI Alignment and Matching". PhD Thesis, 2016.
 
-GonabMusik does not ship or share these files. When you choose to download the set, the app reads
+FirstNote does not ship or share these files. When you choose to download the set, the app reads
 it on your computer, stores only small melody fingerprints for comparison, and deletes the download.
 The songs in the set are themselves copyrighted works; the app uses them only to warn you
 about likeness, never to copy or play them.
@@ -50,5 +50,5 @@ about likeness, never to copy or play them.
 ## Web searches (only when you click Search)
 
 Search engines (Google, Bing, DuckDuckGo, Musipedia and others) are opened as normal web pages in
-your browser, the same as typing the search yourself. GonabMusik doesn't copy, store or share their
+your browser, the same as typing the search yourself. FirstNote doesn't copy, store or share their
 content and isn't affiliated with any of them. Their names belong to their owners.

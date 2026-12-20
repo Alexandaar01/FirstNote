@@ -1,4 +1,4 @@
-"""Command line: `gonabmusik <command>`. With no command, the app window opens."""
+"""Command line: `firstnote <command>`. With no command, the app window opens."""
 
 import argparse
 import sys
@@ -7,11 +7,16 @@ from . import __version__
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="gonabmusik", description="Check your melodies and beats for likeness to existing songs.")
+    p = argparse.ArgumentParser(prog="firstnote", description="Check your melodies and beats for likeness to existing songs.")
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd")
     c = sub.add_parser("check", help="check a MIDI or audio file")
     c.add_argument("file")
+    n = sub.add_parser("check-notes", help='check notes you type, e.g. "C4 D4 E4:0.5 G4:2"')
+    n.add_argument("melody", help="notes like C4 D4 E4:0.5 (length in beats after ':'), R for a rest")
+    n.add_argument("--bpm", type=float, default=120)
+    n.add_argument("--beat", default="", help="16 steps, x = hit, . = silence, e.g. x...x...x...x...")
+    n.add_argument("--save", default="", help="also save it as a MIDI file")
     a = sub.add_parser("add", help="add a folder of songs (MIDI or audio) to your library")
     a.add_argument("folder")
     sub.add_parser("download-library", help="download the free Lakh MIDI song set (~17,000 songs) into your library")
@@ -32,6 +37,19 @@ def main(argv=None):
         from .checker import check, format_report
         lib = Library()
         print(format_report(check(args.file, lib)))
+    elif args.cmd == "check-notes":
+        from .checker import check_notes, format_report
+        from .notation import NotationError, parse_beat, parse_melody, save_midi
+        try:
+            notes = parse_melody(args.melody, args.bpm)
+        except NotationError as e:
+            print(e)
+            return 2
+        beat = parse_beat(args.beat)
+        if args.save:
+            save_midi(args.save, notes, args.bpm, beat)
+            print(f"Saved {args.save}")
+        print(format_report(check_notes(notes, beat, args.bpm, Library())))
     elif args.cmd == "add":
         lib = Library()
         added, failed = lib.add_folder(args.folder, progress=_progress)

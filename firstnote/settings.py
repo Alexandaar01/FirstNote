@@ -8,6 +8,7 @@ import os
 
 DEFAULTS = {
     "check_updates_on_start": False,   # opt-in: asks GitHub if a new version exists
+    "theme": "dark",                   # "dark" or "light"
 }
 
 

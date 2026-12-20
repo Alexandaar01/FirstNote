@@ -12,12 +12,12 @@ import sys
 
 import PyInstaller.__main__
 
-args = ["run_app.py", "--name", "GonabMusik", "--noconfirm", "--clean",
+args = ["run_app.py", "--name", "FirstNote", "--noconfirm", "--clean",
         "--collect-submodules", "mido", "--paths", "."]
 if sys.platform == "darwin":
-    args += ["--windowed"]                 # makes GonabMusik.app
+    args += ["--windowed"]                 # makes FirstNote.app
 elif sys.platform.startswith("win"):
-    args += ["--windowed", "--onefile"]    # makes GonabMusik.exe
+    args += ["--windowed", "--onefile"]    # makes FirstNote.exe
 else:
     args += ["--onefile"]                  # makes a single Linux program
 

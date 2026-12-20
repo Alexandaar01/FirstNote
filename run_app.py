@@ -2,6 +2,6 @@
 
 import sys
 
-from gonabmusik.cli import main
+from firstnote.cli import main
 
 sys.exit(main())

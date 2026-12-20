@@ -19,4 +19,4 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt pytest
       - run: python -m pytest -q
-      - run: python -m gonabmusik selfcheck
+      - run: python -m firstnote selfcheck

@@ -1,6 +1,6 @@
 import pytest
 
-from gonabmusik import websearch as ws
+from firstnote import websearch as ws
 
 
 def settings(engines, browser="System default", custom=None):

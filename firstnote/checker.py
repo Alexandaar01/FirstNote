@@ -20,11 +20,17 @@ def load_any(path):
 
 def check(path, library):
     notes, rhythm = load_any(path)
-    hits = library.search(notes, rhythm.pattern if rhythm is not None else None)
+    return check_notes(notes, rhythm.pattern if rhythm is not None else None,
+                       rhythm.tempo if rhythm is not None else None, library, path)
+
+
+def check_notes(notes, pattern, tempo, library, label="Typed-in melody"):
+    """Check notes you typed or clicked in (or that came from a file)."""
+    hits = library.search(notes, pattern)
     return {
-        "file": path,
+        "file": label,
         "notes": notes,
-        "tempo": rhythm.tempo if rhythm is not None else None,
+        "tempo": tempo,
         "hits": hits,
         "musipedia": musipedia_url(notes),
         "library_size": library.count(),

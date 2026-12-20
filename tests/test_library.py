@@ -6,9 +6,9 @@ import tarfile
 import numpy as np
 import pytest
 
-from gonabmusik import audio, online, selfcheck, updater
-from gonabmusik.checker import check, format_report
-from gonabmusik.library import Library
+from firstnote import audio, online, selfcheck, updater
+from firstnote.checker import check, format_report
+from firstnote.library import Library
 from helpers import FRERE_JACQUES, ODE_TO_JOY, TWINKLE, as_notes, synth, write_midi
 
 FOUR_ON_FLOOR = [1, 0, 0, 0] * 4
@@ -70,7 +70,7 @@ def test_selfcheck_repairs_broken_library(tmp_path):
 
 def test_update_check(monkeypatch):
     release = {"tag_name": "v9.0.0", "html_url": "https://example.org/r",
-               "assets": [{"name": f"GonabMusik-{updater.asset_suffix()}", "browser_download_url": "https://example.org/a"}]}
+               "assets": [{"name": f"FirstNote-{updater.asset_suffix()}", "browser_download_url": "https://example.org/a"}]}
 
     class Resp(io.BytesIO):
         def __enter__(self):

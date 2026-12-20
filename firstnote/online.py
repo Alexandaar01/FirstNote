@@ -34,7 +34,7 @@ def download_open_library(library, url, progress=None, index_progress=None):
     The archive is read directly, so the thousands of MIDI files are never
     unpacked onto your disk. Only the small fingerprints stay in the library.
     """
-    tmp = os.path.join(tempfile.gettempdir(), "gonabmusik_library.tar.gz")
+    tmp = os.path.join(tempfile.gettempdir(), "firstnote_library.tar.gz")
     try:
         with urllib.request.urlopen(url, timeout=60) as r, open(tmp, "wb") as out:
             total = int(r.headers.get("Content-Length") or 0)

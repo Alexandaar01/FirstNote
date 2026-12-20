@@ -1,0 +1,781 @@
+"""The app window. Uses Tkinter, which ships with Python on Mac, Windows and Linux.
+
+Layout: a header drawn in code (gradient + sound wave, no image files), a
+sidebar with four pages (Check, Write notes, Library, Settings) and a status
+line. Light and dark themes. Buttons are drawn the same way on every system.
+
+Slow work (listening, indexing, downloading) runs in a background thread so
+the window stays responsive. Background work must hand window updates to
+`self.ui(...)`, because Tk crashes if another thread touches the window.
+"""
+
+import math
+import os
+import queue
+import sys
+import threading
+import tkinter as tk
+import webbrowser
+from tkinter import filedialog, messagebox
+from tkinter import font as tkfont
+
+from . import __version__
+
+THEMES = {
+    "dark": dict(bg="#12141a", card="#1b1e27", card2="#232734", text="#eceef3", muted="#9097a6",
+                 accent="#7c6cff", accent2="#22c1c3", line="#2c3140", entry="#151820",
+                 good="#3ecf8e", warn="#f5b74e", bad="#ff5d6c", key_white="#f4f5f8", key_black="#1b1e27"),
+    "light": dict(bg="#f3f4f8", card="#ffffff", card2="#eef0f6", text="#171a21", muted="#5f6676",
+                  accent="#5b4cf0", accent2="#0aa5a8", line="#dfe2ea", entry="#f7f8fb",
+                  good="#1f9d63", warn="#c98500", bad="#e0384a", key_white="#ffffff", key_black="#232734"),
+}
+
+
+def severity_color(c, score):
+    return c["bad"] if score >= 0.8 else c["warn"] if score >= 0.6 else c["accent2"] if score >= 0.4 else c["good"]
+
+
+class FlatButton(tk.Label):
+    """A button that looks the same on Mac, Windows and Linux."""
+
+    def __init__(self, parent, text, command, app, kind="primary", **kw):
+        self.app, self.kind, self.command = app, kind, command
+        super().__init__(parent, text=text, cursor="hand2", padx=16, pady=8, font=app.f_button, **kw)
+        self.bind("<Button-1>", lambda e: self.command())
+        self.bind("<Enter>", lambda e: self.paint(hover=True))
+        self.bind("<Leave>", lambda e: self.paint())
+        self.paint()
+
+    def paint(self, hover=False):
+        c = self.app.c
+        if self.kind == "primary":
+            self.config(bg=c["accent2"] if hover else c["accent"], fg="#ffffff")
+        else:
+            self.config(bg=c["line"] if hover else c["card2"], fg=c["text"])
+
+
+class App:
+    def __init__(self, root):
+        from . import settings
+        from .library import Library
+        self.root = root
+        self._ui_queue = queue.Queue()
+        self.lib_path = Library().path
+        self.prefs = settings.load()
+        self.c = THEMES[self.prefs.get("theme", "dark")]
+        self.contour = ""
+        self.page_name = "check"
+        root.title("FirstNote")
+        root.geometry("1060x760")
+        root.minsize(900, 740)
+
+        base = tkfont.nametofont("TkDefaultFont").actual("family")
+        self.f_title = tkfont.Font(family=base, size=24, weight="bold")
+        self.f_h2 = tkfont.Font(family=base, size=16, weight="bold")
+        self.f_body = tkfont.Font(family=base, size=12)
+        self.f_small = tkfont.Font(family=base, size=11)
+        self.f_button = tkfont.Font(family=base, size=12, weight="bold")
+        self.f_mono = tkfont.Font(family="Menlo" if sys.platform == "darwin" else "Consolas" if os.name == "nt" else "DejaVu Sans Mono", size=13)
+
+        self.query = tk.StringVar()
+        self.status_text = tk.StringVar(value="Ready. Your music stays on this computer.")
+        self.build()
+        self._drain_ui_queue()
+        self.background(self._startup)
+        # Files dropped on the app icon (Mac) or passed when opening the app (all systems).
+        root.createcommand("::tk::mac::OpenDocument", lambda *paths: self.open_paths(paths))
+        files = [a for a in sys.argv[1:] if os.path.isfile(a)]
+        if files:
+            root.after(300, lambda: self.open_paths(files))
+
+    # ---------- layout ----------
+
+    def build(self):
+        for w in self.root.winfo_children():
+            w.destroy()
+        c = self.c
+        self.root.configure(bg=c["bg"])
+        self.header = tk.Canvas(self.root, height=116, highlightthickness=0, bd=0)
+        self.header.pack(fill="x")
+        self.header.bind("<Configure>", lambda e: self.draw_header())
+
+        body = tk.Frame(self.root, bg=c["bg"])
+        body.pack(fill="both", expand=True)
+        self.sidebar = tk.Frame(body, bg=c["bg"], width=190)
+        self.sidebar.pack(side="left", fill="y", padx=(18, 0), pady=18)
+        self.sidebar.pack_propagate(False)
+        self.nav = {}
+        for key, label in [("check", "Check a song"), ("write", "Write notes"),
+                           ("library", "Song library"), ("settings", "Settings")]:
+            b = tk.Label(self.sidebar, text=label, anchor="w", padx=14, pady=10, cursor="hand2",
+                         font=self.f_body, bg=c["bg"], fg=c["muted"])
+            b.pack(fill="x", pady=2)
+            b.bind("<Button-1>", lambda e, k=key: self.show_page(k))
+            self.nav[key] = b
+        tk.Label(self.sidebar, text="Your music never\nleaves this computer.", justify="left",
+                 font=self.f_small, bg=c["bg"], fg=c["muted"]).pack(side="bottom", anchor="w", padx=14)
+
+        self.main = tk.Frame(body, bg=c["bg"])
+        self.main.pack(side="left", fill="both", expand=True, padx=18, pady=18)
+
+        status = tk.Frame(self.root, bg=c["card"])
+        status.pack(fill="x", side="bottom")
+        tk.Label(status, textvariable=self.status_text, anchor="w", font=self.f_small,
+                 bg=c["card"], fg=c["muted"], padx=16, pady=6).pack(side="left", fill="x", expand=True)
+        self.progress = tk.Canvas(status, width=180, height=6, bg=c["line"], highlightthickness=0)
+        self.progress.pack(side="right", padx=16)
+        self.show_page(self.page_name)
+
+    def draw_header(self):
+        """Gradient background with a soft sound wave, drawn in code (no image files)."""
+        cv, c = self.header, self.c
+        cv.delete("all")
+        w, h = max(cv.winfo_width(), 2), 116
+        a, b = _rgb(c["accent"]), _rgb(c["accent2"])
+        for x in range(0, w, 4):
+            t = x / w
+            col = "#%02x%02x%02x" % tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+            cv.create_rectangle(x, 0, x + 4, h, fill=col, outline=col)
+        # The wave sits on the right, clear of the title.
+        x0 = int(w * 0.42)
+        for k, (amp, alpha) in enumerate([(26, "#ffffff"), (14, "#e8e4ff")]):
+            pts = []
+            for x in range(x0, w + 8, 6):
+                env = math.sin(math.pi * (x - x0) / (w - x0))
+                pts += [x, h * 0.5 + amp * env * math.sin(x / (22 + 9 * k) + k) * math.cos((x - x0) / 120)]
+            cv.create_line(*pts, fill=alpha, width=2 - k * 0.5, smooth=True, stipple="gray50" if k else "")
+        cv.create_text(28, 38, text="FirstNote", anchor="w", fill="#ffffff", font=self.f_title)
+        cv.create_text(30, 72, text="Make sure your music is all yours.", anchor="w", fill="#f2f0ff", font=self.f_body)
+        cv.create_text(w - 24, 38, text=f"v{__version__}", anchor="e", fill="#f2f0ff", font=self.f_small)
+
+    def card(self, parent, **pack):
+        f = tk.Frame(parent, bg=self.c["card"], padx=22, pady=14, highlightthickness=1,
+                     highlightbackground=self.c["line"])
+        f.pack(fill="x", pady=(0, 14), **pack)
+        return f
+
+    def label(self, parent, text, kind="body", **kw):
+        c = self.c
+        font = {"h2": self.f_h2, "body": self.f_body, "small": self.f_small}[kind]
+        return tk.Label(parent, text=text, font=font, bg=kw.pop("bg", parent["bg"]),
+                        fg=c["muted"] if kind == "small" else c["text"], justify="left", anchor="w", **kw)
+
+    def entry(self, parent, var, width=30, font=None):
+        c = self.c
+        return tk.Entry(parent, textvariable=var, width=width, font=font or self.f_body, bg=c["entry"], fg=c["text"],
+                        insertbackground=c["text"], relief="flat", highlightthickness=1,
+                        highlightbackground=c["line"], highlightcolor=c["accent"])
+
+    def show_page(self, key):
+        self.page_name = key
+        for k, b in self.nav.items():
+            b.config(bg=self.c["card2"] if k == key else self.c["bg"], fg=self.c["text"] if k == key else self.c["muted"])
+        for w in self.main.winfo_children():
+            w.destroy()
+        getattr(self, f"page_{key}")()
+
+    # ---------- page: check ----------
+
+    def page_check(self):
+        top = self.card(self.main)
+        self.label(top, "Check a beat or melody", "h2").pack(anchor="w")
+        self.label(top, "Pick a song file, a beat, a hum or a MIDI export from your DAW. You can also drop "
+                        "files on the app icon.", "small", wraplength=640).pack(anchor="w", pady=(4, 12))
+        row = tk.Frame(top, bg=self.c["card"])
+        row.pack(anchor="w")
+        self.check_btn = FlatButton(row, "Choose a file...", self.pick_and_check, self)
+        self.check_btn.pack(side="left")
+        self.label(row, "  WAV · MP3 · M4A · AIFF · FLAC · MIDI", "small").pack(side="left")
+
+        self.results = self.card(self.main, expand=True)
+        self.label(self.results, "Results will appear here.", "small").pack(anchor="w")
+
+        search = self.card(self.main)
+        row = tk.Frame(search, bg=self.c["card"])
+        row.pack(fill="x")
+        self.label(row, "Search the web for", "body").pack(side="left")
+        self.entry(row, self.query).pack(side="left", fill="x", expand=True, padx=10, ipady=5)
+        FlatButton(row, "Search", self.web_search, self).pack(side="left")
+        FlatButton(row, "Engines...", self.search_settings, self, kind="secondary").pack(side="left", padx=(8, 0))
+
+    def show_results(self, r):
+        from .compare import verdict
+        c = self.c
+        for w in self.results.winfo_children():
+            w.destroy()
+        mel = [h for h in r["hits"] if h.kind == "melody"]
+        beats = [h for h in r["hits"] if h.kind == "beat"]
+        worst = max((h.score for h in mel), default=0)
+        head = tk.Frame(self.results, bg=c["card"])
+        head.pack(fill="x")
+        tk.Label(head, text=verdict(worst).split(" - ")[0], font=self.f_button, fg="#ffffff",
+                 bg=severity_color(c, worst), padx=12, pady=4).pack(side="left")
+        tempo = f" · about {r['tempo']:.0f} BPM" if r.get("tempo") else ""
+        self.label(head, f"  {os.path.basename(r['file'])} · {len(r['notes'])} notes{tempo} · "
+                         f"searched {r['library_size']} songs", "small").pack(side="left")
+        if " - " in verdict(worst):
+            self.label(self.results, verdict(worst).split(" - ")[1].capitalize() + ".", "body").pack(anchor="w", pady=(10, 4))
+        if not mel:
+            msg = ("No similar melodies found in your library." if r["library_size"]
+                   else "Your library is empty. Add songs on the Song library page first.")
+            self.label(self.results, msg, "body").pack(anchor="w", pady=(10, 0))
+        for h in mel[:6]:
+            self._result_row(h)
+        if beats:
+            self.label(self.results, "Similar drum patterns (common in many songs, usually fine):", "small").pack(anchor="w", pady=(12, 2))
+            for h in beats[:3]:
+                self._result_row(h)
+        self.label(self.results, "An early warning, not legal advice.", "small").pack(anchor="w", pady=(12, 0))
+
+    def _result_row(self, h):
+        c = self.c
+        row = tk.Frame(self.results, bg=c["card"])
+        row.pack(fill="x", pady=4)
+        bar = tk.Canvas(row, width=120, height=10, bg=c["line"], highlightthickness=0)
+        bar.pack(side="left", pady=6)
+        bar.create_rectangle(0, 0, int(120 * h.score), 10, fill=severity_color(c, h.score), outline="")
+        tk.Label(row, text=f"{h.score:.0%}", width=5, font=self.f_button, bg=c["card"], fg=c["text"]).pack(side="left")
+        text = tk.Frame(row, bg=c["card"])
+        text.pack(side="left", fill="x", expand=True)
+        self.label(text, h.title, "body").pack(anchor="w")
+        self.label(text, h.detail, "small").pack(anchor="w")
+
+    # ---------- page: write notes ----------
+
+    def page_write(self):
+        c = self.c
+        if not hasattr(self, "melody_text"):
+            self.melody_text = tk.StringVar(value="E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | E4:1.5 D4:0.5 D4:2")
+            self.bpm = tk.StringVar(value="120")
+            self.note_len = tk.StringVar(value="1")
+            self.octave = 4
+            self.beat_steps = [i % 4 == 0 for i in range(16)]
+
+        top = self.card(self.main)
+        self.label(top, "Write notes", "h2").pack(anchor="w")
+        self.label(top, "Type notes like C4 D4 E4:0.5 (length in beats after the colon, R = rest), "
+                        "or click the keyboard.", "small").pack(anchor="w", pady=(4, 10))
+        self.entry(top, self.melody_text, width=70, font=self.f_mono).pack(fill="x", ipady=8)
+
+        opts = tk.Frame(top, bg=c["card"])
+        opts.pack(fill="x", pady=(10, 0))
+        self.label(opts, "Tempo (BPM)", "small").pack(side="left")
+        self.entry(opts, self.bpm, width=5).pack(side="left", padx=(6, 18), ipady=3)
+        self.label(opts, "Note length", "small").pack(side="left")
+        for val, name in [("0.25", "1/16"), ("0.5", "1/8"), ("1", "1/4"), ("2", "1/2"), ("4", "whole")]:
+            tk.Radiobutton(opts, text=name, value=val, variable=self.note_len, font=self.f_small, bg=c["card"],
+                           fg=c["text"], selectcolor=c["card2"], activebackground=c["card"],
+                           activeforeground=c["text"], highlightthickness=0).pack(side="left")
+        FlatButton(opts, "Rest", lambda: self.add_token("R"), self, kind="secondary").pack(side="right")
+        FlatButton(opts, "Undo", self.undo_note, self, kind="secondary").pack(side="right", padx=6)
+
+        keys = self.card(self.main)
+        head = tk.Frame(keys, bg=c["card"])
+        head.pack(fill="x")
+        self.octave_label = self.label(head, "", "small")
+        self.octave_label.pack(side="left")
+        FlatButton(head, "Octave +", lambda: self.shift_octave(1), self, kind="secondary").pack(side="right")
+        FlatButton(head, "Octave -", lambda: self.shift_octave(-1), self, kind="secondary").pack(side="right", padx=6)
+        self.piano = tk.Canvas(keys, height=104, bg=c["card"], highlightthickness=0)
+        self.piano.pack(fill="x", pady=(10, 0))
+        self.piano.bind("<Configure>", lambda e: self.draw_piano())
+
+        beat = self.card(self.main)
+        self.label(beat, "Beat (one bar, click steps to add hits; optional)", "small").pack(anchor="w")
+        self.beat_canvas = tk.Canvas(beat, height=34, bg=c["card"], highlightthickness=0)
+        self.beat_canvas.pack(fill="x", pady=(8, 0))
+        self.beat_canvas.bind("<Configure>", lambda e: self.draw_beat())
+        self.beat_canvas.bind("<Button-1>", self.toggle_step)
+
+        actions = tk.Frame(self.main, bg=c["bg"])
+        actions.pack(fill="x")
+        FlatButton(actions, "Check this melody", self.check_typed, self).pack(side="left")
+        FlatButton(actions, "Play", self.play_typed, self, kind="secondary").pack(side="left", padx=8)
+        FlatButton(actions, "Open MIDI...", self.load_midi, self, kind="secondary").pack(side="right")
+        FlatButton(actions, "Save WAV...", self.save_wav, self, kind="secondary").pack(side="right", padx=8)
+        FlatButton(actions, "Save MIDI...", self.save_midi, self, kind="secondary").pack(side="right")
+
+    def draw_piano(self):
+        cv, c = self.piano, self.c
+        cv.delete("all")
+        self.octave_label.config(text=f"Click a key to add it. Showing C{self.octave} to B{self.octave + 1}.")
+        w = cv.winfo_width()
+        whites = [0, 2, 4, 5, 7, 9, 11]
+        kw = w / 14
+        for i in range(14):
+            pitch = 12 * (self.octave + 1) + 12 * (i // 7) + whites[i % 7]
+            cv.create_rectangle(i * kw + 1, 0, (i + 1) * kw - 1, 102, fill=c["key_white"], outline=c["line"],
+                                tags=("key", f"p{pitch}"))
+            if i % 7 == 0:
+                cv.create_text(i * kw + kw / 2, 88, text=f"C{self.octave + i // 7}", fill="#8a90a0", font=self.f_small)
+        for i in range(14):
+            if i % 7 in (0, 1, 3, 4, 5):
+                pitch = 12 * (self.octave + 1) + 12 * (i // 7) + whites[i % 7] + 1
+                x = (i + 1) * kw
+                cv.create_rectangle(x - kw * 0.3, 0, x + kw * 0.3, 62, fill=c["key_black"], outline=c["key_black"],
+                                    tags=("key", f"p{pitch}"))
+        cv.tag_bind("key", "<Button-1>", self.piano_click)
+
+    def piano_click(self, event):
+        item = self.piano.find_withtag("current")
+        tags = self.piano.gettags(item[0]) if item else ()
+        pitch = next((int(t[1:]) for t in tags if t.startswith("p")), None)
+        if pitch is None:
+            return
+        from .notation import note_name
+        self.add_token(note_name(pitch))
+        self.piano.itemconfig(item[0], fill=self.c["accent"])
+        self.root.after(150, self.draw_piano)
+        try:
+            from .notation import play
+            from .notes import Note
+            play([Note(pitch, 0, 0.35)])
+        except Exception:
+            pass  # sound is a nice extra; never block note entry
+
+    def add_token(self, name):
+        length = self.note_len.get()
+        token = name if length == "1" else f"{name}:{length}"
+        self.melody_text.set((self.melody_text.get().rstrip() + " " + token).strip())
+
+    def undo_note(self):
+        parts = self.melody_text.get().split()
+        while parts and parts[-1] == "|":
+            parts.pop()
+        self.melody_text.set(" ".join(parts[:-1]))
+
+    def shift_octave(self, d):
+        self.octave = max(1, min(6, self.octave + d))
+        self.draw_piano()
+
+    def draw_beat(self):
+        cv, c = self.beat_canvas, self.c
+        cv.delete("all")
+        w = cv.winfo_width()
+        sw = w / 16
+        for i, on in enumerate(self.beat_steps):
+            fill = c["accent"] if on else (c["card2"] if i // 4 % 2 == 0 else c["line"])
+            cv.create_rectangle(i * sw + 2, 2, (i + 1) * sw - 2, 32, fill=fill, outline="")
+
+    def toggle_step(self, event):
+        i = int(event.x / (self.beat_canvas.winfo_width() / 16))
+        if 0 <= i < 16:
+            self.beat_steps[i] = not self.beat_steps[i]
+            self.draw_beat()
+
+    def typed(self):
+        """Return (notes, bpm, beat) from the Write notes page, or None after showing the problem."""
+        from .notation import NotationError, parse_beat, parse_melody
+        try:
+            bpm = float(self.bpm.get())
+            if not 20 <= bpm <= 400:
+                raise ValueError
+        except ValueError:
+            messagebox.showerror("Tempo", "Tempo must be a number between 20 and 400.")
+            return None
+        try:
+            notes = parse_melody(self.melody_text.get(), bpm)
+        except NotationError as e:
+            messagebox.showerror("Notes", str(e))
+            return None
+        beat = parse_beat("".join("x" if s else "." for s in self.beat_steps))
+        return notes, bpm, beat
+
+    def check_typed(self):
+        t = self.typed()
+        if not t:
+            return
+        notes, bpm, beat = t
+        if len(notes) < 5:
+            messagebox.showinfo("Check", "Add at least 5 notes so there is a phrase to compare.")
+            return
+        self.show_page("check")
+        self.set_status("Comparing your melody with the library...")
+        self.background(self._check_notes, notes, bpm, beat)
+
+    def _check_notes(self, notes, bpm, beat):
+        from .checker import check_notes
+        from .library import Library
+        lib = Library(self.lib_path)
+        try:
+            r = check_notes(notes, beat, bpm, lib, "Your written melody")
+        finally:
+            lib.close()
+        self._finish_check(r)
+
+    def play_typed(self):
+        t = self.typed()
+        if t:
+            from .notation import play
+            play(*t)
+
+    def save_midi(self):
+        t = self.typed()
+        if not t:
+            return
+        path = filedialog.asksaveasfilename(defaultextension=".mid", filetypes=[("MIDI file", "*.mid")],
+                                            initialfile="my melody.mid")
+        if path:
+            from .notation import save_midi
+            save_midi(path, *t)
+            self.set_status(f"Saved {os.path.basename(path)}. Drag it into your DAW (GarageBand, Logic, FL Studio, BandLab...).")
+
+    def save_wav(self):
+        t = self.typed()
+        if not t:
+            return
+        path = filedialog.asksaveasfilename(defaultextension=".wav", filetypes=[("WAV audio", "*.wav")],
+                                            initialfile="my melody.wav")
+        if path:
+            from .audio import save_wav
+            from .notation import render
+            save_wav(path, render(*t))
+            self.set_status(f"Saved {os.path.basename(path)}.")
+
+    def load_midi(self):
+        path = filedialog.askopenfilename(filetypes=[("MIDI file", "*.mid *.midi")])
+        if path:
+            self._load_midi_into_editor(path)
+
+    def _load_midi_into_editor(self, path):
+        from .midi import read_midi
+        from .notation import format_melody
+        parts, rhythm = read_midi(path)
+        if not parts:
+            messagebox.showinfo("Open MIDI", "That MIDI file has no melody part.")
+            return
+        bpm = rhythm.tempo if rhythm is not None else float(self.bpm.get() or 120)
+        notes = max((n for _, n in parts), key=len)
+        self.melody_text.set(format_melody(notes, bpm))
+        self.bpm.set(f"{bpm:.0f}")
+        self.set_status(f"Opened {os.path.basename(path)}.")
+
+    # ---------- page: library ----------
+
+    def page_library(self):
+        from .library import Library
+        lib = Library(self.lib_path)
+        n, mb = lib.count(), lib.size_mb()
+        lib.close()
+        top = self.card(self.main)
+        self.label(top, "Song library", "h2").pack(anchor="w")
+        self.label(top, f"{n:,} songs · {mb:.1f} MB on disk", "body").pack(anchor="w", pady=(6, 2))
+        self.label(top, "Only small melody fingerprints are stored, never copies of songs.", "small").pack(anchor="w")
+
+        dl = self.card(self.main)
+        self.label(dl, "Free song library", "body").pack(anchor="w")
+        self.label(dl, "About 17,000 well-known songs (Lakh MIDI, CC-BY 4.0). Downloads once, then the "
+                       "download is deleted.", "small", wraplength=640).pack(anchor="w", pady=(2, 10))
+        FlatButton(dl, "Download and add", self.download, self).pack(anchor="w")
+
+        own = self.card(self.main)
+        self.label(own, "Your own songs", "body").pack(anchor="w")
+        self.label(own, "Add a folder of MIDI or audio files, like your past releases or reference tracks. "
+                        "The files stay where they are.", "small", wraplength=640).pack(anchor="w", pady=(2, 10))
+        FlatButton(own, "Add a folder...", self.add_folder, self, kind="secondary").pack(anchor="w")
+
+    # ---------- page: settings ----------
+
+    def page_settings(self):
+        c = self.c
+        look = self.card(self.main)
+        self.label(look, "Appearance", "body").pack(anchor="w")
+        row = tk.Frame(look, bg=c["card"])
+        row.pack(anchor="w", pady=(8, 0))
+        FlatButton(row, "Dark", lambda: self.set_theme("dark"), self,
+                   kind="primary" if self.c is THEMES["dark"] else "secondary").pack(side="left")
+        FlatButton(row, "Light", lambda: self.set_theme("light"), self,
+                   kind="primary" if self.c is THEMES["light"] else "secondary").pack(side="left", padx=8)
+
+        search = self.card(self.main)
+        self.label(search, "Web search", "body").pack(anchor="w")
+        self.label(search, "Choose one or more search engines and the browser that opens them.", "small").pack(anchor="w", pady=(2, 8))
+        FlatButton(search, "Search engines...", self.search_settings, self, kind="secondary").pack(anchor="w")
+
+        upd = self.card(self.main)
+        self.label(upd, "Updates and health", "body").pack(anchor="w")
+        self.auto_update = tk.BooleanVar(value=self.prefs["check_updates_on_start"])
+        tk.Checkbutton(upd, text="Check for updates when the app starts (uses the internet)", variable=self.auto_update,
+                       command=self.toggle_auto_update, font=self.f_small, bg=c["card"], fg=c["text"],
+                       selectcolor=c["card2"], activebackground=c["card"], activeforeground=c["text"],
+                       highlightthickness=0).pack(anchor="w", pady=(4, 8))
+        row = tk.Frame(upd, bg=c["card"])
+        row.pack(anchor="w")
+        FlatButton(row, "Check for updates", self.check_updates, self, kind="secondary").pack(side="left")
+        FlatButton(row, "Run self-check", self.selfcheck, self, kind="secondary").pack(side="left", padx=8)
+        self.health = self.label(upd, "", "small")
+        self.health.pack(anchor="w", pady=(8, 0))
+
+        about = self.card(self.main)
+        self.label(about, f"FirstNote {__version__} · Copyright (c) 2026 Alex · MIT license", "small").pack(anchor="w")
+        self.label(about, "Your music is analysed on this computer and never uploaded. The app only goes online "
+                          "when you click Download, Search or Check for updates.", "small", wraplength=640).pack(anchor="w", pady=(4, 0))
+
+    def set_theme(self, name):
+        from . import settings
+        self.prefs["theme"] = name
+        settings.save(self.prefs)
+        self.c = THEMES[name]
+        self.build()
+
+    # ---------- helpers ----------
+
+    def ui(self, fn):
+        """Run fn on the window's own thread. Background work must use this."""
+        self._ui_queue.put(fn)
+
+    def _drain_ui_queue(self):
+        while True:
+            try:
+                fn = self._ui_queue.get_nowait()
+            except queue.Empty:
+                break
+            fn()
+        self.root.after(50, self._drain_ui_queue)
+
+    def set_status(self, text):
+        self.ui(lambda: self.status_text.set(text))
+
+    def set_progress(self, done, total):
+        def draw():
+            self.progress.delete("all")
+            if total:
+                self.progress.create_rectangle(0, 0, 180 * min(1, done / total), 6, fill=self.c["accent"], outline="")
+        self.ui(draw)
+
+    def background(self, fn, *args):
+        def wrapper():
+            try:
+                fn(*args)
+            except Exception as e:
+                msg = str(e)
+                self.ui(lambda: messagebox.showerror("FirstNote", msg))
+                self.set_status("")
+        threading.Thread(target=wrapper, daemon=True).start()
+
+    # ---------- actions ----------
+
+    def _startup(self):
+        from .selfcheck import run
+        problems = [m for ok, m in run(self.lib_path) if not ok]
+        if problems:
+            self.set_status("Self-check: " + "; ".join(problems))
+        if self.prefs["check_updates_on_start"]:  # off unless the user turned it on
+            self._check_updates(quiet=True)
+
+    def check_updates(self):
+        self.background(self._check_updates, False)
+
+    def _check_updates(self, quiet):
+        from .updater import check
+        try:
+            found = check()
+        except Exception as e:
+            if not quiet:
+                self.ui(lambda: messagebox.showinfo("Updates", f"Couldn't reach GitHub to check: {e}"))
+            return
+        if found:
+            version, url = found
+            def ask():
+                if messagebox.askyesno("Update available", f"Version {version} is out. Download it now?"):
+                    webbrowser.open(url)
+            self.ui(ask)
+        elif not quiet:
+            self.ui(lambda: messagebox.showinfo("Updates", f"You have the latest version ({__version__})."))
+
+    def toggle_auto_update(self):
+        from . import settings
+        self.prefs["check_updates_on_start"] = self.auto_update.get()
+        settings.save(self.prefs)
+
+    def open_paths(self, paths):
+        """A file dropped on the app icon: MIDI opens in the editor too, and every file gets checked."""
+        for p in paths:
+            if os.path.isfile(p):
+                self.show_page("check")
+                self.start_check(p)
+                break
+
+    def pick_and_check(self):
+        path = filedialog.askopenfilename(title="Pick your beat or melody")
+        if path:
+            self.start_check(path)
+
+    def start_check(self, path):
+        self.set_status(f"Listening to {os.path.basename(path)}...")
+        self.background(self._check, path)
+
+    def _check(self, path):
+        from .checker import check
+        from .library import Library
+        lib = Library(self.lib_path)
+        try:
+            r = check(path, lib)
+        finally:
+            lib.close()
+        self._finish_check(r)
+
+    def _finish_check(self, r):
+        from .notes import parsons
+        self.contour = parsons(r["notes"])
+        mel = [h for h in r["hits"] if h.kind == "melody"]
+        suggestion = mel[0].title if mel else ""
+        def show():
+            if self.page_name != "check":
+                self.show_page("check")
+            self.show_results(r)
+            self.query.set(suggestion)
+        self.ui(show)
+        self.set_status("Done. Nothing was uploaded.")
+
+    def web_search(self):
+        from . import websearch
+        settings = websearch.load_settings()
+        if settings is None:  # first time: let the user choose
+            self.search_settings(then_search=True)
+            return
+        opened = websearch.search(settings, self.query.get(), self.contour)
+        if opened:
+            self.set_status("Searching on " + ", ".join(name for name, _ in opened))
+        else:
+            messagebox.showinfo("Search", "Type something to search for, or check a melody first.")
+
+    def search_settings(self, then_search=False):
+        SearchSettings(self, on_save=self.web_search if then_search else None)
+
+    def add_folder(self):
+        folder = filedialog.askdirectory(title="Pick a folder of songs")
+        if folder:
+            self.background(self._index, folder)
+
+    def _index(self, folder):
+        from .library import Library
+        lib = Library(self.lib_path)
+        def prog(done, total, f):
+            self.set_progress(done, total)
+            self.set_status(f"Adding {done}/{total}: {os.path.basename(f)}")
+        added, failed = lib.add_folder(folder, progress=prog)
+        lib.compact()
+        lib.close()
+        self.set_status(f"Added {added} files" + (f", {len(failed)} could not be read." if failed else "."))
+        self.ui(lambda: self.page_name == "library" and self.show_page("library"))
+
+    def download(self):
+        if not messagebox.askyesno("Download song library",
+                                   "Download the free Lakh MIDI song set (about 17,000 songs) and add it to your "
+                                   "library? This uses the internet once. The download is deleted afterwards; only "
+                                   "small fingerprints are kept. Shared under CC-BY 4.0 by Colin Raffel."):
+            return
+        self.background(self._download)
+
+    def _download(self):
+        from .library import OPEN_LIBRARY_URL, Library
+        from .online import download_open_library
+        lib = Library(self.lib_path)
+        def prog(done, total):
+            self.set_progress(done, total)
+            self.set_status(f"Downloading... {done >> 20} MB")
+        def iprog(k, _total, name):
+            self.set_status(f"Adding song {k:,}: {os.path.basename(name)}")
+        try:
+            added, _ = download_open_library(lib, OPEN_LIBRARY_URL, prog, iprog)
+            self.set_status(f"Added {added:,} songs. Library uses {lib.size_mb():.0f} MB; the download was deleted.")
+        finally:
+            lib.close()
+        self.ui(lambda: self.page_name == "library" and self.show_page("library"))
+
+    def selfcheck(self):
+        from .selfcheck import run
+        lines = [("OK  " if ok else "Note  ") + m for ok, m in run(self.lib_path)]
+        self.health.config(text="\n".join(lines))
+
+
+class SearchSettings:
+    """Pick search engines (one or several), the browser, and add your own engines."""
+
+    def __init__(self, app, on_save=None):
+        from . import websearch
+        self.ws, self.app, self.on_save = websearch, app, on_save
+        c = app.c
+        self.settings = websearch.load_settings() or {"engines": list(websearch.DEFAULT_ENGINES),
+                                                      "custom": {}, "browser": "System default"}
+        self.win = tk.Toplevel(app.root, bg=c["bg"])
+        self.win.title("Search engines")
+        self.win.transient(app.root)
+        body = tk.Frame(self.win, bg=c["card"], padx=22, pady=18)
+        body.pack(fill="both", expand=True, padx=14, pady=14)
+
+        app.label(body, "Search with", "h2").pack(anchor="w")
+        app.label(body, "Pick one or more. More engines search wider.", "small").pack(anchor="w", pady=(2, 8))
+        self.box = tk.Frame(body, bg=c["card"])
+        self.box.pack(fill="x", pady=(0, 12))
+        self.vars = {}
+        self._fill_engines()
+
+        app.label(body, "Open results in", "body").pack(anchor="w")
+        self.browser = tk.StringVar(value=self.settings.get("browser", "System default"))
+        menu = tk.OptionMenu(body, self.browser, *websearch.browsers_for_this_computer())
+        menu.config(font=app.f_body, bg=c["card2"], fg=c["text"], activebackground=c["line"],
+                    activeforeground=c["text"], relief="flat", highlightthickness=0)
+        menu["menu"].config(font=app.f_body)
+        menu.pack(anchor="w", pady=(4, 12))
+
+        app.label(body, "Add your own engine (put {q} where the search words go)", "small").pack(anchor="w")
+        row = tk.Frame(body, bg=c["card"])
+        row.pack(fill="x", pady=6)
+        self.new_name, self.new_url = tk.StringVar(), tk.StringVar(value="https://")
+        app.entry(row, self.new_name, width=14).pack(side="left", ipady=4)
+        app.entry(row, self.new_url, width=40).pack(side="left", padx=6, ipady=4)
+        FlatButton(row, "Add", self._add, app, kind="secondary").pack(side="left")
+
+        buttons = tk.Frame(body, bg=c["card"])
+        buttons.pack(fill="x", pady=(14, 0))
+        FlatButton(buttons, "Save", self._save, app).pack(side="right")
+        FlatButton(buttons, "Cancel", self.win.destroy, app, kind="secondary").pack(side="right", padx=8)
+
+    def _fill_engines(self):
+        c = self.app.c
+        for w in self.box.winfo_children():
+            w.destroy()
+        chosen = set(self.settings.get("engines", []))
+        for k, name in enumerate(self.ws.all_engines(self.settings)):
+            var = self.vars.get(name) or tk.BooleanVar(value=name in chosen)
+            self.vars[name] = var
+            tk.Checkbutton(self.box, text=name, variable=var, font=self.app.f_small, bg=c["card"], fg=c["text"],
+                           selectcolor=c["card2"], activebackground=c["card"], activeforeground=c["text"],
+                           highlightthickness=0).grid(row=k // 2, column=k % 2, sticky="w", padx=(0, 18), pady=1)
+
+    def _add(self):
+        try:
+            self.ws.add_custom_engine(self.settings, self.new_name.get(), self.new_url.get())
+        except ValueError as e:
+            messagebox.showerror("Add engine", str(e), parent=self.win)
+            return
+        self.vars[self.new_name.get().strip()] = tk.BooleanVar(value=True)
+        self.new_name.set("")
+        self.new_url.set("https://")
+        self._fill_engines()
+
+    def _save(self):
+        engines = [name for name, var in self.vars.items() if var.get()]
+        if not engines:
+            messagebox.showerror("Search engines", "Pick at least one search engine.", parent=self.win)
+            return
+        self.settings["engines"] = engines
+        self.settings["browser"] = self.browser.get()
+        self.ws.save_settings(self.settings)
+        self.win.destroy()
+        if self.on_save:
+            self.on_save()
+
+
+def _rgb(hex_color):
+    h = hex_color.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def run():
+    root = tk.Tk()
+    App(root)
+    root.mainloop()
+    return 0

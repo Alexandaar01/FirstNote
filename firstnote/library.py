@@ -38,7 +38,7 @@ def data_dir():
         base = os.environ.get("APPDATA", os.path.expanduser("~"))
     else:
         base = os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share"))
-    path = os.path.join(base, "GonabMusik")
+    path = os.path.join(base, "FirstNote")
     os.makedirs(path, exist_ok=True)
     return path
 

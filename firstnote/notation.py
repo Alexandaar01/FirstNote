@@ -1,0 +1,165 @@
+"""Write melodies and beats by hand, as simple text.
+
+Melody: notes separated by spaces. Each note is a name and octave, with an
+optional length in beats after a colon (default 1 beat):
+
+    C4 D4 E4:0.5 F#4:0.5 G4:2 R A3 Bb3:1.5
+
+  - Sharps are '#', flats are 'b'.  Middle C is C4.
+  - R is a rest (silence).  A plain number like 60 is a MIDI note number.
+  - Bars '|' are allowed for readability and ignored.
+
+Beat: one bar of 16 steps, 'x' for a hit and '.' for silence:
+
+    x...x...x...x...     (four on the floor)
+"""
+
+import re
+
+import numpy as np
+
+from .notes import Note
+
+NAMES = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+_TOKEN = re.compile(r"^(?:(?P<name>[A-Ga-g])(?P<acc>#|b|♯|♭)?(?P<oct>-?\d)|(?P<num>\d{1,3})|(?P<rest>[Rr]))"
+                    r"(?::(?P<len>\d*\.?\d+))?$")
+
+
+class NotationError(ValueError):
+    pass
+
+
+def parse_melody(text, bpm=120):
+    """Turn melody text into a list of Notes."""
+    beat = 60.0 / bpm
+    t, notes = 0.0, []
+    for token in text.replace("|", " ").replace(",", " ").split():
+        m = _TOKEN.match(token)
+        if not m:
+            raise NotationError(f"Can't read '{token}'. Write notes like C4, F#4:0.5, Bb3:2 or R for a rest.")
+        length = float(m["len"]) if m["len"] else 1.0
+        if length <= 0:
+            raise NotationError(f"'{token}' needs a length above 0.")
+        if not m["rest"]:
+            if m["num"]:
+                pitch = int(m["num"])
+            else:
+                pitch = NAMES[m["name"].upper()] + 12 * (int(m["oct"]) + 1)
+                pitch += {"#": 1, "♯": 1, "b": -1, "♭": -1}.get(m["acc"], 0)
+            if not 0 <= pitch <= 127:
+                raise NotationError(f"'{token}' is outside the range of notes.")
+            notes.append(Note(pitch, t, length * beat))
+        t += length * beat
+    return notes
+
+
+def note_name(pitch):
+    names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+    return f"{names[pitch % 12]}{pitch // 12 - 1}"
+
+
+def format_melody(notes, bpm=120):
+    """Turn Notes back into melody text (rests are added for gaps)."""
+    beat = 60.0 / bpm
+    out, t = [], 0.0
+    for n in notes:
+        gap = round((n.start - t) / beat * 4) / 4
+        if gap > 0:
+            out.append("R" if gap == 1 else f"R:{gap:g}")
+        length = max(0.25, round(n.duration / beat * 4) / 4)
+        out.append(note_name(n.pitch) if length == 1 else f"{note_name(n.pitch)}:{length:g}")
+        t = n.start + length * beat
+    return " ".join(out)
+
+
+def parse_beat(text):
+    """Turn 'x...x...' into a 16-step pattern (longer patterns fold into one bar)."""
+    steps = [c for c in text if c in "xX.-oO"]
+    if not steps:
+        return None
+    pattern = np.zeros(16)
+    for i, c in enumerate(steps):
+        if c in "xXoO":
+            pattern[i % 16] += 1
+    return pattern / pattern.max() if pattern.any() else None
+
+
+def save_midi(path, notes, bpm=120, beat=None, bars=4):
+    """Save a melody (and optional beat pattern) as a standard MIDI file."""
+    import mido
+    tpb = 480
+    sec_to_ticks = tpb * bpm / 60.0
+    mid = mido.MidiFile(ticks_per_beat=tpb)
+    track = mido.MidiTrack()
+    track.append(mido.MetaMessage("set_tempo", tempo=mido.bpm2tempo(bpm)))
+    events = []
+    for n in notes:
+        events.append((round(n.start * sec_to_ticks), 1, n.pitch))
+        events.append((round((n.start + n.duration) * sec_to_ticks), 0, n.pitch))
+    last = 0
+    for tick, on, pitch in sorted(events):
+        track.append(mido.Message("note_on" if on else "note_off", note=pitch, velocity=90 if on else 0,
+                                  time=tick - last))
+        last = tick
+    mid.tracks.append(track)
+    if beat is not None and np.any(beat):
+        drums, last = mido.MidiTrack(), 0
+        step = tpb // 4
+        for bar in range(bars):
+            for i, v in enumerate(beat):
+                if v > 0:
+                    tick = (bar * 16 + i) * step
+                    drums.append(mido.Message("note_on", channel=9, note=36, velocity=100, time=tick - last))
+                    drums.append(mido.Message("note_off", channel=9, note=36, velocity=0, time=step // 2))
+                    last = tick + step // 2
+        mid.tracks.append(drums)
+    mid.save(path)
+
+
+def render(notes, bpm=120, beat=None, sr=22050):
+    """Turn notes (and an optional beat) into sound, for listening or a WAV for your DAW."""
+    end = max((n.start + n.duration for n in notes), default=0.0)
+    if beat is not None and np.any(beat):
+        end = max(end, 4 * 60.0 / bpm * 4)  # at least 4 bars of beat
+    y = np.zeros(int((end + 0.5) * sr), np.float32)
+    for n in notes:
+        t = np.arange(int(n.duration * sr)) / sr
+        f = 440 * 2 ** ((n.pitch - 69) / 12)
+        env = np.minimum(1, t / 0.01) * np.exp(-2.0 * t) * np.minimum(1, (n.duration - t) / 0.02)
+        tone = np.sin(2 * np.pi * f * t) + 0.4 * np.sin(4 * np.pi * f * t) + 0.15 * np.sin(6 * np.pi * f * t)
+        i = int(n.start * sr)
+        y[i:i + len(t)] += 0.25 * tone * env
+    if beat is not None and np.any(beat):
+        step = 60.0 / bpm / 4
+        k = np.arange(int(0.25 * sr))
+        kick = 0.5 * np.sin(2 * np.pi * 50 * k / sr * (1 + 2 * np.exp(-k / 400))) * np.exp(-k / 2500)
+        for s in range(int(end / step)):
+            if beat[s % 16] > 0:
+                i = int(s * step * sr)
+                m = min(len(kick), len(y) - i)
+                y[i:i + m] += kick[:m]
+    peak = np.abs(y).max()
+    return y / peak * 0.9 if peak > 0 else y
+
+
+def play(notes, bpm=120, beat=None):
+    """Play notes through the speakers using the computer's built-in player."""
+    import os
+    import subprocess
+    import sys
+    import tempfile
+    from .audio import save_wav
+    path = os.path.join(tempfile.gettempdir(), "firstnote_preview.wav")
+    save_wav(path, render(notes, bpm, beat))
+    if sys.platform == "darwin":
+        subprocess.Popen(["afplay", path])
+    elif os.name == "nt":
+        import winsound
+        winsound.PlaySound(path, winsound.SND_FILENAME | winsound.SND_ASYNC)
+    else:
+        for player in (["paplay", path], ["aplay", "-q", path], ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", path]):
+            try:
+                subprocess.Popen(player, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                break
+            except OSError:
+                continue

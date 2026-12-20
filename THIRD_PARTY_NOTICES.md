@@ -1,6 +1,6 @@
 # Third-party notices and credits
 
-FirstNote is Copyright (c) 2026 Alex, released under the MIT license (see LICENSE).
+FirstNote is Copyright (c) 2026 Jamir Alexander Mack, released under the MIT license (see LICENSE).
 All of its own code was written for this project. It builds on the free, open-source
 software and open data below. Each is used as its license allows.
 

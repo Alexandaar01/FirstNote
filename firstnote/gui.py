@@ -507,7 +507,7 @@ class App:
         self.health.pack(anchor="w", pady=(8, 0))
 
         about = self.card(self.main)
-        self.label(about, f"FirstNote {__version__} · Copyright (c) 2026 Alex · MIT license", "small").pack(anchor="w")
+        self.label(about, f"FirstNote {__version__} · Copyright (c) 2026 Jamir Alexander Mack · MIT license", "small").pack(anchor="w")
         self.label(about, "Your music is analysed on this computer and never uploaded. The app only goes online "
                           "when you click Download, Search or Check for updates.", "small", wraplength=640).pack(anchor="w", pady=(4, 0))
 

@@ -26,7 +26,12 @@ jobs:
           TAG=v$VERSION
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "fresh=no" >> "$GITHUB_OUTPUT"; echo "$TAG is already released"
+            # A release with no downloads means an earlier build failed: build it again.
+            if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -q '^FirstNote-'; then
+              echo "fresh=no" >> "$GITHUB_OUTPUT"; echo "$TAG is already released"
+            else
+              echo "fresh=yes" >> "$GITHUB_OUTPUT"; echo "$TAG exists but has no downloads yet: building them"
+            fi
           else
             test -f release-notes/$TAG.md || { echo "Write release-notes/$TAG.md first"; exit 1; }
             cat release-notes/$TAG.md release-notes/first-open.md > notes.md

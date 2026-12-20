@@ -168,10 +168,11 @@ def test_mouse_wheel_scrolls_the_page_and_a_sideways_swipe_does_not(app):
 def test_shortcuts_switch_pages(app):
     app.root.update()
     app.root.focus_force()
-    app.root.event_generate("<Control-Key-2>")
+    mod = "Command" if sys.platform == "darwin" else "Control"       # same choice the app makes
+    app.root.event_generate(f"<{mod}-Key-2>")
     app.root.update()
     assert app.page_name == "write"
-    app.root.event_generate("<Control-Key-3>")
+    app.root.event_generate(f"<{mod}-Key-3>")
     app.root.update()
     assert app.page_name == "library"
 

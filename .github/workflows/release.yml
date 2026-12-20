@@ -1,26 +1,39 @@
-# Push a version tag (for example v0.1.1) and this builds FirstNote for Mac, Windows and Linux,
-# then publishes a GitHub release with plain-language notes from release-notes/<tag>.md.
-# The download page and the in-app update check both read those releases.
+# Publishing a version: bump __version__ in firstnote/__init__.py, write plain-language notes in
+# release-notes/vX.Y.Z.md (and CHANGELOG.md), and push to main. This workflow sees the new notes file,
+# builds FirstNote for Mac, Windows and Linux, and publishes the release (it creates the version tag too).
+# Already-published versions are skipped, so pushing other changes never re-releases.
 name: release
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: ["release-notes/**"]
 permissions:
   contents: write
 jobs:
   notes:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      fresh: ${{ steps.v.outputs.fresh }}
     steps:
       - uses: actions/checkout@v4
-      - name: Create the release with its notes
+      - id: v
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test -f release-notes/${{ github.ref_name }}.md || { echo "Write release-notes/${{ github.ref_name }}.md first"; exit 1; }
-          gh release create ${{ github.ref_name }} --title "FirstNote ${{ github.ref_name }}" \
-            --notes-file release-notes/${{ github.ref_name }}.md
+          VERSION=$(python3 -c "import re;print(re.search(r'__version__ = \"([^\"]+)\"', open('firstnote/__init__.py').read()).group(1))")
+          TAG=v$VERSION
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "fresh=no" >> "$GITHUB_OUTPUT"; echo "$TAG is already released"
+          else
+            test -f release-notes/$TAG.md || { echo "Write release-notes/$TAG.md first"; exit 1; }
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "FirstNote $TAG" --notes-file release-notes/$TAG.md
+            echo "fresh=yes" >> "$GITHUB_OUTPUT"
+          fi
   build:
     needs: notes
+    if: needs.notes.outputs.fresh == 'yes'
     strategy:
       matrix:
         include:
@@ -55,4 +68,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
-        run: gh release upload ${{ github.ref_name }} ${{ matrix.asset }} --clobber
+        run: gh release upload ${{ needs.notes.outputs.tag }} ${{ matrix.asset }} --clobber

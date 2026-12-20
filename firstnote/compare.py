@@ -13,6 +13,7 @@ import numpy as np
 from .notes import intervals, rhythm_ratios
 
 MIN_PHRASE = 5  # matches shorter than this many steps are too common to mean much
+MISMATCH, GAP, NEAR = -1.0, 1.5, 0.5   # score for a wrong step, a skipped note, and a nearly-right step (forgiving, since listening makes small slips)
 
 
 @dataclass
@@ -23,50 +24,62 @@ class MelodyMatch:
     ref_start: int      # index of the first matching note in the other melody
 
 
-def _step_score(a, b, ra, rb):
-    """Score one pair of steps: same interval and rhythm is best."""
-    if a == b:
-        s = 2.0
-    elif abs(a - b) == 1 or (a and b and np.sign(a) == np.sign(b) and abs(a - b) <= 2):
-        s = 0.5  # same direction, nearly same size
-    else:
-        return -1.5
-    if ra is not None and rb is not None:
-        s += 0.5 if ra == rb else -0.25
+def _step_scores(qi, ri, qr, rr):
+    """Score every pair of steps at once (rows: your steps, columns: theirs).
+
+    Same interval and rhythm scores best; same direction and nearly the same size scores a little.
+    """
+    a, b = np.asarray(qi)[:, None], np.asarray(ri)[None, :]
+    near = (np.abs(a - b) == 1) | ((a != 0) & (b != 0) & (np.sign(a) == np.sign(b)) & (np.abs(a - b) <= 2))
+    s = np.where(a == b, 2.0, np.where(near, NEAR, MISMATCH))
+    # Rhythm bonus (or penalty) only where both melodies have a rhythm value at that step.
+    n, m = len(qi), len(ri)
+    ra = np.full(n, 9)
+    ra[1:1 + len(qr)] = qr
+    rb = np.full(m, 9)
+    rb[1:1 + len(rr)] = rr
+    both = (ra[:, None] != 9) & (rb[None, :] != 9)
+    s += np.where(s > 0, np.where(both, np.where(ra[:, None] == rb[None, :], 0.5, -0.25), 0.0), 0.0)
     return s
 
 
 def melody_similarity(query, ref):
-    """Smith-Waterman local alignment over intervals. Returns a MelodyMatch."""
+    """Smith-Waterman local alignment over intervals. Returns a MelodyMatch.
+
+    Each row of the table is worked out in one numpy step (the gap along the row is a running maximum),
+    which is much faster than looping over every cell.
+    """
     qi, ri = intervals(query), intervals(ref)
     qr, rr = rhythm_ratios(query), rhythm_ratios(ref)
     n, m = len(qi), len(ri)
     if n < MIN_PHRASE - 1 or m < MIN_PHRASE - 1:
         return MelodyMatch(0.0, 0, 0, 0)
-    gap = -2.0
-    H = np.zeros((n + 1, m + 1))
-    L = np.zeros((n + 1, m + 1), dtype=int)  # matched steps along the best path
+    gap = GAP
+    S = _step_scores(qi, ri, qr, rr)
+    cols = np.arange(m)
+    prev_h = np.zeros(m + 1)
+    prev_l = np.zeros(m + 1, dtype=int)
     best = (0.0, 0, 0)
+    best_steps = 0
     for i in range(1, n + 1):
-        ra = qr[i - 2] if 2 <= i <= len(qr) + 1 else None
-        for j in range(1, m + 1):
-            rb = rr[j - 2] if 2 <= j <= len(rr) + 1 else None
-            diag = H[i - 1, j - 1] + _step_score(qi[i - 1], ri[j - 1], ra, rb)
-            up, left = H[i - 1, j] + gap, H[i, j - 1] + gap
-            h = max(0.0, diag, up, left)
-            H[i, j] = h
-            if h == 0:
-                L[i, j] = 0
-            elif h == diag:
-                L[i, j] = L[i - 1, j - 1] + 1
-            elif h == up:
-                L[i, j] = L[i - 1, j]
-            else:
-                L[i, j] = L[i, j - 1]
-            if h > best[0]:
-                best = (h, i, j)
+        diag = prev_h[:-1] + S[i - 1]
+        up = prev_h[1:] - gap
+        base = np.maximum(np.maximum(diag, up), 0.0)
+        base_l = np.where(base <= 0, 0, np.where(base == diag, prev_l[:-1] + 1, prev_l[1:]))
+        # Moving along the row costs `gap` per step, so row[j] = max over k<=j of base[k] - gap * (j - k).
+        lifted = base + gap * cols
+        running = np.maximum.accumulate(lifted)
+        origin = np.maximum.accumulate(np.where(lifted >= running, cols, 0))
+        row = running - gap * cols
+        row_l = base_l[origin]
+        top = int(row.argmax())
+        if row[top] > best[0]:
+            best = (float(row[top]), i, top + 1)
+            best_steps = int(row_l[top])
+        prev_h = np.concatenate(([0.0], row))
+        prev_l = np.concatenate(([0], row_l))
     h, i, j = best
-    steps = int(L[i, j])
+    steps = best_steps
     if steps < MIN_PHRASE - 1:
         return MelodyMatch(0.0, 0, 0, 0)
     # Perfect score per step is 2.5. A longer identical stretch is stronger evidence:

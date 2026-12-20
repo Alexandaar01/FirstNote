@@ -167,21 +167,20 @@ def salience_track(y, sr, n_fft=4096, harmonics=8):
     log_sal = np.log(sal + 1e-3 * (sal.max() + 1e-9))
     steps = np.arange(-12 * BINS_PER_SEMITONE, 12 * BINS_PER_SEMITONE + 1)
     jump_cost = -0.15 * np.abs(steps) / BINS_PER_SEMITONE
+    reach = 12 * BINS_PER_SEMITONE
+    here = np.arange(len(grid))
+    # Row g lists every pitch we could have come from (g - step), so the whole search is one numpy step per frame.
+    source = here[:, None] - steps[None, :] + reach
+    rows = here
     score = log_sal[0].copy()
     back = np.zeros((n, len(grid)), dtype=np.int32)
+    padded = np.full(len(grid) + 2 * reach, -np.inf)
     for i in range(1, n):
-        best = np.full(len(grid), -np.inf)
-        arg = np.zeros(len(grid), dtype=np.int32)
-        for d, cost in zip(steps, jump_cost):
-            src = np.arange(len(grid)) - d
-            ok = (src >= 0) & (src < len(grid))
-            cand = np.full(len(grid), -np.inf)
-            cand[ok] = score[src[ok]] + cost
-            better = cand > best
-            best[better] = cand[better]
-            arg[better] = src[better]
-        score = best + log_sal[i]
-        back[i] = arg
+        padded[reach: reach + len(grid)] = score
+        cand = padded[source] + jump_cost[None, :]
+        pick = cand.argmax(axis=1)
+        score = cand[rows, pick] + log_sal[i]
+        back[i] = here - steps[pick]
     path = np.zeros(n, dtype=np.int32)
     path[-1] = int(np.argmax(score))
     for i in range(n - 1, 0, -1):

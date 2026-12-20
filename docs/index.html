@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GonabMusik: check your melodies before you release them</title>
+<style>
+  :root { --bg:#0f1115; --card:#181b22; --text:#e8e9ec; --muted:#9aa0ab; --accent:#7c9cff; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f6f7f9; --card:#fff; --text:#16181d; --muted:#5c6370; --accent:#3557d6; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:820px; margin:0 auto; padding:48px 20px 80px; }
+  h1 { font-size:2.2rem; margin:0 0 8px; }
+  .lead { color:var(--muted); font-size:1.15rem; margin:0 0 32px; }
+  .card { background:var(--card); border-radius:14px; padding:22px 24px; margin:0 0 18px; box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .downloads { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+  a.btn { display:inline-block; padding:10px 16px; border-radius:10px; background:var(--accent); color:#fff; text-decoration:none; font-weight:600; }
+  a.btn.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  h2 { margin:40px 0 14px; font-size:1.35rem; }
+  .meta { color:var(--muted); font-size:.92rem; }
+  .notes { white-space:pre-wrap; margin:10px 0 0; color:var(--text); font-size:.95rem; }
+  ul.features { padding-left:20px; }
+  footer { color:var(--muted); font-size:.85rem; margin-top:48px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>GonabMusik</h1>
+  <p class="lead">Check your beats and melodies for likeness to existing songs, before you release them. Runs entirely on your own computer.</p>
+
+  <div class="card" id="latest">
+    <strong>Latest version</strong> <span class="meta" id="latest-meta">loading...</span>
+    <div class="downloads" id="latest-downloads"></div>
+  </div>
+
+  <ul class="features">
+    <li>Listens to WAV, MP3, M4A and MIDI and finds the melody and the beat.</li>
+    <li>Catches copies in another key or tempo, and borrowed hooks inside longer songs.</li>
+    <li>Free library of about 17,000 songs to check against, plus one-click Musipedia search.</li>
+    <li>No server, no account. Stores only small fingerprints, never copies of songs.</li>
+    <li>Tests and repairs itself on start-up, and tells you when a new version is out.</li>
+  </ul>
+  <p class="meta">An early-warning tool, not legal advice.</p>
+
+  <h2>All versions</h2>
+  <div id="all"><p class="meta">Loading versions...</p></div>
+
+  <footer>Open source under the MIT license. <a id="source" href="#">Source code</a>.</footer>
+</main>
+<script>
+// The repository is worked out from this page's own address (<user>.github.io/<repo>/).
+const host = location.hostname.split(".")[0];
+const repoName = location.pathname.split("/").filter(Boolean)[0] || "gonabmusik";
+const repo = `${host}/${repoName}`;
+document.getElementById("source").href = `https://github.com/${repo}`;
+
+const LABELS = [["macos", "Download for Mac"], ["windows", "Download for Windows"], ["linux", "Download for Linux"]];
+
+function buttons(release, primary) {
+  const box = document.createElement("div");
+  box.className = "downloads";
+  for (const [key, label] of LABELS) {
+    const asset = release.assets.find(a => a.name.toLowerCase().includes(key));
+    if (!asset) continue;
+    const a = document.createElement("a");
+    a.className = primary ? "btn" : "btn secondary";
+    a.href = asset.browser_download_url;
+    a.textContent = `${label} (${(asset.size / 1e6).toFixed(0)} MB)`;
+    box.appendChild(a);
+  }
+  return box;
+}
+
+fetch(`https://api.github.com/repos/${repo}/releases?per_page=100`)
+  .then(r => r.ok ? r.json() : Promise.reject(r.status))
+  .then(releases => {
+    releases = releases.filter(r => !r.draft);
+    const all = document.getElementById("all");
+    all.innerHTML = "";
+    if (!releases.length) {
+      document.getElementById("latest-meta").textContent = "No releases yet.";
+      all.innerHTML = '<p class="meta">No releases yet.</p>';
+      return;
+    }
+    const latest = releases[0];
+    document.getElementById("latest-meta").textContent =
+      `${latest.tag_name}, released ${new Date(latest.published_at).toLocaleDateString()}`;
+    document.getElementById("latest-downloads").replaceWith(buttons(latest, true));
+    for (const r of releases) {
+      const card = document.createElement("div");
+      card.className = "card";
+      const title = document.createElement("strong");
+      title.textContent = r.name || r.tag_name;
+      const meta = document.createElement("span");
+      meta.className = "meta";
+      meta.textContent = `  ${r.tag_name} · ${new Date(r.published_at).toLocaleDateString()}`;
+      const notes = document.createElement("p");
+      notes.className = "notes";
+      notes.textContent = r.body || "";
+      card.append(title, meta, buttons(r, false), notes);
+      all.appendChild(card);
+    }
+  })
+  .catch(() => {
+    document.getElementById("latest-meta").textContent = "";
+    document.getElementById("all").innerHTML =
+      `<p class="meta">Couldn't load versions right now. See <a href="https://github.com/${repo}/releases">all releases on GitHub</a>.</p>`;
+  });
+</script>
+</body>
+</html>

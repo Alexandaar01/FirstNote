@@ -61,3 +61,37 @@ def write_midi(path, melodies, drums=None, bpm=120):
                     gap += 120
         mid.tracks.append(tr)
     mid.save(path)
+
+
+def full_mix(pitches, beat=0.3, seed=0):
+    """A small 'band' arrangement: lead melody, chord pad, bass line and drums."""
+    rng = np.random.default_rng(seed)
+    lead = synth(pitches, beat=beat)
+    n = len(lead)
+    t = np.arange(n) / SR
+    # Chords change every 4 melody notes, built under the melody.
+    pad = np.zeros(n, np.float32)
+    bass = np.zeros(n, np.float32)
+    seg = int(beat * 4 * SR)
+    for k in range(0, n, seg):
+        root = 48 + (pitches[min(len(pitches) - 1, k // int(beat * SR))] % 12)
+        tt = t[k:k + seg] - t[k]
+        for p in (root, root + 4, root + 7):
+            pad[k:k + seg] += 0.06 * np.sin(2 * np.pi * 440 * 2 ** ((p - 69) / 12) * tt)
+        f = 440 * 2 ** ((root - 24 - 69) / 12)
+        bass[k:k + seg] += 0.25 * (np.sin(2 * np.pi * f * tt) + 0.4 * np.sin(4 * np.pi * f * tt)) * np.exp(-1.5 * tt)
+    drums = np.zeros(n, np.float32)
+    step = beat
+    for k, start in enumerate(np.arange(0, n / SR, step)):
+        i = int(start * SR)
+        m = min(n - i, 2500)
+        if m <= 0:
+            continue
+        env = np.exp(-np.arange(m) / 400)
+        if k % 2 == 0:  # kick
+            drums[i:i + m] += 0.5 * np.sin(2 * np.pi * 55 * np.arange(m) / SR) * env
+        else:           # snare
+            drums[i:i + m] += 0.15 * rng.standard_normal(m) * env
+        h = min(n - i, 600)  # hi-hat every step
+        drums[i:i + h] += 0.04 * rng.standard_normal(h) * np.exp(-np.arange(h) / 100)
+    return (lead + pad + bass + drums).astype(np.float32)

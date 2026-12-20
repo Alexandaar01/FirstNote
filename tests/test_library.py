@@ -127,3 +127,12 @@ def test_storage_is_compact(tmp_path):
 def test_selfcheck_all_ok(tmp_path):
     report = selfcheck.run(str(tmp_path / "x.sqlite"))
     assert all(ok for ok, m in report if "ffmpeg" not in m)
+
+
+def test_library_finds_copy_inside_full_song(lib, tmp_path):
+    from helpers import full_mix
+    f = tmp_path / "beat.wav"
+    audio.save_wav(str(f), full_mix([p + 2 for p in ODE_TO_JOY], beat=0.28))
+    r = check(str(f), lib)
+    top = [h for h in r["hits"] if h.kind == "melody"][0]
+    assert top.title == "Beethoven - Ode to Joy" and top.score > 0.8

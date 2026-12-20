@@ -74,3 +74,40 @@ def test_mp3_file(tmp_path):
 def test_missing_file_is_a_clear_error():
     with pytest.raises(audio.AudioError):
         audio.load("does-not-exist.wav")
+
+
+# ----- full songs: lead melody with chords, bass and drums -----
+
+from helpers import FRERE_JACQUES, full_mix  # noqa: E402
+from gonabmusik.compare import melody_similarity  # noqa: E402
+from helpers import as_notes  # noqa: E402
+
+
+@pytest.mark.parametrize("tune", [ODE_TO_JOY, TWINKLE, FRERE_JACQUES])
+def test_hears_melody_in_full_band_mix(tune):
+    got = pitches(full_mix(tune))
+    assert sum(a == b for a, b in zip(got, tune)) >= len(tune) - 2
+
+
+def _vibrato_lead(tune, beat=0.3, gain=0.6):
+    t = np.arange(int(SR * beat)) / SR
+    out = []
+    for q in tune:
+        f = 440 * 2 ** ((q - 69) / 12) * (1 + 0.01 * np.sin(2 * np.pi * 5.5 * t))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        env = np.minimum(1, t / 0.02) * np.minimum(1, (beat - t) / 0.02)
+        out.append(gain * 0.3 * (np.sin(ph) + 0.5 * np.sin(2 * ph) + 0.3 * np.sin(3 * ph)) * env)
+    return np.concatenate(out).astype(np.float32)
+
+
+def test_hears_quiet_singer_like_lead_in_mix():
+    rng = np.random.default_rng(3)
+    tune = list(rng.integers(58, 80, 24))
+    y = full_mix(tune) - synth(tune) + _vibrato_lead(tune)  # swap the lead for a quieter, wobbly one
+    notes = extract_melody(y, SR)
+    assert melody_similarity(notes, as_notes(tune)).score > 0.9
+
+
+def test_solo_line_still_uses_precise_mode():
+    # Low notes below the full-mix range must still be heard in a solo recording.
+    assert pitches(synth([40, 43, 45, 47, 48], beat=0.4, harmonics=False)) == [40, 43, 45, 47, 48]

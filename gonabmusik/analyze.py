@@ -72,9 +72,15 @@ def pitch_track(y, sr, threshold=0.15):
     return times, pitches
 
 
-def extract_melody(y, sr, min_note=0.07):
-    """Turn audio into a list of notes."""
+def extract_melody(y, sr, min_note=0.07, mode="auto"):
+    """Turn audio into a list of notes.
+
+    mode "solo" follows a single melody line (YIN); "mix" picks the lead melody
+    out of a full arrangement (harmonic salience); "auto" decides by listening.
+    """
     times, pitch = pitch_track(y, sr)
+    if mode == "mix" or (mode == "auto" and _is_full_mix(y, pitch)):
+        times, pitch = salience_track(y, sr)
     # Onset times converted to pitch-frame numbers (pitch frames are centred FRAME/2 later).
     onset_times = detect_onsets(y, sr)[0]
     onsets = {int(round((t * sr - FRAME // 2) / HOP)) + k for t in onset_times for k in (-1, 0, 1)}
@@ -93,6 +99,100 @@ def extract_melody(y, sr, min_note=0.07):
             start_fresh = repeated or i in onsets
             cur, start = p, i
     return _merge_glitches(notes, fresh)
+
+
+def _frame_rms(y, n):
+    yy = np.pad(y, (0, FRAME))
+    idx = np.arange(FRAME)[None, :] + HOP * np.arange(n)[:, None]
+    return np.sqrt(np.mean(yy[idx] ** 2, axis=1))
+
+
+def _is_full_mix(y, pitch):
+    """A solo line is clearly pitched almost everywhere it is loud; a band mix is not."""
+    rms = _frame_rms(y, len(pitch))
+    loud = rms > 0.1 * np.percentile(rms, 95)
+    return loud.any() and np.mean(~np.isnan(pitch[loud])) < 0.6
+
+
+# ---------- melody in a full mix ----------
+
+MIX_LOW, MIX_HIGH = 52, 96          # lead melodies usually sit between E3 and C7
+BINS_PER_SEMITONE = 3
+
+
+def salience_track(y, sr, n_fft=4096, harmonics=8):
+    """Follow the lead melody through a full mix.
+
+    For every short slice of sound we find the spectral peaks, then score each
+    possible pitch by how many of its harmonics are present (harmonic summation).
+    A pitch only counts if its own fundamental is there, which stops the
+    tracker from latching onto an octave below. A smoothness search (Viterbi)
+    then picks the most likely melody path, preferring small steps.
+    """
+    half = FRAME // 2
+    n = 1 + (max(len(y), FRAME) - FRAME) // HOP
+    pad = n_fft // 2
+    yy = np.pad(y, (pad, pad + n_fft))
+    window = np.hanning(n_fft)
+    grid = np.arange(MIX_LOW * BINS_PER_SEMITONE, MIX_HIGH * BINS_PER_SEMITONE + 1) / BINS_PER_SEMITONE
+    sal = np.zeros((n, len(grid)))
+    for i in range(n):
+        centre = i * HOP + half + pad
+        spec = np.abs(np.fft.rfft(yy[centre - n_fft // 2: centre + n_fft // 2] * window))
+        peaks = np.nonzero((spec[1:-1] > spec[:-2]) & (spec[1:-1] >= spec[2:]))[0] + 1
+        if len(peaks) == 0:
+            continue
+        peaks = peaks[np.argsort(spec[peaks])[-40:]]
+        peaks = peaks[spec[peaks] > spec[peaks].max() * 0.01]       # within 40 dB of the loudest
+        a, b, c = spec[peaks - 1], spec[peaks], spec[peaks + 1]
+        den = a - 2 * b + c
+        offs = np.where(den != 0, 0.5 * (a - c) / np.where(den == 0, 1, den), 0)
+        freqs = (peaks + offs) * sr / n_fft
+        mags = np.sqrt(b)
+        midi = 69 + 12 * np.log2(np.maximum(freqs, 1) / 440)
+        has_fund = np.zeros(len(grid), bool)
+        for h in range(1, harmonics + 1):
+            cand = midi - 12 * np.log2(h)
+            dist = np.abs(cand[:, None] - grid[None, :])               # peaks x grid
+            close = dist < 0.5
+            w = np.cos(dist * np.pi) ** 2 * close
+            sal[i] += (mags[:, None] * w * 0.8 ** (h - 1)).max(axis=0)
+            if h == 1:
+                has_fund = close.any(axis=0)
+        sal[i] *= has_fund
+    # Melodies are usually the highest clear voice: a gentle lean towards higher pitches.
+    sal *= 1 + 0.01 * (grid - MIX_LOW)
+
+    # Viterbi: best path through the salience, with a cost for big jumps.
+    log_sal = np.log(sal + 1e-3 * (sal.max() + 1e-9))
+    steps = np.arange(-12 * BINS_PER_SEMITONE, 12 * BINS_PER_SEMITONE + 1)
+    jump_cost = -0.15 * np.abs(steps) / BINS_PER_SEMITONE
+    score = log_sal[0].copy()
+    back = np.zeros((n, len(grid)), dtype=np.int32)
+    for i in range(1, n):
+        best = np.full(len(grid), -np.inf)
+        arg = np.zeros(len(grid), dtype=np.int32)
+        for d, cost in zip(steps, jump_cost):
+            src = np.arange(len(grid)) - d
+            ok = (src >= 0) & (src < len(grid))
+            cand = np.full(len(grid), -np.inf)
+            cand[ok] = score[src[ok]] + cost
+            better = cand > best
+            best[better] = cand[better]
+            arg[better] = src[better]
+        score = best + log_sal[i]
+        back[i] = arg
+    path = np.zeros(n, dtype=np.int32)
+    path[-1] = int(np.argmax(score))
+    for i in range(n - 1, 0, -1):
+        path[i - 1] = back[i, path[i]]
+
+    pitch = grid[path].astype(float)
+    chosen = sal[np.arange(n), path]
+    voiced = chosen > 0.25 * np.median(sal.max(axis=1)[sal.max(axis=1) > 0]) if sal.any() else np.zeros(n, bool)
+    pitch[~voiced] = np.nan
+    times = (np.arange(n) * HOP + half) / sr
+    return times, pitch
 
 
 def _median(x, k):

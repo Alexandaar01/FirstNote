@@ -1,0 +1,22 @@
+# Runs every test on Mac, Windows and Linux on each change, and every night.
+name: tests
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 6 * * *"
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -q
+      - run: python -m gonabmusik selfcheck

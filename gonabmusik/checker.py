@@ -1,0 +1,60 @@
+"""Check one of your files against the library and build a report."""
+
+import os
+
+from .compare import verdict
+from .midi import MIDI_EXTENSIONS, read_midi
+from .online import musipedia_url
+
+
+def load_any(path):
+    """Return (notes, rhythm) from a MIDI or audio file."""
+    if os.path.splitext(path)[1].lower() in MIDI_EXTENSIONS:
+        parts, rhythm = read_midi(path)
+        notes = max((n for _, n in parts), key=len, default=[])  # the longest part
+        return notes, rhythm
+    from .analyze import analyze_file
+    return analyze_file(path)
+
+
+def check(path, library):
+    notes, rhythm = load_any(path)
+    hits = library.search(notes, rhythm.pattern if rhythm is not None else None)
+    return {
+        "file": path,
+        "notes": notes,
+        "tempo": rhythm.tempo if rhythm is not None else None,
+        "hits": hits,
+        "musipedia": musipedia_url(notes),
+        "library_size": library.count(),
+    }
+
+
+def format_report(r):
+    lines = [f"File: {os.path.basename(r['file'])}"]
+    lines.append(f"Heard {len(r['notes'])} melody notes"
+                 + (f", tempo about {r['tempo']:.0f} BPM" if r["tempo"] else ""))
+    lines.append(f"Searched {r['library_size']} songs in your library.")
+    lines.append("")
+    mel = [h for h in r["hits"] if h.kind == "melody"]
+    beat = [h for h in r["hits"] if h.kind == "beat"]
+    worst = max((h.score for h in mel), default=0)
+    lines.append(f"MELODY: {verdict(worst)}")
+    for h in mel[:10]:
+        lines.append(f"  {h.score:.0%}  {h.title}  ({h.part}) - {h.detail}")
+    if not mel:
+        lines.append("  No similar melodies found.")
+    lines.append("")
+    lines.append("BEAT:")
+    if beat:
+        lines.append("  Drum patterns are shared by many songs, so a beat match alone is rarely a problem.")
+        for h in beat[:5]:
+            lines.append(f"  {h.score:.0%}  {h.title} - {h.detail}")
+    else:
+        lines.append("  No matching rhythm patterns found.")
+    if r["musipedia"]:
+        lines.append("")
+        lines.append(f"Also search Musipedia online: {r['musipedia']}")
+    lines.append("")
+    lines.append("This is an early warning, not legal advice.")
+    return "\n".join(lines)

@@ -5,6 +5,7 @@ the window stays responsive; results are passed back with `self.after`.
 """
 
 import os
+import queue
 import threading
 import tkinter as tk
 import webbrowser
@@ -18,6 +19,7 @@ class App:
         from .library import Library
         self.root = root
         self.lib_path = Library().path
+        self._ui_queue = queue.Queue()
         root.title(f"GonabMusik {__version__}")
         root.geometry("820x560")
 
@@ -48,9 +50,24 @@ class App:
         self.progress.pack(fill="x")
 
         self.show(self.welcome())
+        self._drain_ui_queue()
         self.background(self._startup)
 
     # ----- helpers -----
+
+    def ui(self, fn):
+        """Run fn on the window's own thread. Background work must use this:
+        Tk crashes if another thread touches the window directly."""
+        self._ui_queue.put(fn)
+
+    def _drain_ui_queue(self):
+        while True:
+            try:
+                fn = self._ui_queue.get_nowait()
+            except queue.Empty:
+                break
+            fn()
+        self.root.after(50, self._drain_ui_queue)
 
     def welcome(self):
         from .library import Library
@@ -70,12 +87,12 @@ class App:
         self.text.insert("end", text)
 
     def set_status(self, text):
-        self.root.after(0, lambda: self.status.config(text=text))
+        self.ui(lambda: self.status.config(text=text))
 
     def set_progress(self, done, total):
         def upd():
             self.progress.config(maximum=max(total, 1), value=done)
-        self.root.after(0, upd)
+        self.ui(upd)
 
     def background(self, fn, *args):
         def wrapper():
@@ -83,7 +100,7 @@ class App:
                 fn(*args)
             except Exception as e:
                 msg = str(e)
-                self.root.after(0, lambda: messagebox.showerror("GonabMusik", msg))
+                self.ui(lambda: messagebox.showerror("GonabMusik", msg))
                 self.set_status("")
         threading.Thread(target=wrapper, daemon=True).start()
 
@@ -104,7 +121,7 @@ class App:
             def ask():
                 if messagebox.askyesno("Update available", f"Version {version} is out. Download it now?"):
                     webbrowser.open(url)
-            self.root.after(0, ask)
+            self.ui(ask)
 
     def pick_and_check(self):
         path = filedialog.askopenfilename(title="Pick your beat or melody")
@@ -121,13 +138,13 @@ class App:
             r = check(path, lib)
         finally:
             lib.close()
-            self.root.after(0, lambda: self.check_btn.config(state="normal"))
+            self.ui(lambda: self.check_btn.config(state="normal"))
         from .notes import parsons
         self.contour = parsons(r["notes"])
         melody_hits = [h for h in r["hits"] if h.kind == "melody"]
         suggestion = melody_hits[0].title if melody_hits else ""
         report = format_report(r)
-        self.root.after(0, lambda: (self.show(report), self.query.set(suggestion)))
+        self.ui(lambda: (self.show(report), self.query.set(suggestion)))
         self.set_status("Done.")
 
     def web_search(self):
@@ -160,7 +177,7 @@ class App:
         lib.compact()
         lib.close()
         self.set_status(f"Added {added} files" + (f", {len(failed)} could not be read." if failed else "."))
-        self.root.after(0, lambda: self.show(self.welcome()))
+        self.ui(lambda: self.show(self.welcome()))
 
     def download(self):
         if not messagebox.askyesno("Download song library",
@@ -184,7 +201,7 @@ class App:
             self.set_status(f"Added {added} songs. Library uses {lib.size_mb():.0f} MB; the download was deleted.")
         finally:
             lib.close()
-        self.root.after(0, lambda: self.show(self.welcome()))
+        self.ui(lambda: self.show(self.welcome()))
 
     def selfcheck(self):
         from .selfcheck import run

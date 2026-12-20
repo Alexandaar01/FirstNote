@@ -243,6 +243,8 @@ class App:
             self.root.bind_all(ev, self._ignore_sideways)
         self._bind_shortcuts()
         self.root.bind("<KeyPress>", self._on_key, add="+")
+        self.root.bind_all("<Button-1>", self._release_focus, add="+")
+        self.root.bind("<Escape>", lambda e: self.root.focus_set())
 
         status = tk.Frame(self.root, bg=c["card"])
         status.pack(fill="x", side="bottom")
@@ -270,6 +272,15 @@ class App:
         px = wheel_pixels(getattr(event, "num", 0), event.delta, sys.platform)
         if px:
             self.scroll.yview_scroll(px, "units")       # the canvas counts in single pixels (see build)
+
+    def _release_focus(self, event):
+        """Clicking anywhere that isn't a text box takes the cursor out of the last text box,
+        so the keyboard piano (A S D F...) and shortcuts work again."""
+        try:
+            if event.widget.winfo_toplevel() is self.root and event.widget.winfo_class() not in ("Entry", "Text", "Listbox"):
+                self.root.focus_set()
+        except tk.TclError:
+            pass
 
     def _ignore_sideways(self, event):
         return "break"                                   # a sideways swipe must not scroll the page up and down

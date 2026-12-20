@@ -36,7 +36,7 @@ def test_every_module_explains_itself():
 
 def test_first_open_steps_cover_every_system():
     text = _read("release-notes", "first-open.md")
-    for word in ("Mac", "Windows", "Linux", "SHA256SUMS.txt", "More info", "chmod +x"):
+    for word in ("Mac", "Windows", "Linux", "SHA256SUMS.txt", "More info", "chmod +x", "xattr -cr", "Open Anyway"):
         assert word in text
 
 

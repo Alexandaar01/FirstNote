@@ -4,6 +4,20 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.6.2: easier to open on a Mac, and the keyboard piano works
+
+**What's new**
+- **Clearer steps for opening FirstNote on a Mac.** On a Mac we tested (macOS 26), the quick Terminal fix is what works: type `xattr -cr `, drag FirstNote into the Terminal window and press Return. The steps are now first in the README, on the download page and in the release notes. The Mac zip also contains a short "How to open FirstNote" text file with the same steps.
+
+**Fixed**
+- **The keyboard piano (A S D F G H J) works again after you type in the notes box.** Clicking anywhere else on the page, or pressing Esc, now takes the cursor out of the box so the keys play notes. Before, the letters kept going into the box.
+- The Mac app now shows its real version number in Finder's "Get Info" (it said 0.0.0).
+
+**Still true**
+- Your music never leaves your computer. The internet is only used when you click Add, Update, Search or Check for updates.
+
+**Checked before release:** a full check was run before publishing, with 158 automated tests passing, including a new test for the keyboard piano after typing and a test that the opening steps for Mac, Windows and Linux are in the release notes. The built app starts and passes its own self-check. The Mac and Windows apps of 0.6.1 were also run on a Mac and a Windows PC before this fix: every page, scrolling, colours and icons were fine.
+
 ## 0.6.1: a cooler look, and your own colours
 
 **What's new**

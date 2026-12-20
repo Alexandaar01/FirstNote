@@ -5,7 +5,7 @@
 
 FirstNote is free and open source. We haven't paid Apple or Microsoft for a "verified developer" badge, so your computer may show a warning the first time. The app is safe to open: all of its code is public in this repository.
 
-**Mac** ("Apple cannot check it for malware"): unzip `FirstNote-macos.zip` and drag **FirstNote** into **Applications**. Right-click (or Control-click) it, choose **Open**, then click **Open** again. If there is no Open button, go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. Still blocked? Open Terminal and run `xattr -cr /Applications/FirstNote.app`. You only do this once. The Mac app is already signed with a free "ad-hoc" signature, so it stays intact.
+**Mac** ("Apple cannot check it for malware", or the app simply won't open): unzip `FirstNote-macos.zip` and drag **FirstNote** into **Applications**. Then the surest fix, once: open **Terminal**, type `xattr -cr ` (with a space after it), drag FirstNote from Applications into the Terminal window, and press Return. Now open FirstNote like any app. This removes the "downloaded from the internet" mark. Another way: try to open it, then go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway** (on recent macOS versions right-click > Open no longer works). The Mac app is already signed with a free "ad-hoc" signature, so it stays intact. The zip also has a short "how to open" text file.
 
 **Windows** ("Windows protected your PC"): unzip `FirstNote-windows.zip`, double-click **FirstNote.exe**, click **More info**, then **Run anyway**.
 

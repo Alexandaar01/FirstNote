@@ -283,3 +283,22 @@ def test_colour_schemes_apply_live_and_are_remembered(app):
 def gui_themes():
     from firstnote import gui
     return gui.THEMES
+
+
+def test_clicking_the_page_takes_the_cursor_out_of_the_notes_box(app, monkeypatch):
+    from firstnote import notation
+    monkeypatch.setattr(notation, "play", lambda *a, **k: None)
+    app.show_page("write")
+    app.root.update()
+    app.melody_text.set("")
+    box = next(w for w in app.main.winfo_children()[0].winfo_children()[0].winfo_children() if w.winfo_class() == "Entry")
+    box.focus_force()
+    app.root.update()
+    assert app.root.focus_get() is box
+    app._release_focus(types.SimpleNamespace(widget=app.main))          # a click on the empty page
+    assert app.root.focus_get() is not box
+    app._on_key(types.SimpleNamespace(char="a", state=0))
+    assert app.melody_text.get() == "C4"                                 # the keyboard piano plays again
+    box.focus_force()
+    app._release_focus(types.SimpleNamespace(widget=box))                # clicking the box keeps typing there
+    assert app.root.focus_get() is box

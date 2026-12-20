@@ -129,12 +129,10 @@ Linux: `sudo apt install ffmpeg`). WAV and MIDI work without it.
 FirstNote is free and open source, and we haven't paid Apple or Microsoft for a "verified developer" badge,
 so your computer shows a warning the first time. The app is safe to open: its code is all in this repository.
 
-**Mac** ("FirstNote can't be opened because Apple cannot check it for malware"):
+**Mac** ("FirstNote can't be opened because Apple cannot check it for malware", or it just won't open):
 1. Unzip `FirstNote-macos.zip` and drag **FirstNote** into your **Applications** folder.
-2. **Right-click** (or Control-click) FirstNote and choose **Open**, then click **Open** again.
-3. If there is no Open button: open **System Settings > Privacy & Security**, scroll down to the message about
-   FirstNote and click **Open Anyway**. You only do this once.
-4. Still blocked? Open Terminal and run: `xattr -dr com.apple.quarantine /Applications/FirstNote.app`
+2. The surest fix: open **Terminal**, type `xattr -cr ` (with a space after it), drag FirstNote from Applications into the Terminal window, press Return, then open FirstNote. You only do this once.
+3. Another way: try to open it, then open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. (On recent macOS versions the old right-click > Open trick no longer works.)
 
 **Windows** ("Windows protected your PC"): unzip `FirstNote-windows.zip`, double-click **FirstNote.exe**, click **More info**, then **Run anyway**.
 

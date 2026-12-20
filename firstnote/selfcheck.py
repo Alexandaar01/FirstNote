@@ -21,7 +21,7 @@ def _tone_melody(pitches, sr=22050, dur=0.3):
 
 
 def run(library_path=None):
-    """Return a list of (ok, message) lines."""
+    """Return a list of (ok, message) lines. ok is True, False (a fault), or None (just a note)."""
     from . import audio, compare
     from .analyze import extract_melody
     from .library import Library, data_dir
@@ -66,5 +66,6 @@ def run(library_path=None):
     if audio.ffmpeg_path():
         report.append((True, "ffmpeg found: MP3, M4A, FLAC and more are supported"))
     else:
-        report.append((False, "ffmpeg not found: only WAV and MIDI will open. Install ffmpeg for other formats."))
+        # None = a note, not a fault: the app works, just with fewer file types.
+        report.append((None, "ffmpeg not found: only WAV, AIFF and MIDI will open. Install ffmpeg for MP3, M4A and more."))
     return report

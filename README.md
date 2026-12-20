@@ -129,6 +129,11 @@ Code map (all small, plain Python + numpy):
 | `gui.py` / `cli.py` | app window / command line |
 
 GitHub Actions runs every test on Mac, Windows and Linux on each change and nightly
-(`.github/workflows/tests.yml`). Publishing a release builds all three apps (`release.yml`).
+(`.github/workflows/tests.yml`).
+
+**Releasing a version:** add a plain-words entry to `CHANGELOG.md`, put the same text in
+`release-notes/vX.Y.Z.md`, bump `__version__` in `firstnote/__init__.py`, commit, then
+`git tag vX.Y.Z && git push --tags`. GitHub builds the Mac, Windows and Linux apps and publishes the
+release with those notes (`release.yml`). Every version's notes also show on the download site.
 
 Copyright (c) 2026 Jamir Alexander Mack. Released under the MIT license (see LICENSE): others may use and share the code, and must keep this copyright notice.

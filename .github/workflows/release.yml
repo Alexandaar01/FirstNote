@@ -1,13 +1,26 @@
-# Publishing a release on GitHub (tag like v0.2.0) builds the app for all three
-# systems and attaches them to the release. The app's update checker finds them.
+# Push a version tag (for example v0.1.1) and this builds FirstNote for Mac, Windows and Linux,
+# then publishes a GitHub release with plain-language notes from release-notes/<tag>.md.
+# The download page and the in-app update check both read those releases.
 name: release
 on:
-  release:
-    types: [published]
+  push:
+    tags: ["v*"]
 permissions:
   contents: write
 jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create the release with its notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -f release-notes/${{ github.ref_name }}.md || { echo "Write release-notes/${{ github.ref_name }}.md first"; exit 1; }
+          gh release create ${{ github.ref_name }} --title "FirstNote ${{ github.ref_name }}" \
+            --notes-file release-notes/${{ github.ref_name }}.md
   build:
+    needs: notes
     strategy:
       matrix:
         include:
@@ -35,7 +48,8 @@ jobs:
       - name: Package (Linux)
         if: runner.os == 'Linux'
         run: tar -czf ${{ matrix.asset }} -C dist FirstNote
-      - name: Attach to release
+      - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload ${{ github.event.release.tag_name }} ${{ matrix.asset }} --clobber
+        shell: bash
+        run: gh release upload ${{ github.ref_name }} ${{ matrix.asset }} --clobber

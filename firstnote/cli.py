@@ -76,8 +76,8 @@ def main(argv=None):
         from .selfcheck import run
         report = run()
         for ok, msg in report:
-            print(("OK   " if ok else "FIX  ") + msg)
-        return 0 if all(ok for ok, _ in report) else 1
+            print({True: "OK   ", False: "FIX  ", None: "NOTE "}[ok] + msg)
+        return 0 if all(ok is not False for ok, _ in report) else 1
     elif args.cmd == "update":
         from .updater import check
         try:

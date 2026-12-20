@@ -99,7 +99,11 @@ class Library:
     def __init__(self, path=None):
         self.path = path or os.path.join(data_dir(), "library.sqlite")
         self.db = sqlite3.connect(self.path)
-        self.db.executescript(SCHEMA)
+        try:
+            self.db.executescript(SCHEMA)
+        except sqlite3.Error:
+            self.db.close()  # Windows won't let the self-check move a file that is still open
+            raise
 
     def close(self):
         self.db.close()

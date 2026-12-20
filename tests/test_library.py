@@ -136,3 +136,24 @@ def test_library_finds_copy_inside_full_song(lib, tmp_path):
     r = check(str(f), lib)
     top = [h for h in r["hits"] if h.kind == "melody"][0]
     assert top.title == "Beethoven - Ode to Joy" and top.score > 0.8
+
+
+def test_failed_library_open_releases_the_file(tmp_path, monkeypatch):
+    """On Windows a file that is still open can't be moved aside, so it must be closed."""
+    import sqlite3
+    opened = []
+    real = sqlite3.connect
+    monkeypatch.setattr("firstnote.library.sqlite3.connect", lambda *a, **k: opened.append(real(*a, **k)) or opened[-1])
+    bad = tmp_path / "bad.sqlite"
+    bad.write_bytes(b"not a database" * 100)
+    with pytest.raises(sqlite3.DatabaseError):
+        Library(str(bad))
+    with pytest.raises(sqlite3.ProgrammingError):
+        opened[0].execute("select 1")  # closed
+
+
+def test_missing_ffmpeg_is_a_note_not_a_failure(tmp_path, monkeypatch):
+    monkeypatch.setattr(audio, "ffmpeg_path", lambda: None)
+    report = selfcheck.run(str(tmp_path / "x.sqlite"))
+    assert [ok for ok, m in report if "ffmpeg" in m] == [None]
+    assert all(ok is not False for ok, _ in report)

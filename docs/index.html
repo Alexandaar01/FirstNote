@@ -33,6 +33,11 @@
     <div class="downloads" id="latest-downloads"></div>
   </div>
 
+  <p class="meta"><strong>First time opening it?</strong> Your computer may warn about an unverified developer, because
+  FirstNote is free and not signed with a paid certificate. On a Mac: right-click the app, choose <em>Open</em>, then
+  <em>Open</em> again (or System Settings &gt; Privacy &amp; Security &gt; <em>Open Anyway</em>). On Windows: <em>More info</em>
+  then <em>Run anyway</em>. <a id="help" href="#">Step-by-step help</a>.</p>
+
   <ul class="features">
     <li>Listens to WAV, AIFF, MP3, M4A and MIDI, even full songs, and finds the melody and the beat.</li>
     <li>Type or click in your own notes and beats, play them, and save MIDI or WAV.</li>
@@ -56,6 +61,7 @@ const host = location.hostname.split(".")[0];
 const repoName = location.pathname.split("/").filter(Boolean)[0] || "firstnote";
 const repo = `${host}/${repoName}`;
 document.getElementById("source").href = `https://github.com/${repo}`;
+document.getElementById("help").href = `https://github.com/${repo}#opening-firstnote-for-the-first-time`;
 
 const LABELS = [["macos", "Download for Mac"], ["windows", "Download for Windows"], ["linux", "Download for Linux"]];
 

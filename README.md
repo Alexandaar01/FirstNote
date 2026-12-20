@@ -116,7 +116,24 @@ No Java or Python needed.
 For MP3/M4A files, install ffmpeg once (Mac: `brew install ffmpeg`, Windows: `winget install ffmpeg`,
 Linux: `sudo apt install ffmpeg`). WAV and MIDI work without it.
 
-On a Mac, the first time, right-click the app and choose **Open** (the app isn't signed with an Apple certificate yet).
+## Opening FirstNote for the first time
+
+FirstNote is free and open source, and we haven't paid Apple or Microsoft for a "verified developer" badge,
+so your computer shows a warning the first time. The app is safe to open: its code is all in this repository.
+
+**Mac** ("FirstNote can't be opened because Apple cannot check it for malware"):
+1. Unzip `FirstNote-macos.zip` and drag **FirstNote** into your **Applications** folder.
+2. **Right-click** (or Control-click) FirstNote and choose **Open**, then click **Open** again.
+3. If there is no Open button: open **System Settings > Privacy & Security**, scroll down to the message about
+   FirstNote and click **Open Anyway**. You only do this once.
+4. Still blocked? Open Terminal and run: `xattr -dr com.apple.quarantine /Applications/FirstNote.app`
+
+**Windows** ("Windows protected your PC"): click **More info**, then **Run anyway**.
+
+**Linux:** unpack the file, then `chmod +x FirstNote` and run `./FirstNote`.
+
+Removing these warnings completely needs the maker to pay for an Apple Developer ID (US$99 a year) and a
+Windows code-signing certificate. That is an optional step for later; FirstNote works the same either way.
 
 ## What you can check
 

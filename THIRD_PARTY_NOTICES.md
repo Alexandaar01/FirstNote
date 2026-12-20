@@ -11,6 +11,7 @@ software and open data below. Each is used as its license allows.
 | [Python](https://www.python.org/) | the language the app is written in | PSF License (permissive) |
 | [NumPy](https://numpy.org/) | number crunching for audio analysis | BSD 3-Clause |
 | [Mido](https://github.com/mido/mido) | reading MIDI files | MIT |
+| [python-sounddevice](https://python-sounddevice.readthedocs.io/) and [PortAudio](http://www.portaudio.com/) | the microphone, only when you click Record | MIT |
 | Tkinter / Tcl/Tk | the app window (ships with Python) | Tcl/Tk license (BSD-style) |
 | SQLite | the local library file (ships with Python) | Public domain |
 

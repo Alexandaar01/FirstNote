@@ -64,10 +64,14 @@ class App:
         self.prefs = settings.load()
         self.c = THEMES[self.prefs.get("theme", "dark")]
         self.contour = ""
+        self.rec_active = False
+        self.recorder = None
+        self.rec_window = None
         self.page_name = "check"
         root.title("FirstNote")
         root.geometry("1060x760")
         root.minsize(900, 740)
+        root.protocol("WM_DELETE_WINDOW", self.quit)
 
         base = tkfont.nametofont("TkDefaultFont").actual("family")
         self.f_title = tkfont.Font(family=base, size=24, weight="bold")
@@ -147,6 +151,9 @@ class App:
         cv.create_text(28, 38, text="FirstNote", anchor="w", fill="#ffffff", font=self.f_title)
         cv.create_text(30, 72, text="Make sure your music is all yours.", anchor="w", fill="#f2f0ff", font=self.f_body)
         cv.create_text(w - 24, 38, text=f"v{__version__}", anchor="e", fill="#f2f0ff", font=self.f_small)
+        if self.rec_active:  # impossible to miss: a red banner whenever the microphone is open
+            cv.create_rectangle(0, h - 30, w, h, fill="#d6283b", outline="")
+            cv.create_text(w / 2, h - 15, text="●  RECORDING  -  the microphone is on", fill="#ffffff", font=self.f_button)
 
     def card(self, parent, **pack):
         f = tk.Frame(parent, bg=self.c["card"], padx=22, pady=14, highlightthickness=1,
@@ -185,6 +192,7 @@ class App:
         row.pack(anchor="w")
         self.check_btn = FlatButton(row, "Choose a file...", self.pick_and_check, self)
         self.check_btn.pack(side="left")
+        FlatButton(row, "Record a melody...", self.open_recorder, self, kind="secondary").pack(side="left", padx=(8, 0))
         self.label(row, "  WAV · MP3 · M4A · AIFF · FLAC · MIDI", "small").pack(side="left")
 
         self.results = self.card(self.main, expand=True)
@@ -239,6 +247,148 @@ class App:
         text.pack(side="left", fill="x", expand=True)
         self.label(text, h.title, "body").pack(anchor="w")
         self.label(text, h.detail, "small").pack(anchor="w")
+
+
+    # ---------- recording (only when the user clicks Record) ----------
+
+    def open_recorder(self):
+        """A small window. The microphone stays closed until Start recording is clicked."""
+        from . import record
+        if not record.available():
+            messagebox.showinfo("Record a melody", "Recording needs the free 'sounddevice' add-on.\n\n"
+                                "Install it with:  pip install sounddevice\n"
+                                "(on Linux also:  sudo apt install libportaudio2)")
+            return
+        if self.rec_window is not None:
+            self.rec_window.lift()
+            return
+        c = self.c
+        win = tk.Toplevel(self.root, bg=c["bg"])
+        win.title("Record a melody")
+        win.transient(self.root)
+        win.protocol("WM_DELETE_WINDOW", self.close_recorder)
+        self.rec_window = win
+        self.recorder = record.Recorder()
+        self.rec_samples = None
+        body = tk.Frame(win, bg=c["card"], padx=26, pady=22)
+        body.pack(fill="both", expand=True, padx=14, pady=14)
+        self.label(body, "Record a melody", "h2").pack(anchor="w")
+        self.label(body, "Hum, sing or play a tune. Nothing is recorded until you click Start. "
+                         "The recording stays on this computer and is thrown away when you close this window, "
+                         "unless you save it.", "small", wraplength=420).pack(anchor="w", pady=(4, 14))
+        self.rec_state = tk.StringVar(value="Ready. The microphone is off.")
+        self.rec_label = tk.Label(body, textvariable=self.rec_state, font=self.f_button, bg=c["card"], fg=c["text"])
+        self.rec_label.pack(anchor="w")
+        self.rec_meter = tk.Canvas(body, width=420, height=10, bg=c["line"], highlightthickness=0)
+        self.rec_meter.pack(anchor="w", pady=(8, 14))
+        self.rec_buttons = tk.Frame(body, bg=c["card"])
+        self.rec_buttons.pack(fill="x")
+        self._rec_show_ready()
+
+    def _rec_clear_buttons(self):
+        for w in self.rec_buttons.winfo_children():
+            w.destroy()
+
+    def _rec_show_ready(self):
+        self._rec_clear_buttons()
+        FlatButton(self.rec_buttons, "Start recording", self.rec_start, self).pack(side="left")
+        FlatButton(self.rec_buttons, "Cancel", self.close_recorder, self, kind="secondary").pack(side="left", padx=8)
+
+    def rec_start(self):
+        from .record import RecordError
+        try:
+            self.recorder.start()  # the microphone opens here, and only here
+        except RecordError as e:
+            messagebox.showerror("Record a melody", str(e), parent=self.rec_window)
+            return
+        self.rec_active = True
+        self.root.title("●  RECORDING  -  FirstNote")
+        self.draw_header()
+        self.rec_label.config(fg=self.c["bad"])
+        self._rec_clear_buttons()
+        FlatButton(self.rec_buttons, "Stop", self.rec_stop, self).pack(side="left")
+        self.set_status("Recording from the microphone. Click Stop when you're done.")
+        self._rec_tick()
+
+    def _rec_tick(self):
+        rec = self.recorder
+        if rec is None or not rec.recording:
+            return
+        sec = int(rec.seconds)
+        self.rec_state.set(f"●  RECORDING   {sec // 60}:{sec % 60:02d}")
+        self.rec_meter.delete("all")
+        self.rec_meter.create_rectangle(0, 0, int(420 * rec.level), 10, fill=self.c["bad"], outline="")
+        if rec.truncated:
+            self.rec_stop()
+            return
+        self.root.after(100, self._rec_tick)
+
+    def rec_stop(self):
+        y = self.recorder.stop()  # the microphone closes here
+        self.rec_active = False
+        self.root.title("FirstNote")
+        self.draw_header()
+        self.rec_meter.delete("all")
+        self.rec_label.config(fg=self.c["text"])
+        self.rec_samples = y
+        self._rec_clear_buttons()
+        if len(y) < 22050 * 1.0:
+            self.rec_state.set("That was too short. Try again with a few notes.")
+            FlatButton(self.rec_buttons, "Record again", self._rec_show_ready, self).pack(side="left")
+            FlatButton(self.rec_buttons, "Close", self.close_recorder, self, kind="secondary").pack(side="left", padx=8)
+            self.set_status("Microphone off.")
+            return
+        self.rec_state.set(f"Recorded {len(y) / 22050:.0f} seconds. The microphone is off.")
+        FlatButton(self.rec_buttons, "Check it", self.rec_check, self).pack(side="left")
+        FlatButton(self.rec_buttons, "Play", self.rec_play, self, kind="secondary").pack(side="left", padx=8)
+        FlatButton(self.rec_buttons, "Save WAV...", self.rec_save, self, kind="secondary").pack(side="left")
+        FlatButton(self.rec_buttons, "Record again", self._rec_show_ready, self, kind="secondary").pack(side="left", padx=8)
+        self.set_status("Microphone off. Your recording is only in this app's memory.")
+
+    def rec_play(self):
+        from .notation import play_samples
+        play_samples(self.rec_samples)
+
+    def rec_save(self):
+        path = filedialog.asksaveasfilename(parent=self.rec_window, defaultextension=".wav",
+                                            filetypes=[("WAV audio", "*.wav")], initialfile="my recording.wav")
+        if path:
+            from .audio import save_wav
+            save_wav(path, self.rec_samples)
+            self.set_status(f"Saved {os.path.basename(path)}.")
+
+    def rec_check(self):
+        y = self.rec_samples
+        self.close_recorder(keep=True)
+        self.show_page("check")
+        self.set_status("Listening to your recording...")
+        self.background(self._check_samples, y)
+
+    def _check_samples(self, y):
+        from .checker import check_samples
+        from .library import Library
+        lib = Library(self.lib_path)
+        try:
+            r = check_samples(y, lib, "Your recording")
+        finally:
+            lib.close()
+        self._finish_check(r)
+
+    def close_recorder(self, keep=False):
+        """Close the microphone (if open) and throw the recording away."""
+        if self.recorder is not None:
+            self.recorder.discard() if not keep else self.recorder.stop()
+        self.rec_active = False
+        self.recorder = None
+        self.root.title("FirstNote")
+        if self.rec_window is not None:
+            self.rec_window.destroy()
+            self.rec_window = None
+        self.draw_header()
+
+    def quit(self):
+        self.close_recorder()
+        self.root.destroy()
 
     # ---------- page: write notes ----------
 

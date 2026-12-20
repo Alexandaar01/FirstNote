@@ -144,13 +144,18 @@ def render(notes, bpm=120, beat=None, sr=22050):
 
 def play(notes, bpm=120, beat=None):
     """Play notes through the speakers using the computer's built-in player."""
+    play_samples(render(notes, bpm, beat))
+
+
+def play_samples(y):
+    """Play sound samples through the speakers using the computer's built-in player."""
     import os
     import subprocess
     import sys
     import tempfile
     from .audio import save_wav
     path = os.path.join(tempfile.gettempdir(), "firstnote_preview.wav")
-    save_wav(path, render(notes, bpm, beat))
+    save_wav(path, y)
     if sys.platform == "darwin":
         subprocess.Popen(["afplay", path])
     elif os.name == "nt":

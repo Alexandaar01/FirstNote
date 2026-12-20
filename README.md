@@ -15,6 +15,22 @@ no server, no account, no cloud. Internet use is optional and only happens when 
 4. **Shows a report**: how close each match is, which song, and where in both songs.
 5. **Search the web on the engines you choose**: Google, Bing, DuckDuckGo, Brave, Yahoo, Startpage, Ecosia, Yandex, YouTube, WhoSampled, the Musipedia melody search, or any engine you add. Pick one or several (more engines, wider search) and which browser opens them (Chrome, Safari, Firefox, Edge, Opera, Brave, Vivaldi). You choose the first time you search.
 
+## Record a melody (optional)
+
+Click **Record a melody...** to hum, sing or play a tune into your microphone and check it. It is built so you stay in control:
+
+- **Nothing records until you click Start recording.** The app never opens the microphone at start-up,
+  in the background, or when you open the Record window. It doesn't even ask your computer for
+  microphone permission until your first click.
+- **You can always see it.** While recording, a red **RECORDING** banner shows across the top of the app,
+  the window title starts with a red dot, and a live meter and timer run. Click **Stop** and the microphone closes.
+- **It stays on your computer.** The recording is held in memory only. It is never uploaded or forwarded, and
+  it is never saved unless you click **Save WAV**. Close the window and it is gone.
+- **It can't be left running.** A recording stops by itself after 5 minutes.
+- On a Mac the permission box says: "FirstNote uses the microphone only when you click Record..."
+- Recording needs the free `sounddevice` add-on (already included in the downloadable apps). On Linux, install
+  `libportaudio2` too. `tests/test_record.py` checks all of the above.
+
 ## Write notes by hand
 
 Open **Write notes** to type a melody or click it in on the on-screen piano, add a beat on the

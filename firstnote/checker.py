@@ -24,6 +24,13 @@ def check(path, library):
                        rhythm.tempo if rhythm is not None else None, library, path)
 
 
+def check_samples(y, library, label="Recording", sr=22050):
+    """Check sound that is already in memory (for example a recording)."""
+    from .analyze import extract_melody, extract_rhythm
+    rhythm = extract_rhythm(y, sr)
+    return check_notes(extract_melody(y, sr), rhythm.pattern, rhythm.tempo, library, label)
+
+
 def check_notes(notes, pattern, tempo, library, label="Typed-in melody"):
     """Check notes you typed or clicked in (or that came from a file)."""
     hits = library.search(notes, pattern)

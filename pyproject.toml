@@ -9,7 +9,7 @@ description = "Check your melodies and beats for likeness to existing songs, ful
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.9"
-dependencies = ["numpy>=1.24", "mido>=1.3"]
+dependencies = ["numpy>=1.24", "mido>=1.3", "sounddevice>=0.4.6"]
 
 [project.optional-dependencies]
 dev = ["pytest", "pyinstaller"]

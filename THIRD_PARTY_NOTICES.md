@@ -1,0 +1,54 @@
+# Third-party notices and credits
+
+GonabMusik is Copyright (c) 2026 Alex, released under the MIT license (see LICENSE).
+All of its own code was written for this project. It builds on the free, open-source
+software and open data below. Each is used as its license allows.
+
+## Software included in the app
+
+| Component | What it's used for | License |
+|---|---|---|
+| [Python](https://www.python.org/) | the language the app is written in | PSF License (permissive) |
+| [NumPy](https://numpy.org/) | number crunching for audio analysis | BSD 3-Clause |
+| [Mido](https://github.com/mido/mido) | reading MIDI files | MIT |
+| Tkinter / Tcl/Tk | the app window (ships with Python) | Tcl/Tk license (BSD-style) |
+| SQLite | the local library file (ships with Python) | Public domain |
+
+## Used to build the app (not part of your music or the library)
+
+| Component | License |
+|---|---|
+| [PyInstaller](https://pyinstaller.org/) | GPL 2.0 with a special exception that allows building and distributing any app, including commercial ones |
+| [pytest](https://pytest.org/) (tests only) | MIT |
+
+## Optional, installed separately by the user
+
+| Component | License |
+|---|---|
+| [FFmpeg](https://ffmpeg.org/), to open MP3/M4A/FLAC files | LGPL 2.1+ / GPL. Not bundled with GonabMusik; the app runs it only if you installed it yourself |
+
+## Methods
+
+- Pitch detection uses the YIN method described in de Cheveigné & Kawahara,
+  "YIN, a fundamental frequency estimator for speech and music," JASA 2002. Our code is our own.
+- Melody-in-a-mix tracking uses harmonic summation and Viterbi decoding, standard published
+  techniques. Our code is our own.
+
+## Optional song library (downloaded only when you click the button)
+
+**Lakh MIDI Dataset, "clean MIDI" subset** by Colin Raffel, distributed under
+[CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source: https://colinraffel.com/projects/lmd/
+
+Colin Raffel. "Learning-Based Methods for Comparing Sequences, with Applications to
+Audio-to-MIDI Alignment and Matching". PhD Thesis, 2016.
+
+GonabMusik does not ship or share these files. When you choose to download the set, the app reads
+it on your computer, stores only small melody fingerprints for comparison, and deletes the download.
+The songs in the set are themselves copyrighted works; the app uses them only to warn you
+about likeness, never to copy or play them.
+
+## Web searches (only when you click Search)
+
+Search engines (Google, Bing, DuckDuckGo, Musipedia and others) are opened as normal web pages in
+your browser, the same as typing the search yourself. GonabMusik doesn't copy, store or share their
+content and isn't affiliated with any of them. Their names belong to their owners.

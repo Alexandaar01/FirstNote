@@ -30,6 +30,7 @@ class App:
         ttk.Button(bar, text="Add song folder...", command=self.add_folder).pack(side="left", padx=6)
         ttk.Button(bar, text="Download free song library", command=self.download).pack(side="left")
         ttk.Button(bar, text="Self-check", command=self.selfcheck).pack(side="right")
+        ttk.Button(bar, text="Check for updates", command=self.check_updates).pack(side="right", padx=6)
 
         # Web search row: type words (a matched song's name is filled in for you)
         # and search them on every engine you picked. Your melody's shape goes to melody engines.
@@ -48,6 +49,10 @@ class App:
         self.status.pack(fill="x")
         self.progress = ttk.Progressbar(root, mode="determinate")
         self.progress.pack(fill="x")
+        from . import settings
+        self.auto_update = tk.BooleanVar(value=settings.load()["check_updates_on_start"])
+        ttk.Checkbutton(root, text="Check for updates when the app starts (uses the internet)",
+                        variable=self.auto_update, command=self.toggle_auto_update).pack(anchor="w", padx=8, pady=4)
 
         self.show(self.welcome())
         self._drain_ui_queue()
@@ -80,6 +85,9 @@ class App:
             msg.append("or 'Add song folder...' to add your own MIDI or audio files.")
         msg.append("")
         msg.append("Then click 'Check a beat or melody...' and pick your file (WAV, MP3, MIDI...).")
+        msg.append("")
+        msg.append("Privacy: your music is analysed on this computer and is never uploaded anywhere.")
+        msg.append("The app only goes online when you click Download, Search, or Check for updates.")
         return "\n".join(msg)
 
     def show(self, text):
@@ -111,17 +119,35 @@ class App:
         problems = [m for ok, m in run(self.lib_path) if not ok]
         if problems:
             self.set_status("Self-check: " + "; ".join(problems))
+        from . import settings
+        if settings.load()["check_updates_on_start"]:  # off unless the user turned it on
+            self._check_updates(quiet=True)
+
+    def check_updates(self):
+        self.background(self._check_updates, False)
+
+    def _check_updates(self, quiet):
+        from .updater import check
         try:
-            from .updater import check
             found = check()
-        except Exception:
-            return  # offline is fine
+        except Exception as e:
+            if not quiet:
+                self.ui(lambda: messagebox.showinfo("Updates", f"Couldn't reach GitHub to check: {e}"))
+            return
         if found:
             version, url = found
             def ask():
                 if messagebox.askyesno("Update available", f"Version {version} is out. Download it now?"):
                     webbrowser.open(url)
             self.ui(ask)
+        elif not quiet:
+            self.ui(lambda: messagebox.showinfo("Updates", f"You have the latest version ({__version__})."))
+
+    def toggle_auto_update(self):
+        from . import settings
+        values = settings.load()
+        values["check_updates_on_start"] = self.auto_update.get()
+        settings.save(values)
 
     def pick_and_check(self):
         path = filedialog.askopenfilename(title="Pick your beat or melody")

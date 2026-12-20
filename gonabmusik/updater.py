@@ -1,8 +1,10 @@
 """Auto-update: check GitHub for a newer release and download it.
 
 Releases are built automatically for Mac, Windows and Linux (see
-.github/workflows/release.yml). The app checks once at start-up and offers
-the download for your system. Nothing is installed without your OK.
+.github/workflows/release.yml). The app checks only when you click
+"Check for updates", or at start-up if you turned that on. It sends nothing
+about you or your music: it just asks GitHub for the latest version number.
+Nothing is downloaded or installed without your OK.
 """
 
 import json

@@ -53,6 +53,48 @@ def parse_melody(text, bpm=120):
     return notes
 
 
+def transpose_text(text, semitones):
+    """Move every note in the melody text up or down, keeping lengths, rests and bar lines."""
+    out = []
+    for token in text.split():
+        m = _TOKEN.match(token)
+        if not m or m["rest"]:
+            out.append(token)
+            continue
+        if m["num"]:
+            pitch = int(m["num"])
+        else:
+            pitch = NAMES[m["name"].upper()] + 12 * (int(m["oct"]) + 1)
+            pitch += {"#": 1, "♯": 1, "b": -1, "♭": -1}.get(m["acc"], 0)
+        pitch += semitones
+        if not 0 <= pitch <= 127:
+            raise NotationError("That would move some notes outside the range of notes.")
+        out.append(note_name(pitch) + (f":{m['len']}" if m["len"] else ""))
+    return " ".join(out)
+
+
+def tap_tempo(times):
+    """Tempo in beats per minute from the times (in seconds) of a few taps, or None if too few or too far apart."""
+    times = [t for t in times if t >= 0]
+    recent = times[-8:]
+    if len(recent) < 2:
+        return None
+    gaps = [b - a for a, b in zip(recent, recent[1:])]
+    if max(gaps) > 3:           # a long pause means the taps were not one steady beat
+        return None
+    bpm = 60.0 / (sum(gaps) / len(gaps))
+    return round(min(400.0, max(20.0, bpm)))
+
+
+def describe_melody(text, bpm=120):
+    """A short live summary for the Write notes page, e.g. '12 notes, about 6 seconds'."""
+    notes = parse_melody(text, bpm)
+    if not notes:
+        return "No notes yet."
+    seconds = notes[-1].start + notes[-1].duration
+    return f"{len(notes)} note{'s' if len(notes) != 1 else ''}, about {seconds:.0f} second{'s' if round(seconds) != 1 else ''}"
+
+
 def note_name(pitch):
     names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
     return f"{names[pitch % 12]}{pitch // 12 - 1}"

@@ -77,3 +77,20 @@ def test_aiff_from_garageband_or_logic_opens_without_ffmpeg(tmp_path, monkeypatc
     _write_aiff(f, 0.5 * np.sin(2 * np.pi * 440 * t))
     y, sr = audio.load(f)
     assert sr == 22050 and abs(len(y) - 22050) < 2 and abs(np.abs(y).max() - 0.5) < 0.01
+
+
+def test_transpose_keeps_lengths_rests_and_bars():
+    from firstnote.notation import transpose_text
+    assert transpose_text("C4 D4:0.5 | R:2 Bb3", 2) == "D4 E4:0.5 | R:2 C4"
+    assert transpose_text("C4 E4", -12) == "C3 E3"
+    with pytest.raises(NotationError):
+        transpose_text("C0", -20)
+
+
+def test_tap_tempo_and_summary():
+    from firstnote.notation import describe_melody, tap_tempo
+    assert tap_tempo([0, 0.5, 1.0, 1.5]) == 120
+    assert tap_tempo([0]) is None
+    assert tap_tempo([0, 5]) is None                       # too slow to be one beat
+    assert describe_melody("C4 D4 E4 F4", 120) == "4 notes, about 2 seconds"
+    assert describe_melody("", 120) == "No notes yet."

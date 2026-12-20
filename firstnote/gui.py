@@ -134,6 +134,7 @@ class App:
                                                    self._fit_scroll()))
         for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
             self.root.bind_all(ev, self._on_wheel)
+        self.root.bind("<KeyPress>", self._on_key, add="+")
 
         status = tk.Frame(self.root, bg=c["card"])
         status.pack(fill="x", side="bottom")
@@ -433,25 +434,54 @@ class App:
             self.bpm = tk.StringVar(value="120")
             self.note_len = tk.StringVar(value="1")
             self.octave = 4
+            self.redo_stack = []
+            self.taps = []
             self.beat_steps = [i % 4 == 0 for i in range(16)]
 
         top = self.card(self.main)
         self.label(top, "Write notes", "h2").pack(anchor="w")
         self.label(top, "Type notes like C4 D4 E4:0.5 (length in beats after the colon, R = rest), "
-                        "or click the keyboard.", "small").pack(anchor="w", pady=(4, 10))
-        self.entry(top, self.melody_text, width=70, font=self.f_mono).pack(fill="x", ipady=8)
+                        "click the piano, or play it with your computer keyboard (A S D F G H J = white keys, "
+                        "W E T Y U = black keys).", "small", wraplength=700).pack(anchor="w", pady=(4, 10))
+        box = self.entry(top, self.melody_text, width=20, font=self.f_mono)
+        box.pack(fill="x", ipady=8)
+        box.bind("<Return>", lambda e: self.check_typed())
+        self.summary = self.label(top, "", "small")
+        self.summary.pack(anchor="w", pady=(6, 0))
+        if getattr(self, "_summary_trace", None):
+            self.melody_text.trace_remove("write", self._summary_trace)
+        self._summary_trace = self.melody_text.trace_add("write", lambda *a: self.update_summary())
+        self.bpm.trace_add("write", lambda *a: self.update_summary())
+        self.update_summary()
 
         opts = tk.Frame(top, bg=c["card"])
         opts.pack(fill="x", pady=(10, 0))
         self.label(opts, "Tempo (BPM)", "small").pack(side="left")
-        self.entry(opts, self.bpm, width=5).pack(side="left", padx=(6, 18), ipady=3)
+        self.entry(opts, self.bpm, width=5).pack(side="left", padx=(6, 6), ipady=3)
+        FlatButton(opts, "Tap", self.tap_tempo, self, kind="secondary").pack(side="left", padx=(0, 18))
         self.label(opts, "Note length", "small").pack(side="left")
         for val, name in [("0.25", "1/16"), ("0.5", "1/8"), ("1", "1/4"), ("2", "1/2"), ("4", "whole")]:
             tk.Radiobutton(opts, text=name, value=val, variable=self.note_len, font=self.f_small, bg=c["card"],
                            fg=c["text"], selectcolor=c["card2"], activebackground=c["card"],
                            activeforeground=c["text"], highlightthickness=0).pack(side="left")
-        FlatButton(opts, "Rest", lambda: self.add_token("R"), self, kind="secondary").pack(side="right")
-        FlatButton(opts, "Undo", self.undo_note, self, kind="secondary").pack(side="right", padx=6)
+        edit = tk.Frame(top, bg=c["card"])
+        edit.pack(fill="x", pady=(10, 0))
+        self.label(edit, "Move everything", "small").pack(side="left")
+        for text, step in [("Octave down", -12), ("Down 1", -1), ("Up 1", 1), ("Octave up", 12)]:
+            FlatButton(edit, text, lambda st=step: self.transpose(st), self, kind="secondary").pack(side="left", padx=(8, 0))
+        edit2 = tk.Frame(top, bg=c["card"])
+        edit2.pack(fill="x", pady=(10, 0))
+        for text, fn in [("Rest", lambda: self.add_token("R")), ("Undo", self.undo_note),
+                         ("Redo", self.redo_note), ("Clear", self.clear_notes)]:
+            FlatButton(edit2, text, fn, self, kind="secondary").pack(side="left", padx=(0, 8))
+
+        actions = tk.Frame(self.main, bg=c["bg"])
+        actions.pack(fill="x", pady=(0, 14))
+        FlatButton(actions, "Check this melody", self.check_typed, self).pack(side="left")
+        FlatButton(actions, "Play", self.play_typed, self, kind="secondary").pack(side="left", padx=8)
+        FlatButton(actions, "Open MIDI...", self.load_midi, self, kind="secondary").pack(side="right")
+        FlatButton(actions, "Save WAV...", self.save_wav, self, kind="secondary").pack(side="right", padx=8)
+        FlatButton(actions, "Save MIDI...", self.save_midi, self, kind="secondary").pack(side="right")
 
         keys = self.card(self.main)
         head = tk.Frame(keys, bg=c["card"])
@@ -471,13 +501,6 @@ class App:
         self.beat_canvas.bind("<Configure>", lambda e: self.draw_beat())
         self.beat_canvas.bind("<Button-1>", self.toggle_step)
 
-        actions = tk.Frame(self.main, bg=c["bg"])
-        actions.pack(fill="x")
-        FlatButton(actions, "Check this melody", self.check_typed, self).pack(side="left")
-        FlatButton(actions, "Play", self.play_typed, self, kind="secondary").pack(side="left", padx=8)
-        FlatButton(actions, "Open MIDI...", self.load_midi, self, kind="secondary").pack(side="right")
-        FlatButton(actions, "Save WAV...", self.save_wav, self, kind="secondary").pack(side="right", padx=8)
-        FlatButton(actions, "Save MIDI...", self.save_midi, self, kind="secondary").pack(side="right")
 
     def draw_piano(self):
         cv, c = self.piano, self.c
@@ -504,12 +527,14 @@ class App:
         item = self.piano.find_withtag("current")
         tags = self.piano.gettags(item[0]) if item else ()
         pitch = next((int(t[1:]) for t in tags if t.startswith("p")), None)
-        if pitch is None:
-            return
+        if pitch is not None:
+            self.press_pitch(pitch)
+
+    def press_pitch(self, pitch):
+        """Add a note from the piano (clicked or typed on the computer keyboard) and play it."""
         from .notation import note_name
         self.add_token(note_name(pitch))
-        self.piano.itemconfig(item[0], fill=self.c["accent"])
-        self.root.after(150, self.draw_piano)
+        self.flash_key(pitch)
         try:
             from .notation import play
             from .notes import Note
@@ -517,16 +542,86 @@ class App:
         except Exception:
             pass  # sound is a nice extra; never block note entry
 
+    def flash_key(self, pitch):
+        for item in self.piano.find_withtag(f"p{pitch}"):
+            self.piano.itemconfig(item, fill=self.c["accent"])
+        self.root.after(150, self.draw_piano)
+
+    # Computer keyboard as a piano: the home row is the white keys, the row above is the black keys.
+    KEY_PITCHES = {"a": 0, "w": 1, "s": 2, "e": 3, "d": 4, "f": 5, "t": 6, "g": 7, "y": 8, "h": 9, "u": 10, "j": 11,
+                   "k": 12, "o": 13, "l": 14}
+
+    def _on_key(self, event):
+        if self.page_name != "write" or not getattr(self, "piano", None):
+            return
+        if isinstance(self.root.focus_get(), (tk.Entry, tk.Text)) or event.state & 0x4:
+            return                     # typing in a box, or a shortcut like Ctrl+C
+        offset = self.KEY_PITCHES.get((event.char or "").lower())
+        if offset is not None:
+            self.press_pitch(12 * (self.octave + 1) + offset)
+
+    def update_summary(self):
+        from .notation import NotationError, describe_melody
+        try:
+            bpm = float(self.bpm.get())
+            text = describe_melody(self.melody_text.get(), bpm if 20 <= bpm <= 400 else 120)
+            color = self.c["muted"]
+        except NotationError as e:
+            text, color = str(e), self.c["bad"]
+        except ValueError:
+            text, color = "Tempo must be a number between 20 and 400.", self.c["bad"]
+        try:
+            self.summary.config(text=text, fg=color)
+        except tk.TclError:
+            pass                       # the page was closed
+
     def add_token(self, name):
         length = self.note_len.get()
         token = name if length == "1" else f"{name}:{length}"
+        self.redo_stack.clear()
         self.melody_text.set((self.melody_text.get().rstrip() + " " + token).strip())
 
     def undo_note(self):
+        if not self.melody_text.get().strip() and getattr(self, "cleared", ""):
+            self.melody_text.set(self.cleared)          # bring back what Clear removed
+            self.cleared = ""
+            return
         parts = self.melody_text.get().split()
         while parts and parts[-1] == "|":
             parts.pop()
+        if parts:
+            self.redo_stack.append(parts[-1])
         self.melody_text.set(" ".join(parts[:-1]))
+
+    def redo_note(self):
+        if self.redo_stack:
+            self.melody_text.set((self.melody_text.get().rstrip() + " " + self.redo_stack.pop()).strip())
+
+    def clear_notes(self):
+        if self.melody_text.get().strip():
+            self.redo_stack.clear()
+            self.cleared = self.melody_text.get()
+            self.melody_text.set("")
+            self.set_status("Cleared. Click Undo to bring it back.")
+
+    def transpose(self, semitones):
+        from .notation import NotationError, transpose_text
+        try:
+            self.melody_text.set(transpose_text(self.melody_text.get(), semitones))
+        except NotationError as e:
+            messagebox.showinfo("Move notes", str(e))
+
+    def tap_tempo(self):
+        import time
+        from .notation import tap_tempo
+        now = time.time()
+        if self.taps and now - self.taps[-1] > 3:
+            self.taps = []
+        self.taps.append(now)
+        bpm = tap_tempo([t - self.taps[0] for t in self.taps])
+        if bpm:
+            self.bpm.set(str(int(bpm)))
+        self.set_status("Tap the Tap button along with your beat. Four or more taps work best.")
 
     def shift_octave(self, d):
         self.octave = max(1, min(6, self.octave + d))

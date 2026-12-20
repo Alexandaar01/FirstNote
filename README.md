@@ -36,6 +36,8 @@ Click **Record a melody...** to hum, sing or play a tune into your microphone an
 Open **Write notes** to type a melody or click it in on the on-screen piano, add a beat on the
 16-step grid, then **Check this melody**, **Play** it, or **Save MIDI / Save WAV** for your DAW.
 
+Play it with your computer keyboard too: **A S D F G H J** are the white keys and **W E T Y U** the black keys (click the Octave buttons to change range). Use **Tap** to set the tempo by tapping along, **Undo/Redo/Clear**, and **Octave up/down** or **Up 1/Down 1** to move the whole tune. A live line under the box tells you how many notes you have, and points out anything it can't read.
+
 Text format: `C4 D4 E4:0.5 F#4:0.5 G4:2 R Bb3` (note + octave, middle C is C4; the number after `:` is
 the length in beats, default 1; `R` is a rest; `|` bar lines are optional). From the command line:
 `firstnote check-notes "C4 D4 E4 F4 G4" --beat "x...x...x...x..." --save idea.mid`

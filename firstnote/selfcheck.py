@@ -49,8 +49,10 @@ def run(library_path=None):
     try:
         if os.path.exists(path):
             db = sqlite3.connect(path)
-            res = db.execute("PRAGMA integrity_check").fetchone()[0]
-            db.close()
+            try:
+                res = db.execute("PRAGMA integrity_check").fetchone()[0]
+            finally:
+                db.close()  # always release the file: Windows can't move a file that is still open
             if res != "ok":
                 raise sqlite3.DatabaseError(res)
         lib = Library(path)

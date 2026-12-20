@@ -157,3 +157,16 @@ def test_missing_ffmpeg_is_a_note_not_a_failure(tmp_path, monkeypatch):
     report = selfcheck.run(str(tmp_path / "x.sqlite"))
     assert [ok for ok, m in report if "ffmpeg" in m] == [None]
     assert all(ok is not False for ok, _ in report)
+
+
+def test_selfcheck_leaves_no_file_open(tmp_path, monkeypatch):
+    import sqlite3
+    opened = []
+    real = sqlite3.connect
+    monkeypatch.setattr("firstnote.selfcheck.sqlite3.connect", lambda *a, **k: opened.append(real(*a, **k)) or opened[-1])
+    bad = tmp_path / "bad.sqlite"
+    bad.write_bytes(b"not a database" * 100)
+    selfcheck.run(str(bad))
+    for conn in opened:
+        with pytest.raises(sqlite3.ProgrammingError):
+            conn.execute("select 1")

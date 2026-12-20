@@ -15,6 +15,9 @@ def main(argv=None):
     a = sub.add_parser("add", help="add a folder of songs (MIDI or audio) to your library")
     a.add_argument("folder")
     sub.add_parser("download-library", help="download the free Lakh MIDI song set (~17,000 songs) into your library")
+    w = sub.add_parser("search", help="search the web on your chosen engines")
+    w.add_argument("words", nargs="*", help="what to search for, e.g. a song name")
+    w.add_argument("--contour", default="", help="melody shape as U/D/R letters, for melody engines")
     sub.add_parser("selfcheck", help="test the app and repair what it can")
     sub.add_parser("update", help="check for a newer version")
     sub.add_parser("gui", help="open the app window")
@@ -43,6 +46,14 @@ def main(argv=None):
                                               lambda d, t: _progress(d >> 20, t >> 20, "MB"),
                                               lambda k, _t, name: _progress(k, "?", name))
         print(f"\nAdded {added} songs. Library size: {lib.size_mb():.0f} MB. The download was deleted.")
+    elif args.cmd == "search":
+        from . import websearch
+        settings = websearch.load_settings()
+        if settings is None:
+            settings = {"engines": list(websearch.DEFAULT_ENGINES), "custom": {}, "browser": "System default"}
+            print("Using the default engines. Pick your own in the app under 'Search engines...'.")
+        for name, url in websearch.search(settings, " ".join(args.words), args.contour):
+            print(f"{name}: {url}")
     elif args.cmd == "selfcheck":
         from .selfcheck import run
         report = run()

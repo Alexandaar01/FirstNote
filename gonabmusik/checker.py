@@ -4,6 +4,7 @@ import os
 
 from .compare import verdict
 from .midi import MIDI_EXTENSIONS, read_midi
+from .notes import parsons
 from .online import musipedia_url
 
 
@@ -52,9 +53,9 @@ def format_report(r):
             lines.append(f"  {h.score:.0%}  {h.title} - {h.detail}")
     else:
         lines.append("  No matching rhythm patterns found.")
-    if r["musipedia"]:
-        lines.append("")
-        lines.append(f"Also search Musipedia online: {r['musipedia']}")
+    lines.append("")
+    lines.append("To look further, use 'Search' below: it searches the web on the engines you picked,")
+    lines.append(f"and sends your melody's shape ({parsons(r['notes'])[:24] or 'none'}) to melody search engines.")
     lines.append("")
     lines.append("This is an early warning, not legal advice.")
     return "\n".join(lines)

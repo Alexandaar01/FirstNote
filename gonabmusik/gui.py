@@ -18,7 +18,6 @@ class App:
         from .library import Library
         self.root = root
         self.lib_path = Library().path
-        self.musipedia = None
         root.title(f"GonabMusik {__version__}")
         root.geometry("820x560")
 
@@ -28,9 +27,18 @@ class App:
         self.check_btn.pack(side="left")
         ttk.Button(bar, text="Add song folder...", command=self.add_folder).pack(side="left", padx=6)
         ttk.Button(bar, text="Download free song library", command=self.download).pack(side="left")
-        self.web_btn = ttk.Button(bar, text="Search Musipedia", command=self.open_musipedia, state="disabled")
-        self.web_btn.pack(side="left", padx=6)
         ttk.Button(bar, text="Self-check", command=self.selfcheck).pack(side="right")
+
+        # Web search row: type words (a matched song's name is filled in for you)
+        # and search them on every engine you picked. Your melody's shape goes to melody engines.
+        web = ttk.Frame(root, padding=(8, 0, 8, 8))
+        web.pack(fill="x")
+        ttk.Label(web, text="Search the web for:").pack(side="left")
+        self.query = tk.StringVar()
+        ttk.Entry(web, textvariable=self.query).pack(side="left", fill="x", expand=True, padx=6)
+        ttk.Button(web, text="Search", command=self.web_search).pack(side="left")
+        ttk.Button(web, text="Search engines...", command=self.search_settings).pack(side="left", padx=6)
+        self.contour = ""
 
         self.text = tk.Text(root, wrap="word", font=("Courier", 12), padx=10, pady=10)
         self.text.pack(fill="both", expand=True)
@@ -114,15 +122,28 @@ class App:
         finally:
             lib.close()
             self.root.after(0, lambda: self.check_btn.config(state="normal"))
-        self.musipedia = r["musipedia"]
+        from .notes import parsons
+        self.contour = parsons(r["notes"])
+        melody_hits = [h for h in r["hits"] if h.kind == "melody"]
+        suggestion = melody_hits[0].title if melody_hits else ""
         report = format_report(r)
-        self.root.after(0, lambda: (self.show(report),
-                                    self.web_btn.config(state="normal" if self.musipedia else "disabled")))
+        self.root.after(0, lambda: (self.show(report), self.query.set(suggestion)))
         self.set_status("Done.")
 
-    def open_musipedia(self):
-        if self.musipedia:
-            webbrowser.open(self.musipedia)
+    def web_search(self):
+        from . import websearch
+        settings = websearch.load_settings()
+        if settings is None:  # first time: let the user choose
+            self.search_settings(then_search=True)
+            return
+        opened = websearch.search(settings, self.query.get(), self.contour)
+        if opened:
+            self.set_status("Searching on " + ", ".join(name for name, _ in opened))
+        else:
+            messagebox.showinfo("Search", "Type something to search for, or check a melody first.")
+
+    def search_settings(self, then_search=False):
+        SearchSettings(self.root, on_save=self.web_search if then_search else None)
 
     def add_folder(self):
         folder = filedialog.askdirectory(title="Pick a folder of songs")
@@ -169,6 +190,78 @@ class App:
         from .selfcheck import run
         lines = [("OK    " if ok else "FIXED/NOTE  ") + m for ok, m in run(self.lib_path)]
         self.show("Self-check\n\n" + "\n".join(lines))
+
+
+class SearchSettings:
+    """Pick search engines (one or several), the browser, and add your own engines."""
+
+    def __init__(self, parent, on_save=None):
+        from . import websearch
+        self.ws = websearch
+        self.on_save = on_save
+        self.settings = websearch.load_settings() or {"engines": list(websearch.DEFAULT_ENGINES),
+                                                      "custom": {}, "browser": "System default"}
+        self.win = tk.Toplevel(parent)
+        self.win.title("Search engines")
+        self.win.transient(parent)
+        body = ttk.Frame(self.win, padding=14)
+        body.pack(fill="both", expand=True)
+
+        ttk.Label(body, text="Search with (pick one or more; more engines find more):").pack(anchor="w")
+        self.box = ttk.Frame(body)
+        self.box.pack(fill="x", pady=(4, 10))
+        self.vars = {}
+        self._fill_engines()
+
+        ttk.Label(body, text="Open results in:").pack(anchor="w")
+        self.browser = tk.StringVar(value=self.settings.get("browser", "System default"))
+        ttk.Combobox(body, textvariable=self.browser, state="readonly",
+                     values=websearch.browsers_for_this_computer()).pack(anchor="w", pady=(4, 10))
+
+        ttk.Label(body, text="Add your own engine (put {q} where the search words go):").pack(anchor="w")
+        row = ttk.Frame(body)
+        row.pack(fill="x", pady=4)
+        self.new_name, self.new_url = tk.StringVar(), tk.StringVar(value="https://")
+        ttk.Entry(row, textvariable=self.new_name, width=16).pack(side="left")
+        ttk.Entry(row, textvariable=self.new_url, width=44).pack(side="left", padx=6)
+        ttk.Button(row, text="Add", command=self._add).pack(side="left")
+
+        buttons = ttk.Frame(body)
+        buttons.pack(fill="x", pady=(12, 0))
+        ttk.Button(buttons, text="Save", command=self._save).pack(side="right")
+        ttk.Button(buttons, text="Cancel", command=self.win.destroy).pack(side="right", padx=6)
+
+    def _fill_engines(self):
+        for w in self.box.winfo_children():
+            w.destroy()
+        chosen = set(self.settings.get("engines", []))
+        for k, name in enumerate(self.ws.all_engines(self.settings)):
+            var = self.vars.get(name) or tk.BooleanVar(value=name in chosen)
+            self.vars[name] = var
+            ttk.Checkbutton(self.box, text=name, variable=var).grid(row=k // 2, column=k % 2, sticky="w", padx=(0, 16))
+
+    def _add(self):
+        try:
+            self.ws.add_custom_engine(self.settings, self.new_name.get(), self.new_url.get())
+        except ValueError as e:
+            messagebox.showerror("Add engine", str(e), parent=self.win)
+            return
+        self.vars[self.new_name.get().strip()] = tk.BooleanVar(value=True)
+        self.new_name.set("")
+        self.new_url.set("https://")
+        self._fill_engines()
+
+    def _save(self):
+        engines = [name for name, var in self.vars.items() if var.get()]
+        if not engines:
+            messagebox.showerror("Search engines", "Pick at least one search engine.", parent=self.win)
+            return
+        self.settings["engines"] = engines
+        self.settings["browser"] = self.browser.get()
+        self.ws.save_settings(self.settings)
+        self.win.destroy()
+        if self.on_save:
+            self.on_save()
 
 
 def run():

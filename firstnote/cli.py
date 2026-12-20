@@ -4,6 +4,7 @@ import argparse
 import sys
 
 from . import __version__
+from .audio import AudioError
 
 
 def main(argv=None):
@@ -29,6 +30,14 @@ def main(argv=None):
     sub.add_parser("update", help="check for a newer version")
     sub.add_parser("gui", help="open the app window")
     args = p.parse_args(argv)
+    try:
+        return _run(args)
+    except AudioError as e:       # a problem with the user's file: say it plainly, no traceback
+        print(e)
+        return 2
+
+
+def _run(args):
 
     if args.cmd in (None, "gui"):
         from .gui import run

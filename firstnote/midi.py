@@ -4,6 +4,8 @@ Each instrument part becomes its own melody (using the top note when several
 play at once). The drum part (channel 10) becomes a rhythm pattern.
 """
 
+import os
+
 import numpy as np
 
 from .analyze import Rhythm, rhythm_pattern
@@ -16,7 +18,13 @@ def read_midi(path=None, file=None):
     """Return (parts, rhythm) from a path or an open file. parts is a list of (name, notes)."""
     import mido  # imported here so audio-only use doesn't need it
 
-    mid = mido.MidiFile(path, file=file, clip=True)
+    from .audio import AudioError
+
+    try:
+        mid = mido.MidiFile(path, file=file, clip=True)
+    except (OSError, EOFError, ValueError, KeyError, IndexError) as e:
+        name = os.path.basename(path) if path else "That file"
+        raise AudioError(f"{name} isn't a MIDI file FirstNote can read (it may be damaged or cut short).") from e
     tempo = 500000
     tempo_bpm = None
     active = {}

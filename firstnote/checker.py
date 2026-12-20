@@ -2,6 +2,7 @@
 
 import os
 
+from . import compare
 from .compare import verdict
 from .midi import MIDI_EXTENSIONS, read_midi
 from .notes import parsons
@@ -41,6 +42,8 @@ def check_notes(notes, pattern, tempo, library, label="Typed-in melody"):
         "hits": hits,
         "musipedia": musipedia_url(notes),
         "library_size": library.count(),
+        # Fewer notes than a phrase means there was nothing to compare, which is not the same as "different".
+        "too_short": len(notes) < compare.MIN_PHRASE,
     }
 
 
@@ -53,11 +56,17 @@ def format_report(r):
     mel = [h for h in r["hits"] if h.kind == "melody"]
     beat = [h for h in r["hits"] if h.kind == "beat"]
     worst = max((h.score for h in mel), default=0)
-    lines.append(f"MELODY: {verdict(worst)}")
+    if r.get("too_short"):
+        lines.append("MELODY: NOT ENOUGH TO CHECK")
+        lines.append(f"  Only {len(r['notes'])} notes were heard, and at least {compare.MIN_PHRASE} are needed. "
+                     "Try a longer or clearer recording, a louder melody, or type the notes in yourself.")
+    else:
+        lines.append(f"MELODY: {verdict(worst)}")
     for h in mel[:10]:
         lines.append(f"  {h.score:.0%}  {h.title}  ({h.part}) - {h.detail}")
-    if not mel:
-        lines.append("  No similar melodies found.")
+    if not mel and not r.get("too_short"):
+        lines.append("  No similar melodies found." if r["library_size"]
+                     else "  Your library is empty, so there was nothing to compare with. Add songs first.")
     lines.append("")
     lines.append("BEAT:")
     if beat:

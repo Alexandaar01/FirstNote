@@ -171,3 +171,22 @@ def test_selfcheck_leaves_no_file_open(tmp_path, monkeypatch):
     for conn in opened:
         with pytest.raises(sqlite3.ProgrammingError):
             conn.execute("select 1")
+
+
+def test_two_parts_of_the_app_can_create_the_library_at_the_same_moment(tmp_path):
+    import threading
+    path = str(tmp_path / "new.sqlite")
+    errors = []
+
+    def open_it():
+        try:
+            Library(path).close()
+        except Exception as e:       # pragma: no cover - only runs when the bug is back
+            errors.append(e)
+
+    threads = [threading.Thread(target=open_it) for _ in range(6)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert errors == []

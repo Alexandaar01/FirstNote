@@ -16,6 +16,7 @@ import sqlite3
 import struct
 import sys
 import tarfile
+import time
 from dataclasses import dataclass
 
 from . import compare
@@ -97,17 +98,32 @@ class Hit:
 class Library:
     def __init__(self, path=None):
         self.path = path or os.path.join(data_dir(), "library.sqlite")
-        self.db = sqlite3.connect(self.path)
-        try:
-            self.db.executescript(SCHEMA)
-        except sqlite3.Error:
-            self.db.close()  # Windows won't let the self-check move a file that is still open
-            raise
+        self.db = self._open()
         # Version 0.1 named the free song set's entries "archive:..."; give them their source name.
         if self.db.execute("SELECT 1 FROM files WHERE path LIKE 'archive:%' LIMIT 1").fetchone():
             self.db.execute("UPDATE items SET path = 'lakh-clean:' || substr(path, 9) WHERE path LIKE 'archive:%'")
             self.db.execute("UPDATE files SET path = 'lakh-clean:' || substr(path, 9) WHERE path LIKE 'archive:%'")
             self.db.commit()  # never leave a write lock open: other parts of the app open the file too
+
+    def _open(self):
+        """Open the file and make sure the tables exist.
+
+        Another part of the app (the start-up self-check, for example) may be creating the very same new
+        file at that moment. SQLite then briefly reports it as locked or unreadable, so wait a moment and retry.
+        """
+        for attempt in range(20):
+            db = sqlite3.connect(self.path, timeout=10)
+            try:
+                db.executescript(SCHEMA)
+                return db
+            except sqlite3.OperationalError:
+                db.close()  # Windows won't let the self-check move a file that is still open
+                if attempt == 19:
+                    raise
+                time.sleep(0.1)
+            except sqlite3.Error:
+                db.close()
+                raise
 
     def close(self):
         self.db.close()

@@ -127,7 +127,10 @@ def _load_ffmpeg(path, sr):
     cmd = [exe, "-v", "error", "-i", path, "-ac", "1", "-ar", str(sr), "-f", "f32le", "-"]
     proc = subprocess.run(cmd, capture_output=True)
     if proc.returncode != 0:
-        raise AudioError(f"ffmpeg could not read {path}: {proc.stderr.decode(errors='ignore').strip()}")
+        lines = proc.stderr.decode(errors="ignore").strip().splitlines()
+        detail = lines[-1] if lines else "unknown problem"
+        raise AudioError(f"FirstNote couldn't read '{os.path.basename(path)}'. The file may be damaged or not "
+                         f"really audio. ({detail})")
     return np.frombuffer(proc.stdout, np.float32).copy()
 
 

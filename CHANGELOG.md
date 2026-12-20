@@ -4,6 +4,22 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.5.0: steadier, clearer, and ready for other people to help
+
+**What's new**
+- **Plain messages instead of crashes.** A damaged or cut-off MIDI file, a broken audio file or a missing file now says what is wrong in simple words. If a bug ever happens inside the app, you get a polite message and the app keeps running. The details are saved to a small `error.log` file on your computer (never sent anywhere, no music inside) so you can attach it to a bug report.
+- **No more misleading "different" result.** If FirstNote hears fewer than 5 notes (for example a silent file), it now says **NOT ENOUGH TO CHECK** and tells you what to try, instead of saying your music is different. If your library is empty, it says so too.
+- **Ready for other people to help.** The project now has a contributing guide, a code of conduct, a security and privacy page, and simple forms for reporting a bug or suggesting an idea. Every code file starts with a short plain description.
+- **Easier to follow along.** The README has a "If something goes wrong" section and an updated map of the code.
+
+**Fixed**
+- A rare start-up clash on Windows where the app's start-up check and the library page tried to create the library file at the exact same moment. They now take turns.
+
+**Still true**
+- Your music never leaves your computer. The internet is only used when you click Add, Update, Search or Check for updates.
+
+**Checked before release:** a full check was run before publishing, with 125 automated tests passing, including new tests for damaged and empty files, silence, the "not enough to check" message, the Windows start-up clash, and a test that makes sure every release has its notes and every code file has a description. The offline (no internet) test, the test that opens every page in light and dark mode, and the microphone test all pass. The built app starts and passes its own self-check.
+
 ## 0.4.0: easier to write your own notes
 
 **What's new**

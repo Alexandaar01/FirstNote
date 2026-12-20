@@ -251,14 +251,20 @@ class App:
         worst = max((h.score for h in mel), default=0)
         head = tk.Frame(self.results, bg=c["card"])
         head.pack(fill="x")
-        tk.Label(head, text=verdict(worst).split(" - ")[0], font=self.f_button, fg="#ffffff",
-                 bg=severity_color(c, worst), padx=12, pady=4).pack(side="left")
+        too_short = r.get("too_short")
+        tk.Label(head, text="NOT ENOUGH TO CHECK" if too_short else verdict(worst).split(" - ")[0],
+                 font=self.f_button, fg="#ffffff", bg=c["muted"] if too_short else severity_color(c, worst),
+                 padx=12, pady=4).pack(side="left")
         tempo = f" · about {r['tempo']:.0f} BPM" if r.get("tempo") else ""
         self.label(head, f"  {os.path.basename(r['file'])} · {len(r['notes'])} notes{tempo} · "
                          f"searched {r['library_size']} songs", "small").pack(side="left")
-        if " - " in verdict(worst):
+        if too_short:
+            self.label(self.results, f"Only {len(r['notes'])} notes were heard and at least 5 are needed. Try a longer or "
+                       "clearer recording, or type the notes in yourself on the Write notes page.", "body",
+                       wraplength=700).pack(anchor="w", pady=(10, 4))
+        elif " - " in verdict(worst):
             self.label(self.results, verdict(worst).split(" - ")[1].capitalize() + ".", "body").pack(anchor="w", pady=(10, 4))
-        if not mel:
+        if not mel and not too_short:
             msg = ("No similar melodies found in your library." if r["library_size"]
                    else "Your library is empty. Add songs on the Song library page first.")
             self.label(self.results, msg, "body").pack(anchor="w", pady=(10, 0))
@@ -1166,8 +1172,34 @@ def _rgb(hex_color):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
+def log_problem(text):
+    """Keep the details of an unexpected error in a small file on this computer (never sent anywhere)."""
+    from .library import data_dir
+    path = os.path.join(data_dir(), "error.log")
+    try:
+        old = open(path, encoding="utf-8").read()[-20000:] if os.path.exists(path) else ""
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(old + "\n" + text)
+    except OSError:
+        return None
+    return path
+
+
 def run():
     root = tk.Tk()
-    App(root)
+    app = App(root)
+
+    def on_error(kind, value, tb):
+        """A bug in a button or key handler: tell the user kindly and keep the app running."""
+        import traceback
+        path = log_problem("".join(traceback.format_exception(kind, value, tb)))
+        where = f"The details were saved on your computer at:\n{path}\n\n" if path else ""
+        messagebox.showerror("FirstNote hit a problem",
+                             f"Sorry, something went wrong: {value}\n\n{where}"
+                             "Nothing was sent anywhere. You can keep using FirstNote. "
+                             "If it keeps happening, please report it on the project page and attach that file.")
+
+    root.report_callback_exception = on_error
+    app.on_error = on_error
     root.mainloop()
     return 0

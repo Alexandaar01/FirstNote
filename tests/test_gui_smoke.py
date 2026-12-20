@@ -129,3 +129,11 @@ def test_no_page_is_wider_than_the_window(app):
         app.show_page(page)
         app.root.update()
         assert app.main.winfo_reqwidth() <= app.scroll.winfo_width(), page
+
+
+def test_problem_details_are_saved_on_this_computer(app, monkeypatch, tmp_path):
+    from firstnote import gui
+    shown = []
+    monkeypatch.setattr(gui.messagebox, "showerror", lambda title, text: shown.append(text))
+    path = gui.log_problem("Traceback: pretend bug")
+    assert path and "pretend bug" in open(path, encoding="utf-8").read()

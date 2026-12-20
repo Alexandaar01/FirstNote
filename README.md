@@ -142,6 +142,12 @@ and compare the result with the matching line. If they match, the file is exactl
 Removing these warnings completely needs the maker to pay for an Apple Developer ID (US$99 a year) and a
 Windows code-signing certificate. That is an optional step for later; FirstNote works the same either way.
 
+## If something goes wrong
+
+- A file won't open: FirstNote says why in plain words (damaged file, or a type that needs ffmpeg). Convert it to WAV and try again.
+- The app runs a self-check at start-up and repairs a damaged library by itself (Self-check button, or `firstnote selfcheck`).
+- If a bug happens inside the app, you get a message and the app keeps running. The details are saved to an `error.log` file in FirstNote's data folder on your computer. It is never sent anywhere, and has no music in it. Attach it if you report the problem.
+
 ## What you can check
 
 - **Full songs and beats** with bass, chords and drums: the app picks out the lead melody.
@@ -158,6 +164,8 @@ The app decides by itself whether a recording is a solo line or a full mix.
 - **Check for updates** asks GitHub for a newer version and offers the download (also automatic at start-up if you tick the box).
 
 ## For developers
+
+Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md). Found a bug or have an idea? Use the issue templates. Security and privacy: [SECURITY.md](SECURITY.md).
 
 ```
 pip install -r requirements.txt pytest
@@ -184,6 +192,8 @@ Code map (all small, plain Python + numpy):
 | `settings.py` | app settings (online features off by default) |
 | `websearch.py` | search engines and browser choice |
 | `selfcheck.py` | self-test and repair |
+| `notation.py` | typed notes: read, write, transpose, play, save MIDI/WAV |
+| `record.py` | the optional, click-to-start microphone recorder |
 | `gui.py` / `cli.py` | app window / command line |
 
 GitHub Actions runs every test on Mac, Windows and Linux on each change and nightly

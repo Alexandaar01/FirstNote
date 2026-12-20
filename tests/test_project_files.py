@@ -1,0 +1,40 @@
+"""The project's own housekeeping: documents exist, and a release can't go out half-prepared."""
+
+import ast
+import glob
+import os
+
+import firstnote
+
+ROOT = os.path.dirname(os.path.dirname(__file__))
+
+
+def _read(*parts):
+    with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
+        return f.read()
+
+
+def test_open_source_basics_exist():
+    for name in ("LICENSE", "README.md", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SECURITY.md",
+                 "CHANGELOG.md", "THIRD_PARTY_NOTICES.md", ".github/PULL_REQUEST_TEMPLATE.md",
+                 ".github/ISSUE_TEMPLATE/bug_report.md", ".github/ISSUE_TEMPLATE/feature_request.md"):
+        assert os.path.isfile(os.path.join(ROOT, name)), name
+    assert "Jamir Alexander Mack" in _read("LICENSE")
+
+
+def test_current_version_has_notes_and_changelog_entry():
+    v = firstnote.__version__
+    assert os.path.isfile(os.path.join(ROOT, "release-notes", f"v{v}.md")), "write release-notes/v%s.md" % v
+    assert f"## {v}:" in _read("CHANGELOG.md")
+
+
+def test_every_module_explains_itself():
+    for path in glob.glob(os.path.join(ROOT, "firstnote", "*.py")):
+        tree = ast.parse(open(path, encoding="utf-8").read())
+        assert ast.get_docstring(tree), f"{os.path.basename(path)} needs a short description at the top"
+
+
+def test_first_open_steps_cover_every_system():
+    text = _read("release-notes", "first-open.md")
+    for word in ("Mac", "Windows", "Linux", "SHA256SUMS.txt", "More info", "chmod +x"):
+        assert word in text

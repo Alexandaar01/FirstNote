@@ -12,11 +12,11 @@ from .notes import Note
 MIDI_EXTENSIONS = {".mid", ".midi", ".kar"}
 
 
-def read_midi(path):
-    """Return (parts, rhythm). parts is a list of (name, notes)."""
+def read_midi(path=None, file=None):
+    """Return (parts, rhythm) from a path or an open file. parts is a list of (name, notes)."""
     import mido  # imported here so audio-only use doesn't need it
 
-    mid = mido.MidiFile(path, clip=True)
+    mid = mido.MidiFile(path, file=file, clip=True)
     tempo = 500000
     tempo_bpm = None
     active = {}

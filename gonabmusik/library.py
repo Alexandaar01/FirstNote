@@ -1,13 +1,21 @@
-"""Your local reference library: a small database file on your own computer.
+"""Your local reference library: one small database file on your own computer.
 
-Add folders of songs (MIDI or audio) and the app remembers their melodies and
-beats. Checks then search this library with no internet and no server.
+Add folders of songs (MIDI or audio) and the app remembers only their melody
+and beat "fingerprints", never copies of the songs. Checks then search this
+library with no internet and no server.
+
+Storage is kept small on purpose:
+  - notes are packed as 7 bytes each (not text),
+  - search keys are single integers in a table with no extra row ids,
+  - the free song download is read straight from the archive and then deleted,
+    so the MIDI files themselves are never kept on disk.
 """
 
-import json
 import os
 import sqlite3
+import struct
 import sys
+import tarfile
 from dataclasses import dataclass
 
 from . import compare
@@ -17,6 +25,9 @@ from .notes import Note
 
 # The Lakh MIDI "clean" set: ~17,000 popular songs named by artist and title (CC-BY 4.0).
 OPEN_LIBRARY_URL = "http://hog.ee.columbia.edu/craffel/lmd/clean_midi.tar.gz"
+
+MAX_NOTES_PER_PART = 800   # longer parts are trimmed; hooks repeat, so this loses little
+MAX_PARTS_PER_SONG = 3     # keep only the most melody-like parts of each MIDI song
 
 
 def data_dir():
@@ -38,14 +49,40 @@ CREATE TABLE IF NOT EXISTS items (
     title TEXT NOT NULL,
     part TEXT,
     path TEXT,
-    notes TEXT,         -- JSON [[pitch, start, duration], ...]
-    pattern TEXT,       -- JSON 16 numbers, or NULL
+    notes BLOB,         -- packed notes, see pack_notes
+    pattern BLOB,       -- 16 bytes, one per step (0..255), or NULL
     tempo REAL
 );
-CREATE TABLE IF NOT EXISTS grams (gram TEXT NOT NULL, item INTEGER NOT NULL);
-CREATE INDEX IF NOT EXISTS grams_gram ON grams(gram);
-CREATE TABLE IF NOT EXISTS files (path TEXT PRIMARY KEY, mtime REAL);
+CREATE TABLE IF NOT EXISTS grams (gram INTEGER, item INTEGER, PRIMARY KEY (gram, item)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS files (path TEXT PRIMARY KEY, mtime REAL) WITHOUT ROWID;
 """
+
+_NOTE = struct.Struct("<BIH")  # pitch, start in ms, duration in ms
+
+
+def pack_notes(notes):
+    return b"".join(_NOTE.pack(n.pitch, int(n.start * 1000), min(int(n.duration * 1000), 65535))
+                    for n in notes[:MAX_NOTES_PER_PART])
+
+
+def unpack_notes(blob):
+    return [Note(p, s / 1000, d / 1000) for p, s, d in _NOTE.iter_unpack(blob)]
+
+
+def pack_pattern(pattern):
+    return bytes(int(round(min(1.0, max(0.0, float(x))) * 255)) for x in pattern)
+
+
+def unpack_pattern(blob):
+    return [b / 255 for b in blob]
+
+
+def gram_key(gram):
+    """Turn an interval n-gram like '2,2,-4,0' into one small integer."""
+    key = 0
+    for x in gram.split(","):
+        key = key * 49 + max(-24, min(24, int(x))) + 24
+    return key
 
 
 @dataclass
@@ -70,24 +107,33 @@ class Library:
     def count(self):
         return self.db.execute("SELECT COUNT(DISTINCT title) FROM items").fetchone()[0]
 
+    def size_mb(self):
+        return os.path.getsize(self.path) / 1e6 if os.path.exists(self.path) else 0.0
+
+    def compact(self):
+        """Give unused space in the database file back to the computer."""
+        self.db.commit()
+        self.db.execute("VACUUM")
+
     # ----- adding -----
 
     def add(self, title, notes=None, part="", path="", pattern=None, tempo=None):
         cur = self.db.execute(
             "INSERT INTO items(title, part, path, notes, pattern, tempo) VALUES (?,?,?,?,?,?)",
             (title, part, path,
-             json.dumps([[n.pitch, round(n.start, 3), round(n.duration, 3)] for n in notes]) if notes else None,
-             json.dumps([round(float(x), 3) for x in pattern]) if pattern is not None else None,
+             pack_notes(notes) if notes else None,
+             pack_pattern(pattern) if pattern is not None else None,
              tempo),
         )
         if notes:
-            self.db.executemany("INSERT INTO grams VALUES (?,?)",
-                                [(g, cur.lastrowid) for g in compare.ngrams(notes)])
+            self.db.executemany("INSERT OR IGNORE INTO grams VALUES (?,?)",
+                                [(gram_key(g), cur.lastrowid) for g in compare.ngrams(notes[:MAX_NOTES_PER_PART])])
         return cur.lastrowid
 
     def add_folder(self, folder, progress=None):
         """Index every MIDI and audio file in a folder (and its subfolders).
 
+        The songs stay where they are; only their fingerprints are stored.
         Files already indexed and unchanged are skipped, so re-running is fast.
         """
         added, failed = 0, []
@@ -116,37 +162,74 @@ class Library:
         return added, failed
 
     def add_file(self, f, folder=None):
-        self.db.execute("DELETE FROM grams WHERE item IN (SELECT id FROM items WHERE path=?)", (f,))
-        self.db.execute("DELETE FROM items WHERE path=?", (f,))
+        self._forget(f)
         title = _title_for(f, folder)
         if os.path.splitext(f)[1].lower() in MIDI_EXTENSIONS:
-            parts, rhythm = read_midi(f)
-            for name, notes in parts:
-                self.add(title, notes, part=name, path=f)
-            if rhythm is not None:
-                self.add(title, None, part="drums", path=f, pattern=rhythm.pattern, tempo=rhythm.tempo)
+            self._add_midi(title, f, read_midi(f))
         else:
             from .analyze import analyze_file
             notes, rhythm = analyze_file(f)
             self.add(title, notes, part="audio", path=f, pattern=rhythm.pattern, tempo=rhythm.tempo)
+
+    def add_archive(self, archive, progress=None):
+        """Index MIDI files straight out of a .tar.gz without unpacking it to disk."""
+        added, failed = 0, []
+        with tarfile.open(archive, "r:gz") as tar:
+            k = 0
+            for m in tar:
+                if not m.isfile() or os.path.splitext(m.name)[1].lower() not in MIDI_EXTENSIONS:
+                    continue
+                k += 1
+                if progress:
+                    progress(k, 0, m.name)
+                key = "archive:" + m.name
+                if self.db.execute("SELECT 1 FROM files WHERE path=?", (key,)).fetchone():
+                    continue
+                try:
+                    parsed = read_midi(file=tar.extractfile(m))
+                    self._forget(key)
+                    self._add_midi(_title_for(m.name, ""), key, parsed)
+                    self.db.execute("INSERT OR REPLACE INTO files VALUES (?,?)", (key, 0))
+                    added += 1
+                except Exception as e:
+                    failed.append((m.name, str(e)))
+                if k % 200 == 0:
+                    self.db.commit()
+        self.compact()
+        return added, failed
+
+    def _add_midi(self, title, path, parsed):
+        parts, rhythm = parsed
+        # Melodies usually sit in the singing range; bass lines and pads are skipped to save space.
+        def melodic(part):
+            notes = part[1]
+            return sum(55 <= n.pitch <= 84 for n in notes) / len(notes) * min(len(notes), 200)
+        for name, notes in sorted(parts, key=melodic, reverse=True)[:MAX_PARTS_PER_SONG]:
+            self.add(title, notes, part=name, path=path)
+        if rhythm is not None:
+            self.add(title, None, part="drums", path=path, pattern=rhythm.pattern, tempo=rhythm.tempo)
+
+    def _forget(self, path):
+        self.db.execute("DELETE FROM grams WHERE item IN (SELECT id FROM items WHERE path=?)", (path,))
+        self.db.execute("DELETE FROM items WHERE path=?", (path,))
 
     # ----- searching -----
 
     def search(self, notes=None, pattern=None, limit=10, candidates=60):
         hits = []
         if notes and len(notes) >= compare.MIN_PHRASE:
-            grams = list(compare.ngrams(notes))
-            ids = []
+            grams = [gram_key(g) for g in compare.ngrams(notes)]
+            counts = {}
             for chunk in range(0, len(grams), 500):
                 part = grams[chunk:chunk + 500]
-                ids += self.db.execute(
-                    f"SELECT item, COUNT(*) c FROM grams WHERE gram IN ({','.join('?' * len(part))}) "
-                    "GROUP BY item ORDER BY c DESC LIMIT ?", (*part, candidates)).fetchall()
-            ids = sorted(ids, key=lambda r: -r[1])[:candidates]
-            for item, _ in ids:
+                for item, c in self.db.execute(
+                        f"SELECT item, COUNT(*) FROM grams WHERE gram IN ({','.join('?' * len(part))}) GROUP BY item",
+                        part):
+                    counts[item] = counts.get(item, 0) + c
+            for item in sorted(counts, key=lambda i: -counts[i])[:candidates]:
                 title, part, path, data = self.db.execute(
                     "SELECT title, part, path, notes FROM items WHERE id=?", (item,)).fetchone()
-                ref = [Note(*n) for n in json.loads(data)]
+                ref = unpack_notes(data)
                 m = compare.melody_similarity(notes, ref)
                 if m.score > 0:
                     t = ref[m.ref_start].start
@@ -156,7 +239,7 @@ class Library:
         if pattern is not None and any(pattern):
             for title, part, path, pat, tempo in self.db.execute(
                     "SELECT title, part, path, pattern, tempo FROM items WHERE pattern IS NOT NULL"):
-                s = compare.rhythm_similarity(pattern, json.loads(pat))
+                s = compare.rhythm_similarity(pattern, unpack_pattern(pat))
                 if s >= 0.85:
                     hits.append(Hit(title, part, path, "beat", s, f"same drum/rhythm pattern shape, {tempo:.0f} BPM"))
         # Best match per song and kind, highest first.
@@ -175,6 +258,6 @@ def _title_for(path, folder):
     """Lakh files sit in <Artist>/<Song>.mid, so show 'Artist - Song'."""
     stem = os.path.splitext(os.path.basename(path))[0]
     parent = os.path.basename(os.path.dirname(path))
-    if folder and os.path.abspath(os.path.dirname(path)) != os.path.abspath(folder):
+    if parent and (folder is None or os.path.abspath(os.path.dirname(path)) != os.path.abspath(folder)):
         return f"{parent} - {stem}"
     return stem

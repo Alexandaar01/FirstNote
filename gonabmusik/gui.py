@@ -47,9 +47,9 @@ class App:
     def welcome(self):
         from .library import Library
         lib = Library(self.lib_path)
-        n = lib.count()
+        n, mb = lib.count(), lib.size_mb()
         lib.close()
-        msg = [f"Welcome to GonabMusik. Your library has {n} songs.", ""]
+        msg = [f"Welcome to GonabMusik. Your library has {n} songs ({mb:.1f} MB on disk).", ""]
         if n == 0:
             msg.append("Start by clicking 'Download free song library' (about 17,000 popular songs)")
             msg.append("or 'Add song folder...' to add your own MIDI or audio files.")
@@ -136,26 +136,34 @@ class App:
             self.set_progress(done, total)
             self.set_status(f"Adding {done}/{total}: {os.path.basename(f)}")
         added, failed = lib.add_folder(folder, progress=prog)
+        lib.compact()
         lib.close()
         self.set_status(f"Added {added} files" + (f", {len(failed)} could not be read." if failed else "."))
         self.root.after(0, lambda: self.show(self.welcome()))
 
     def download(self):
         if not messagebox.askyesno("Download song library",
-                                   "Download the free Lakh MIDI song set (about 17,000 songs, a few hundred MB) "
-                                   "and add it to your library? It is shared under CC-BY 4.0 by Colin Raffel."):
+                                   "Download the free Lakh MIDI song set (about 17,000 songs) and add it to your library? "
+                                   "The download is deleted afterwards; only small fingerprints are kept. "
+                                   "It is shared under CC-BY 4.0 by Colin Raffel."):
             return
         self.background(self._download)
 
     def _download(self):
-        from .library import OPEN_LIBRARY_URL, data_dir
+        from .library import OPEN_LIBRARY_URL, Library
         from .online import download_open_library
-        dest = os.path.join(data_dir(), "open_library")
+        lib = Library(self.lib_path)
         def prog(done, total):
             self.set_progress(done, total)
             self.set_status(f"Downloading... {done >> 20} MB")
-        download_open_library(dest, OPEN_LIBRARY_URL, prog)
-        self._index(dest)
+        def iprog(k, _total, name):
+            self.set_status(f"Adding song {k}: {os.path.basename(name)}")
+        try:
+            added, _ = download_open_library(lib, OPEN_LIBRARY_URL, prog, iprog)
+            self.set_status(f"Added {added} songs. Library uses {lib.size_mb():.0f} MB; the download was deleted.")
+        finally:
+            lib.close()
+        self.root.after(0, lambda: self.show(self.welcome()))
 
     def selfcheck(self):
         from .selfcheck import run

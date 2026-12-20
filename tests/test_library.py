@@ -3,12 +3,13 @@ import json
 import os
 import tarfile
 
+import numpy as np
 import pytest
 
 from gonabmusik import audio, online, selfcheck, updater
 from gonabmusik.checker import check, format_report
 from gonabmusik.library import Library
-from helpers import FRERE_JACQUES, ODE_TO_JOY, TWINKLE, write_midi, synth
+from helpers import FRERE_JACQUES, ODE_TO_JOY, TWINKLE, as_notes, synth, write_midi
 
 FOUR_ON_FLOOR = [1, 0, 0, 0] * 4
 
@@ -83,14 +84,17 @@ def test_update_check(monkeypatch):
     assert updater.check(current="9.0.0") is None
 
 
-def test_download_refuses_unsafe_archive_paths(tmp_path, monkeypatch):
+def test_download_indexes_archive_without_unpacking(tmp_path, monkeypatch):
+    songs = tmp_path / "src"
+    songs.mkdir()
+    write_midi(str(songs / "song.mid"), [ODE_TO_JOY])
     src = tmp_path / "lib.tar.gz"
     with tarfile.open(src, "w:gz") as tar:
-        for name in ("good/song.mid", "../evil.txt"):
-            data = b"x"
-            info = tarfile.TarInfo(name)
-            info.size = len(data)
-            tar.addfile(info, io.BytesIO(data))
+        tar.add(songs / "song.mid", arcname="Beethoven/Ode to Joy.mid")
+        info = tarfile.TarInfo("../evil.mid")
+        info.size = 3
+        tar.addfile(info, io.BytesIO(b"bad"))
+
     class Resp(io.BytesIO):
         headers = {"Content-Length": str(src.stat().st_size)}
 
@@ -101,10 +105,23 @@ def test_download_refuses_unsafe_archive_paths(tmp_path, monkeypatch):
             pass
 
     monkeypatch.setattr(online.urllib.request, "urlopen", lambda *a, **k: Resp(src.read_bytes()))
-    dest = tmp_path / "out"
-    online.download_open_library(str(dest), "http://example.org/x.tar.gz")
-    assert (dest / "good" / "song.mid").exists()
-    assert not (tmp_path / "evil.txt").exists()
+    monkeypatch.setattr(online.tempfile, "gettempdir", lambda: str(tmp_path / "tmp"))
+    (tmp_path / "tmp").mkdir()
+    lib = Library(str(tmp_path / "l.sqlite"))
+    added, failed = online.download_open_library(lib, "http://example.org/x.tar.gz")
+    assert added == 1 and len(failed) == 1       # the bad file is skipped
+    assert not (tmp_path / "evil.mid").exists()  # nothing is written outside
+    assert list((tmp_path / "tmp").iterdir()) == []  # download deleted afterwards
+    hits = lib.search(as_notes(ODE_TO_JOY))
+    assert hits[0].title == "Beethoven - Ode to Joy"
+
+
+def test_storage_is_compact(tmp_path):
+    lib = Library(str(tmp_path / "l.sqlite"))
+    for k in range(200):  # 200 songs of 300 notes each
+        lib.add(f"song {k}", as_notes(list(np.random.default_rng(k).integers(50, 80, 300))))
+    lib.compact()
+    assert lib.size_mb() < 3.5  # about 15 KB per song
 
 
 def test_selfcheck_all_ok(tmp_path):

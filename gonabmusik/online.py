@@ -2,11 +2,10 @@
 
 - Musipedia: searches its melody collection by contour (Parsons code).
   We open the search in your web browser, the same way you would use the site.
-- Open song library download: fetches the free Lakh MIDI set into your library.
+- Free song library: downloads the Lakh MIDI set, indexes it, and deletes the download.
 """
 
 import os
-import tarfile
 import tempfile
 import urllib.request
 import webbrowser
@@ -29,26 +28,26 @@ def open_musipedia(notes):
     return url
 
 
-def download_open_library(dest, url, progress=None):
-    """Download and unpack a .tar.gz of MIDI files into dest. Returns the folder."""
-    os.makedirs(dest, exist_ok=True)
+def download_open_library(library, url, progress=None, index_progress=None):
+    """Download the free song set, add it to the library, then delete the download.
+
+    The archive is read directly, so the thousands of MIDI files are never
+    unpacked onto your disk. Only the small fingerprints stay in the library.
+    """
     tmp = os.path.join(tempfile.gettempdir(), "gonabmusik_library.tar.gz")
-    with urllib.request.urlopen(url, timeout=60) as r, open(tmp, "wb") as out:
-        total = int(r.headers.get("Content-Length") or 0)
-        done = 0
-        while True:
-            chunk = r.read(1 << 16)
-            if not chunk:
-                break
-            out.write(chunk)
-            done += len(chunk)
-            if progress:
-                progress(done, total)
-    with tarfile.open(tmp, "r:gz") as tar:
-        # Only plain files and folders, and nothing that escapes dest.
-        safe = [m for m in tar.getmembers()
-                if (m.isfile() or m.isdir())
-                and os.path.realpath(os.path.join(dest, m.name)).startswith(os.path.realpath(dest) + os.sep)]
-        tar.extractall(dest, members=safe)
-    os.remove(tmp)
-    return dest
+    try:
+        with urllib.request.urlopen(url, timeout=60) as r, open(tmp, "wb") as out:
+            total = int(r.headers.get("Content-Length") or 0)
+            done = 0
+            while True:
+                chunk = r.read(1 << 16)
+                if not chunk:
+                    break
+                out.write(chunk)
+                done += len(chunk)
+                if progress:
+                    progress(done, total)
+        return library.add_archive(tmp, progress=index_progress)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)

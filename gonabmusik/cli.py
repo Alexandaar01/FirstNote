@@ -32,17 +32,17 @@ def main(argv=None):
     elif args.cmd == "add":
         lib = Library()
         added, failed = lib.add_folder(args.folder, progress=_progress)
-        print(f"\nAdded {added} files. {len(failed)} could not be read.")
+        lib.compact()
+        print(f"\nAdded {added} files. {len(failed)} could not be read. Library size: {lib.size_mb():.1f} MB.")
     elif args.cmd == "download-library":
-        import os
-        from .library import OPEN_LIBRARY_URL, data_dir
+        from .library import OPEN_LIBRARY_URL
         from .online import download_open_library
-        dest = os.path.join(data_dir(), "open_library")
+        lib = Library()
         print("Downloading the Lakh MIDI clean set (CC-BY 4.0, Colin Raffel)...")
-        download_open_library(dest, OPEN_LIBRARY_URL, lambda d, t: _progress(d >> 20, t >> 20, "MB"))
-        print("\nIndexing (this takes a while the first time)...")
-        added, failed = Library().add_folder(dest, progress=_progress)
-        print(f"\nAdded {added} files.")
+        added, failed = download_open_library(lib, OPEN_LIBRARY_URL,
+                                              lambda d, t: _progress(d >> 20, t >> 20, "MB"),
+                                              lambda k, _t, name: _progress(k, "?", name))
+        print(f"\nAdded {added} songs. Library size: {lib.size_mb():.0f} MB. The download was deleted.")
     elif args.cmd == "selfcheck":
         from .selfcheck import run
         report = run()

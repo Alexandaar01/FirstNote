@@ -1,2 +1,134 @@
 # FirstNote
-TBD.
+
+Check your melodies and beats for likeness to existing songs, before you release them.
+**Your music never leaves your computer.** All listening and comparing happens on your desktop:
+no server, no account, no cloud. Internet use is optional and only happens when you click for it.
+
+> This is an early-warning tool, not legal advice. No tool can prove a melody is 100% original.
+
+## What it does
+
+1. **Listens** to your file (WAV, MP3, M4A, FLAC, MIDI...) and writes down the melody notes and the beat.
+2. **Searches your local song library** for melodies with the same shape. Matches still count after
+   a change of key or tempo, and a borrowed hook inside a longer song is still found.
+3. **Compares drum patterns** too (many songs share beats, so these are shown as information).
+4. **Shows a report**: how close each match is, which song, and where in both songs.
+5. **Search the web on the engines you choose**: Google, Bing, DuckDuckGo, Brave, Yahoo, Startpage, Ecosia, Yandex, YouTube, WhoSampled, the Musipedia melody search, or any engine you add. Pick one or several (more engines, wider search) and which browser opens them (Chrome, Safari, Firefox, Edge, Opera, Brave, Vivaldi). You choose the first time you search.
+
+## Write notes by hand
+
+Open **Write notes** to type a melody or click it in on the on-screen piano, add a beat on the
+16-step grid, then **Check this melody**, **Play** it, or **Save MIDI / Save WAV** for your DAW.
+
+Text format: `C4 D4 E4:0.5 F#4:0.5 G4:2 R Bb3` (note + octave, middle C is C4; the number after `:` is
+the length in beats, default 1; `R` is a rest; `|` bar lines are optional). From the command line:
+`firstnote check-notes "C4 D4 E4 F4 G4" --beat "x...x...x...x..." --save idea.mid`
+
+## Works with your music software
+
+FirstNote talks to every DAW through standard files, so nothing needs installing inside your DAW:
+**MIDI** (`.mid`) and **audio** (WAV, AIFF, MP3, M4A, FLAC, OGG, CAF) in, **MIDI and WAV** out.
+Drop a file on the FirstNote icon to check it straight away.
+
+| Software | Get your idea into FirstNote | Bring FirstNote ideas back |
+|---|---|---|
+| **BandLab** | Right-click a MIDI region > Export Region > As MIDI. For audio, export/download your mix as WAV or MP3. | Drag the saved `.mid` or `.wav` onto a track. |
+| **GarageBand** (Mac) | Share > Export Song to Disk (AIFF, WAV or MP3). GarageBand can't export MIDI, so check the audio. | Drag the `.mid` or `.wav` from Finder onto the tracks area. |
+| **Logic Pro** | Select MIDI regions > File > Export > Selection as MIDI File. Or bounce audio (File > Bounce). | Drag the `.mid` or `.wav` into the tracks area. |
+| **FL Studio** | File > Export > MIDI file, or File > Export > WAV/MP3 file. | Drag the `.mid` onto the Channel Rack/Piano roll, or the `.wav` into the Playlist. |
+| **Ableton Live** | Right-click a MIDI clip > Export MIDI Clip, or File > Export Audio/Video. | Drag the file into a track. |
+| **Anything else** (Studio One, Reaper, Cubase, Pro Tools, MuseScore...) | Export MIDI or WAV/MP3. | Import or drag in the MIDI or WAV. |
+
+Tip: checking a **MIDI export of just your melody** gives the most exact result. A full-song audio export works too.
+
+## Getting songs into your library
+
+- **Download free song library**: the [Lakh MIDI](https://colinraffel.com/projects/lmd/) clean set,
+  about 17,000 well-known songs, shared under CC-BY 4.0 by Colin Raffel.
+- **Add song folder...**: any folder of MIDI or audio files you own.
+
+## Privacy
+
+- Your audio and MIDI files are analysed on your computer and are **never uploaded**.
+  An automated test (`tests/test_privacy.py`) blocks all internet access and checks a song end to end to prove it.
+- The app has no server and no account, and collects no analytics or tracking.
+- It goes online only when **you** click one of these, and each says so on screen:
+  - **Download free song library**: fetches the Lakh MIDI set once.
+  - **Search**: opens your chosen search engines in your browser with the words in the search box, and,
+    for melody engines like Musipedia, the up/down shape of your tune (letters like `UDRU`), never the audio.
+  - **Check for updates**: asks GitHub for the latest version number. Checking at start-up is off
+    unless you turn it on.
+- Everything else, including the self-check and the whole library, works with the internet switched off.
+
+## Licensing and sources
+
+Every part is free and open to use: the code libraries are permissive open source (MIT, BSD, PSF,
+public domain), and the optional song library is CC-BY 4.0 and credited. Full list and credits:
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). FFmpeg is never bundled; the app only uses it if you install it.
+
+## Light on storage
+
+- The app never copies your songs. It stores only small melody and beat fingerprints
+  (7 bytes per note) in one database file in your app data folder.
+- The free song download is read straight from the archive, then deleted. The MIDI files are never unpacked.
+- Only the 3 most melody-like parts of each song are kept (bass lines and pads are skipped).
+- The database is compacted after each import, and the app shows how much space it uses.
+- The app itself is a single file of about 15 MB.
+
+## Install
+
+Download the file for your computer from the Releases page:
+`FirstNote-macos.zip`, `FirstNote-windows.zip` or `FirstNote-linux.tar.gz`.
+No Java or Python needed.
+
+For MP3/M4A files, install ffmpeg once (Mac: `brew install ffmpeg`, Windows: `winget install ffmpeg`,
+Linux: `sudo apt install ffmpeg`). WAV and MIDI work without it.
+
+On a Mac, the first time, right-click the app and choose **Open** (the app isn't signed with an Apple certificate yet).
+
+## What you can check
+
+- **Full songs and beats** with bass, chords and drums: the app picks out the lead melody.
+- **Solo lines**: a hummed or sung tune, a melody stem, or a single instrument (most precise).
+- **MIDI exports** from your DAW (exact, no listening needed).
+
+The app decides by itself whether a recording is a solo line or a full mix.
+
+## Self-checking and updates
+
+- On start-up the app runs a quick **self-check**: it listens to a test tune, tests the comparison,
+  checks the library file and **rebuilds it if damaged**, and checks for ffmpeg. Run it any time with the
+  Self-check button or `firstnote selfcheck`.
+- **Check for updates** asks GitHub for a newer version and offers the download (also automatic at start-up if you tick the box).
+
+## For developers
+
+```
+pip install -r requirements.txt pytest
+python -m pytest            # run all tests
+python -m firstnote        # open the app
+python -m firstnote check my_song.wav
+python build.py             # build the app for this computer into dist/
+```
+
+Code map (all small, plain Python + numpy):
+
+| File | What it does |
+|---|---|
+| `audio.py` | load audio files |
+| `analyze.py` | find melody notes (YIN for solo lines, harmonic salience + Viterbi for full mixes) and the beat |
+| `midi.py` | read MIDI files |
+| `compare.py` | score how alike two melodies or beats are |
+| `library.py` | the local song database and search |
+| `checker.py` | check one file and write the report |
+| `online.py` | Musipedia link, free library download |
+| `updater.py` | update check (opt-in) |
+| `settings.py` | app settings (online features off by default) |
+| `websearch.py` | search engines and browser choice |
+| `selfcheck.py` | self-test and repair |
+| `gui.py` / `cli.py` | app window / command line |
+
+GitHub Actions runs every test on Mac, Windows and Linux on each change and nightly
+(`.github/workflows/tests.yml`). Publishing a release builds all three apps (`release.yml`).
+
+Copyright (c) 2026 Jamir Alexander Mack. Released under the MIT license (see LICENSE): others may use and share the code, and must keep this copyright notice.

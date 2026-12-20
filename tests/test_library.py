@@ -190,3 +190,26 @@ def test_two_parts_of_the_app_can_create_the_library_at_the_same_moment(tmp_path
     for t in threads:
         t.join()
     assert errors == []
+
+
+def test_plain_language_explanation_matches_the_result(tmp_path):
+    from firstnote.checker import check_notes, explain
+    lib = Library(str(tmp_path / "x.sqlite"))
+    notes = as_notes(ODE_TO_JOY)
+    assert "empty" in explain(check_notes(notes, None, 120, lib))
+    lib.add("Ode to Joy", notes)
+    same = check_notes(notes, None, 120, lib)
+    assert "Ode to Joy" in explain(same) and "very close" in explain(same)
+    other = check_notes(as_notes(FRERE_JACQUES), None, 120, lib)
+    assert "very close" not in explain(other)
+    lib.close()
+
+
+def test_recent_files_list_has_no_repeats_and_a_limit():
+    from firstnote import settings
+    v = {"recent": []}
+    for i in range(12):
+        settings.add_recent(v, f"/f{i}.wav")
+    settings.add_recent(v, "/f5.wav")
+    assert v["recent"][0] == "/f5.wav" and len(v["recent"]) == settings.MAX_RECENT
+    assert len(set(v["recent"])) == len(v["recent"])

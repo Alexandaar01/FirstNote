@@ -36,6 +36,21 @@ def severity_color(c, score):
     return c["bad"] if score >= 0.8 else c["warn"] if score >= 0.6 else c["accent2"] if score >= 0.4 else c["good"]
 
 
+def wheel_pixels(num, delta, platform):
+    """How many pixels to scroll for one mouse wheel or trackpad event (positive = down).
+
+    Windows sends multiples of 120 per notch (smaller steps from a precision touchpad), a Mac sends small
+    numbers that grow when you flick, and Linux sends button 4 (up) and 5 (down).
+    """
+    if num == 4:
+        return -60
+    if num == 5:
+        return 60
+    if platform == "darwin":
+        return -max(-40, min(40, delta * 6))
+    return -max(-240, min(240, int(delta / 120 * 60)))
+
+
 class FlatButton(tk.Label):
     """A button that looks the same on Mac, Windows and Linux."""
 
@@ -111,7 +126,8 @@ class App:
         self.sidebar.pack_propagate(False)
         self.nav = {}
         for key, label in [("check", "Check a song"), ("write", "Write notes"),
-                           ("library", "Song library"), ("settings", "Settings")]:
+                           ("library", "Song library"), ("history", "History"),
+                           ("help", "Help"), ("settings", "Settings")]:
             b = tk.Label(self.sidebar, text=label, anchor="w", padx=14, pady=10, cursor="hand2",
                          font=self.f_body, bg=c["bg"], fg=c["muted"])
             b.pack(fill="x", pady=2)
@@ -123,7 +139,7 @@ class App:
         # The page area scrolls when a page is taller than the window.
         outer = tk.Frame(body, bg=c["bg"])
         outer.pack(side="left", fill="both", expand=True, padx=(18, 8), pady=18)
-        self.scroll = tk.Canvas(outer, bg=c["bg"], highlightthickness=0, bd=0)
+        self.scroll = tk.Canvas(outer, bg=c["bg"], highlightthickness=0, bd=0, yscrollincrement=1)
         self.scrollbar = tk.Scrollbar(outer, orient="vertical", command=self.scroll.yview)
         self.scroll.configure(yscrollcommand=self.scrollbar.set)
         self.scroll.pack(side="left", fill="both", expand=True)
@@ -134,6 +150,9 @@ class App:
                                                    self._fit_scroll()))
         for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
             self.root.bind_all(ev, self._on_wheel)
+        for ev in ("<Shift-MouseWheel>", "<Shift-Button-4>", "<Shift-Button-5>"):
+            self.root.bind_all(ev, self._ignore_sideways)
+        self._bind_shortcuts()
         self.root.bind("<KeyPress>", self._on_key, add="+")
 
         status = tk.Frame(self.root, bg=c["card"])
@@ -154,15 +173,17 @@ class App:
             self.scroll.yview_moveto(0)
 
     def _on_wheel(self, event):
+        """Scroll the page. Only for the main window, and not over a box that scrolls itself."""
+        if event.widget.winfo_toplevel() is not self.root or event.widget.winfo_class() in ("Listbox", "Text"):
+            return
         if self.main.winfo_reqheight() <= self.scroll.winfo_height():
             return
-        if event.num == 4:
-            step = -1
-        elif event.num == 5:
-            step = 1
-        else:  # Windows reports multiples of 120, a Mac reports small numbers
-            step = -int(event.delta / 120) if abs(event.delta) >= 120 else -event.delta
-        self.scroll.yview_scroll(step, "units")
+        px = wheel_pixels(getattr(event, "num", 0), event.delta, sys.platform)
+        if px:
+            self.scroll.yview_scroll(px, "units")       # the canvas counts in single pixels (see build)
+
+    def _ignore_sideways(self, event):
+        return "break"                                   # a sideways swipe must not scroll the page up and down
 
     def draw_header(self):
         """Gradient background with a soft sound wave, drawn in code (no image files)."""
@@ -221,14 +242,24 @@ class App:
     def page_check(self):
         top = self.card(self.main)
         self.label(top, "Check a beat or melody", "h2").pack(anchor="w")
-        self.label(top, "Pick a song file, a beat, a hum or a MIDI export from your DAW. You can also drop "
-                        "files on the app icon.", "small", wraplength=640).pack(anchor="w", pady=(4, 12))
+        self.label(top, "Pick a song file, a beat, a hum or a MIDI export from your DAW, or a whole folder of "
+                        "them. You can also drop files on the app icon.", "small", wraplength=640).pack(anchor="w", pady=(4, 12))
         row = tk.Frame(top, bg=self.c["card"])
         row.pack(anchor="w")
         self.check_btn = FlatButton(row, "Choose a file...", self.pick_and_check, self)
         self.check_btn.pack(side="left")
+        FlatButton(row, "Check a folder...", self.pick_and_check_folder, self, kind="secondary").pack(side="left", padx=(8, 0))
         FlatButton(row, "Record a melody...", self.open_recorder, self, kind="secondary").pack(side="left", padx=(8, 0))
-        self.label(row, "  WAV · MP3 · M4A · AIFF · FLAC · MIDI", "small").pack(side="left")
+        self.label(top, "WAV · MP3 · M4A · AIFF · FLAC · MIDI", "small").pack(anchor="w", pady=(8, 0))
+
+        recent = [f for f in self.prefs.get("recent", []) if os.path.isfile(f)][:5]
+        if recent:
+            self.label(top, "Recent files", "small").pack(anchor="w", pady=(12, 2))
+            for f in recent:
+                link = tk.Label(top, text=os.path.basename(f), font=self.f_small, fg=self.c["accent2"], bg=self.c["card"],
+                                cursor="hand2", anchor="w")
+                link.pack(anchor="w")
+                link.bind("<Button-1>", lambda e, f=f: self.start_check(f))
 
         self.results = self.card(self.main, expand=True)
         self.label(self.results, "Results will appear here.", "small").pack(anchor="w")
@@ -258,23 +289,23 @@ class App:
         tempo = f" · about {r['tempo']:.0f} BPM" if r.get("tempo") else ""
         self.label(head, f"  {os.path.basename(r['file'])} · {len(r['notes'])} notes{tempo} · "
                          f"searched {r['library_size']} songs", "small").pack(side="left")
-        if too_short:
-            self.label(self.results, f"Only {len(r['notes'])} notes were heard and at least 5 are needed. Try a longer or "
-                       "clearer recording, or type the notes in yourself on the Write notes page.", "body",
-                       wraplength=700).pack(anchor="w", pady=(10, 4))
-        elif " - " in verdict(worst):
+        if not too_short and " - " in verdict(worst):
             self.label(self.results, verdict(worst).split(" - ")[1].capitalize() + ".", "body").pack(anchor="w", pady=(10, 4))
-        if not mel and not too_short:
-            msg = ("No similar melodies found in your library." if r["library_size"]
-                   else "Your library is empty. Add songs on the Song library page first.")
-            self.label(self.results, msg, "body").pack(anchor="w", pady=(10, 0))
+        from .checker import explain
+        self.last_result = r
+        self.label(self.results, explain(r), "body", wraplength=700).pack(anchor="w", pady=(6, 8))
         for h in mel[:6]:
             self._result_row(h)
         if beats:
             self.label(self.results, "Similar drum patterns (common in many songs, usually fine):", "small").pack(anchor="w", pady=(12, 2))
             for h in beats[:3]:
                 self._result_row(h)
-        self.label(self.results, "An early warning, not legal advice.", "small").pack(anchor="w", pady=(12, 0))
+        tools = tk.Frame(self.results, bg=c["card"])
+        tools.pack(fill="x", pady=(12, 0))
+        if r["notes"]:
+            FlatButton(tools, "Hear what FirstNote heard", self.hear_result, self, kind="secondary").pack(side="left")
+        FlatButton(tools, "Save report...", self.save_report, self, kind="secondary").pack(side="left", padx=8)
+        self.label(self.results, "An early warning, not legal advice.", "small").pack(anchor="w", pady=(8, 0))
 
     def _result_row(self, h):
         c = self.c
@@ -1035,12 +1066,194 @@ class App:
                 self.start_check(p)
                 break
 
+    def _bind_shortcuts(self):
+        """Ctrl (Cmd on a Mac) + O opens a file, 1-4 switch pages, Enter checks the melody you are writing."""
+        mod = "Command" if sys.platform == "darwin" else "Control"
+        self.root.bind(f"<{mod}-o>", lambda e: self.pick_and_check())
+        for n, page in enumerate(("check", "write", "library", "history", "help", "settings"), 1):
+            self.root.bind(f"<{mod}-Key-{n}>", lambda e, k=page: self.show_page(k))
+        self.root.bind(f"<{mod}-Return>", lambda e: self.page_name == "write" and self.check_typed())
+
+    def remember_recent(self, path):
+        from . import settings
+        settings.add_recent(self.prefs, path)
+        try:
+            settings.save(self.prefs)
+        except OSError:
+            pass                       # a list of recent files is a nicety, never worth an error
+
+    def hear_result(self):
+        r = getattr(self, "last_result", None)
+        if r and r["notes"]:
+            from .notation import play
+            try:
+                play(r["notes"], r.get("tempo") or 120)
+            except Exception as e:
+                messagebox.showinfo("Hear it", f"Couldn't play the sound: {e}")
+
+    def save_report(self):
+        r = getattr(self, "last_result", None)
+        if not r:
+            return
+        from .checker import format_report
+        name = os.path.splitext(os.path.basename(r["file"]))[0] + " - FirstNote report.txt"
+        path = filedialog.asksaveasfilename(defaultextension=".txt", filetypes=[("Text file", "*.txt")], initialfile=name)
+        if path:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(format_report(r) + "\n")
+            self.set_status(f"Saved {os.path.basename(path)}.")
+
+    def pick_and_check_folder(self):
+        folder = filedialog.askdirectory(title="Pick a folder of beats or melodies")
+        if folder:
+            self.set_status("Looking through the folder...")
+            self.background(self._check_folder, folder)
+
+    def _check_folder(self, folder):
+        """Check every song or MIDI file in a folder (up to 50) one after the other. Results go to History."""
+        from . import history
+        from .audio import AUDIO_EXTENSIONS
+        from .checker import check
+        from .library import Library
+        from .midi import MIDI_EXTENSIONS
+        types = AUDIO_EXTENSIONS | set(MIDI_EXTENSIONS)
+        files = sorted(os.path.join(d, n) for d, _, names in os.walk(folder) for n in names
+                       if os.path.splitext(n)[1].lower() in types)[:50]
+        if not files:
+            self.ui(lambda: messagebox.showinfo("Check a folder", "No songs or MIDI files found in that folder."))
+            self.set_status("")
+            return
+        lib = Library(self.lib_path)
+        skipped = 0
+        try:
+            for i, f in enumerate(files):
+                self.set_status(f"Checking {os.path.basename(f)} ({i + 1} of {len(files)})...")
+                self.set_progress(i, len(files))
+                try:
+                    history.add(history.entry_from(check(f, lib)))
+                except Exception:
+                    skipped += 1       # a damaged file must not stop the rest
+        finally:
+            lib.close()
+        self.set_progress(0, 1)
+        self.set_status(f"Checked {len(files) - skipped} files" + (f"; {skipped} could not be read" if skipped else "")
+                        + ". See the History page.")
+        self.ui(lambda: self.show_page("history"))
+
+    # ---------- page: history ----------
+
+    def page_history(self):
+        from . import history
+        c = self.c
+        top = self.card(self.main)
+        self.label(top, "History", "h2").pack(anchor="w")
+        self.label(top, "Your recent checks, newest first. This list is kept only on this computer (file names and "
+                        "results, never the music).", "small", wraplength=640).pack(anchor="w", pady=(4, 10))
+        row = tk.Frame(top, bg=c["card"])
+        row.pack(anchor="w")
+        FlatButton(row, "Save as spreadsheet...", self.export_history, self, kind="secondary").pack(side="left")
+        FlatButton(row, "Clear history", self.clear_history, self, kind="secondary").pack(side="left", padx=8)
+        items = history.load()
+        box = self.card(self.main)
+        if not items:
+            self.label(box, "Nothing here yet. Check a song and it will show up.", "small").pack(anchor="w")
+        palette = {"VERY CLOSE": c["bad"], "CLOSE": c["warn"], "SOME LIKENESS": c["accent2"], "DIFFERENT": c["good"]}
+        for e in items[:30]:
+            line = tk.Frame(box, bg=c["card"])
+            line.pack(fill="x", pady=3)
+            tk.Label(line, text=e["verdict"], font=self.f_small, fg="#ffffff", bg=palette.get(e["verdict"], c["muted"]),
+                     width=14, pady=2).pack(side="left")
+            info = tk.Frame(line, bg=c["card"])
+            info.pack(side="left", fill="x", expand=True, padx=10)
+            self.label(info, os.path.basename(e["file"]), "body").pack(anchor="w")
+            closest = f" · closest: {e['closest']} ({e['score']:.0%})" if e["closest"] else ""
+            self.label(info, f"{e['when']} · {e['notes']} notes{closest}", "small").pack(anchor="w")
+            if os.path.isfile(e["file"]):
+                FlatButton(line, "Check again", lambda f=e["file"]: (self.show_page("check"), self.start_check(f)),
+                           self, kind="secondary").pack(side="right")
+        if len(items) > 30:
+            self.label(box, f"Showing the newest 30 of {len(items)}. Save as spreadsheet to see them all.", "small").pack(anchor="w", pady=(8, 0))
+
+    def export_history(self):
+        from . import history
+        items = history.load()
+        if not items:
+            messagebox.showinfo("History", "There is nothing to save yet.")
+            return
+        path = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("Spreadsheet (CSV)", "*.csv")],
+                                            initialfile="FirstNote history.csv")
+        if path:
+            with open(path, "w", encoding="utf-8", newline="") as f:
+                f.write(history.to_csv(items))
+            self.set_status(f"Saved {os.path.basename(path)}.")
+
+    def clear_history(self):
+        from . import history
+        if messagebox.askyesno("Clear history", "Remove the list of past checks from this computer?"):
+            history.clear()
+            self.show_page("history")
+
+    # ---------- page: help ----------
+
+    HELP = [
+        ("Getting started", [
+            "1. On Song library, add the free song collections. They are what your music gets compared with.",
+            "2. On Check a song, choose a file (or a whole folder), or hum into Record a melody.",
+            "3. Read the colour badge and the plain-words note under it. Click Hear what FirstNote heard to make sure "
+            "it listened to the right part.",
+        ]),
+        ("What the results mean", [
+            "VERY CLOSE (80% and up): a stretch of your tune is almost the same as an existing song. Change it.",
+            "CLOSE (60 to 79%): clearly similar. Worth changing a few notes or the rhythm.",
+            "SOME LIKENESS (40 to 59%): a common phrase. Probably fine.",
+            "DIFFERENT: nothing in your library is similar. That is good news, but it only covers the songs you added.",
+            "NOT ENOUGH TO CHECK: fewer than 5 notes were heard, so there was nothing to compare.",
+        ]),
+        ("Tips for the best results", [
+            "A solo melody (a hum, a lead line, a MIDI export) is checked most precisely. Full songs work too.",
+            "MIDI files from your DAW are exact: no listening is needed.",
+            "The more song collections you add, the wider the check. Use Library search to see what you have.",
+            "It still catches copies in another key or speed, and a copied hook inside a longer song.",
+            "No luck with MP3 or M4A? Install the free ffmpeg tool, or export a WAV from your DAW.",
+        ]),
+        ("Shortcuts", [
+            "Ctrl+O (Cmd+O on a Mac): open a file.   Ctrl+1 to 6: switch pages.",
+            "Write notes: A S D F G H J are the white keys, W E T Y U the black keys. Ctrl+Enter checks your melody.",
+        ]),
+        ("Your privacy", [
+            "Your music never leaves your computer. The internet is only used when you click Add, Update, Search or "
+            "Check for updates. Nothing records unless you click Start in the Record window, and a red banner shows while it does.",
+            "FirstNote is an early warning, not legal advice. When in doubt, talk to a music lawyer.",
+        ]),
+    ]
+
+    def page_help(self):
+        for title, lines in self.HELP:
+            box = self.card(self.main)
+            self.label(box, title, "h2").pack(anchor="w", pady=(0, 6))
+            for line in lines:
+                self.label(box, line, "body", wraplength=700).pack(anchor="w", pady=2)
+        row = tk.Frame(self.main, bg=self.c["bg"])
+        row.pack(fill="x")
+        FlatButton(row, "Run self-check", self.selfcheck_from_help, self, kind="secondary").pack(side="left")
+        FlatButton(row, "Project page (opens your browser)", self.open_project_page, self, kind="secondary").pack(side="left", padx=8)
+
+    def selfcheck_from_help(self):
+        self.show_page("settings")
+        self.selfcheck()
+
+    def open_project_page(self):
+        import webbrowser
+        from . import UPDATE_REPO
+        webbrowser.open(f"https://github.com/{UPDATE_REPO}")
+
     def pick_and_check(self):
         path = filedialog.askopenfilename(title="Pick your beat or melody")
         if path:
             self.start_check(path)
 
     def start_check(self, path):
+        self.remember_recent(path)
         self.set_status(f"Listening to {os.path.basename(path)}...")
         self.background(self._check, path)
 
@@ -1055,7 +1268,9 @@ class App:
         self._finish_check(r)
 
     def _finish_check(self, r):
+        from . import history
         from .notes import parsons
+        history.add(history.entry_from(r))
         self.contour = parsons(r["notes"])
         mel = [h for h in r["hits"] if h.kind == "melody"]
         suggestion = mel[0].title if mel else ""

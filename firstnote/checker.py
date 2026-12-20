@@ -47,6 +47,28 @@ def check_notes(notes, pattern, tempo, library, label="Typed-in melody"):
     }
 
 
+def explain(r):
+    """Say in plain words what the result means and what to do next."""
+    mel = [h for h in r["hits"] if h.kind == "melody"]
+    if r.get("too_short"):
+        return ("There was too little melody to compare. Try a longer or clearer recording, a louder melody line, "
+                "or type the notes in yourself on the Write notes page.")
+    if not r["library_size"]:
+        return "Your library is empty, so there was nothing to compare with. Add songs on the Song library page first."
+    if not mel:
+        return ("Nothing in your library sounds like this. That is a good sign, but your library only holds the free "
+                "collections you added, so it can't prove your music is original. Use Search to look wider.")
+    best = max(mel, key=lambda h: h.score)
+    closest = f"The closest match is \"{best.title}\": {best.detail}."
+    if best.score >= 0.8:
+        return closest + " That is very close, and listeners would likely recognise it. Change those notes or their rhythm before you release it."
+    if best.score >= 0.6:
+        return closest + " That is close. It is worth changing a few notes or the rhythm in that stretch."
+    if best.score >= 0.4:
+        return closest + " Short phrases like this turn up in lots of songs, so it is probably fine."
+    return closest + " The likeness is small and probably a coincidence."
+
+
 def format_report(r):
     lines = [f"File: {os.path.basename(r['file'])}"]
     lines.append(f"Heard {len(r['notes'])} melody notes"
@@ -75,6 +97,8 @@ def format_report(r):
             lines.append(f"  {h.score:.0%}  {h.title} - {h.detail}")
     else:
         lines.append("  No matching rhythm patterns found.")
+    lines.append("")
+    lines.append("WHAT THIS MEANS: " + explain(r))
     lines.append("")
     lines.append("To look further, use 'Search' below: it searches the web on the engines you picked,")
     lines.append(f"and sends your melody's shape ({parsons(r['notes'])[:24] or 'none'}) to melody search engines.")

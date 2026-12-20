@@ -4,6 +4,27 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.6.0: smoother scrolling, History, Help and results you can understand
+
+**What's new**
+- **Results now explain themselves.** Under the colour badge, a short plain-language note says what the result means and what to do next, for example "That is close. It is worth changing a few notes or the rhythm in that stretch."
+- **Hear what FirstNote heard.** One click plays back the melody FirstNote picked out of your file, so you can tell if it listened to the right part.
+- **Save report.** Save the full result as a text file to keep or share.
+- **Recent files.** Your last few checked files are listed on the first page, one click to check them again. The list stays on your computer.
+- **Keyboard shortcuts.** Ctrl+O (Cmd+O on a Mac) opens a file, Ctrl+1 to 6 (Cmd+1 to 6) switch pages, and Ctrl+Enter (Cmd+Enter) checks the melody you are writing.
+
+- **New History page.** Every check is listed with its colour, date, notes heard and closest song, with a "Check again" button. Save the list as a spreadsheet, or clear it. It stays on your computer and holds file names and results only, never your music.
+- **New Help page.** A plain guide: getting started, what each result means, tips for better results, shortcuts and a privacy reminder.
+- **Check a whole folder.** Pick a folder and FirstNote checks every song or MIDI file in it (up to 50), skipping any damaged file, and fills the History page.
+
+**Fixed**
+- **Scrolling on Mac and Windows.** Scrolling with a trackpad or mouse could jump too far or move the page when you swiped sideways. It now scrolls in gentle, even steps on Mac, Windows and Linux, ignores sideways swipes, and doesn't scroll the page while you scroll inside a list.
+
+**Still true**
+- Your music never leaves your computer. The internet is only used when you click Add, Update, Search or Check for updates.
+
+**Checked before release:** a full check was run before publishing, with 136 automated tests passing, including new tests for scrolling on every page (wheel up and down, and a sideways swipe), shortcuts, History, the folder check, recent files, the explanations and the results screen, plus the offline (no internet) test, the test that opens every page in light and dark mode, and the microphone test. The built app starts and passes its own self-check.
+
 ## 0.5.0: steadier, clearer, and ready for other people to help
 
 **What's new**

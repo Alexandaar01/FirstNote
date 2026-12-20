@@ -28,7 +28,7 @@ def app(tmp_path, monkeypatch):
 def test_every_page_and_both_themes_open(app):
     for theme in ("dark", "light"):
         app.set_theme(theme)
-        for page in ("check", "write", "library", "settings"):
+        for page in ("check", "write", "library", "history", "help", "settings"):
             app.show_page(page)
             app.root.update()
     assert app.page_name == "settings"
@@ -125,7 +125,7 @@ def test_undo_brings_back_a_cleared_melody(app):
 def test_no_page_is_wider_than_the_window(app):
     """A page that asks for more width than the window has gets its right edge (and buttons) cut off."""
     app.root.update()
-    for page in ("check", "write", "library", "settings"):
+    for page in ("check", "write", "library", "history", "help", "settings"):
         app.show_page(page)
         app.root.update()
         assert app.main.winfo_reqwidth() <= app.scroll.winfo_width(), page
@@ -137,3 +137,101 @@ def test_problem_details_are_saved_on_this_computer(app, monkeypatch, tmp_path):
     monkeypatch.setattr(gui.messagebox, "showerror", lambda title, text: shown.append(text))
     path = gui.log_problem("Traceback: pretend bug")
     assert path and "pretend bug" in open(path, encoding="utf-8").read()
+
+
+def test_wheel_amounts_are_sensible_on_every_system():
+    from firstnote.gui import wheel_pixels
+    assert wheel_pixels(4, 0, "linux") < 0 < wheel_pixels(5, 0, "linux")
+    assert wheel_pixels(0, -120, "win32") > 0 and wheel_pixels(0, 120, "win32") < 0     # one notch = 60 px
+    assert abs(wheel_pixels(0, -120, "win32")) == 60
+    assert wheel_pixels(0, -1, "darwin") == 6 and wheel_pixels(0, 2, "darwin") == -12   # gentle trackpad steps
+    assert wheel_pixels(0, -500, "darwin") == 40 and wheel_pixels(0, -5000, "win32") == 240   # a flick can't jump a whole page
+
+
+def test_mouse_wheel_scrolls_the_page_and_a_sideways_swipe_does_not(app):
+    app.show_page("library")
+    app.root.update()
+    assert app.main.winfo_reqheight() > app.scroll.winfo_height()
+    app.scroll.focus_force()
+    app.scroll.event_generate("<Button-5>")
+    app.root.update()
+    after_down = app.scroll.yview()[0]
+    assert after_down > 0
+    app.scroll.event_generate("<Shift-Button-5>")
+    app.root.update()
+    assert app.scroll.yview()[0] == after_down            # sideways does nothing
+    app.scroll.event_generate("<Button-4>")
+    app.root.update()
+    assert app.scroll.yview()[0] < after_down
+
+
+def test_shortcuts_switch_pages(app):
+    app.root.update()
+    app.root.focus_force()
+    app.root.event_generate("<Control-Key-2>")
+    app.root.update()
+    assert app.page_name == "write"
+    app.root.event_generate("<Control-Key-3>")
+    app.root.update()
+    assert app.page_name == "library"
+
+
+def test_recent_files_and_results_screen(app, tmp_path):
+    from firstnote import settings
+    from firstnote.library import Library
+    from firstnote.checker import check_notes
+    from firstnote.notes import Note
+    f = tmp_path / "idea.mid"
+    f.write_bytes(b"x")
+    app.remember_recent(str(f))
+    assert settings.load()["recent"][0] == str(f)
+    app.show_page("check")
+    app.root.update()
+    lib = Library(app.lib_path)
+    notes = [Note(60 + (i * 5) % 9, i * 0.5, 0.5) for i in range(12)]
+    app.show_results(check_notes(notes, None, 120, lib, "idea.mid"))
+    lib.close()
+    app.root.update()
+    assert "empty" in " ".join(w.cget("text") for w in app.results.winfo_children() if w.winfo_class() == "Label")
+    assert app.last_result["file"] == "idea.mid"
+
+
+def test_every_tall_page_scrolls_with_the_wheel_both_ways(app):
+    """The same check runs on Mac, Windows and Linux in CI: a wheel notch moves the page, and back."""
+    app.root.update()
+    tall = 0
+    for page in ("check", "write", "library", "history", "help", "settings"):
+        app.show_page(page)
+        app.root.update()
+        if app.main.winfo_reqheight() <= app.scroll.winfo_height():
+            continue
+        tall += 1
+        assert app.scroll.yview()[0] == 0
+        app.scroll.event_generate("<MouseWheel>", delta=-120 if sys.platform != "darwin" else -3)
+        app.root.update()
+        moved = app.scroll.yview()[0]
+        assert moved > 0, page
+        app.scroll.event_generate("<MouseWheel>", delta=120 if sys.platform != "darwin" else 3)
+        app.root.update()
+        assert app.scroll.yview()[0] < moved, page
+    assert tall >= 2           # the Help and Library pages are always taller than the window
+
+
+def test_history_page_and_folder_check(app, tmp_path):
+    from firstnote import history
+    from helpers import ODE_TO_JOY, write_midi
+    folder = tmp_path / "ideas"
+    folder.mkdir()
+    write_midi(str(folder / "one.mid"), [ODE_TO_JOY])
+    (folder / "broken.mid").write_bytes(b"nope")
+    app._check_folder(str(folder))                       # one good file, one damaged one: the rest still runs
+    items = history.load()
+    assert [e["file"].endswith("one.mid") for e in items] == [True]
+    app.show_page("history")
+    app.root.update()
+    texts = [w.cget("text") for w in app.main.winfo_children()[1].winfo_children()[0].winfo_children()
+             if w.winfo_class() == "Label"]
+    assert any(t in ("NOT ENOUGH TO CHECK", "DIFFERENT") or t.isupper() for t in texts)
+    assert "one.mid" in history.to_csv(items)
+    history.clear()
+    assert history.load() == []

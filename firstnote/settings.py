@@ -10,7 +10,16 @@ DEFAULTS = {
     "check_updates_on_start": False,   # opt-in: asks GitHub if a new version exists
     "update_library_weekly": False,    # opt-in: refresh installed song sources about once a week
     "theme": "dark",                   # "dark" or "light"
+    "recent": [],                      # files you checked lately (names only stay on this computer)
 }
+
+MAX_RECENT = 8
+
+
+def add_recent(values, file):
+    """Put a file at the top of the recent list (no repeats, newest first, at most MAX_RECENT)."""
+    values["recent"] = ([file] + [f for f in values.get("recent", []) if f != file])[:MAX_RECENT]
+    return values["recent"]
 
 
 def path():

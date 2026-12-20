@@ -31,6 +31,10 @@ Click **Record a melody...** to hum, sing or play a tune into your microphone an
 - Recording needs the free `sounddevice` add-on (already included in the downloadable apps). On Linux, install
   `libportaudio2` too. `tests/test_record.py` checks all of the above.
 
+## Shortcuts
+
+**Ctrl+O** (Cmd+O on a Mac) open a file, **Ctrl+1 to 6** switch pages, **Ctrl+Enter** check the melody you are writing. After a check you can **Hear what FirstNote heard** and **Save report**, and your **Recent files** are listed on the first page. **Check a folder** checks up to 50 files at once, and the **History** page keeps the results (on your computer only; save them as a spreadsheet). The **Help** page explains every result.
+
 ## Write notes by hand
 
 Open **Write notes** to type a melody or click it in on the on-screen piano, add a beat on the

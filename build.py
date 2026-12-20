@@ -43,6 +43,8 @@ if sys.platform == "darwin":
     with open(plist_path, "rb") as f:
         info = plistlib.load(f)
     info["NSMicrophoneUsageDescription"] = MIC_TEXT
+    from firstnote import __version__
+    info["CFBundleShortVersionString"] = info["CFBundleVersion"] = __version__      # what Finder's Get Info shows
     with open(plist_path, "wb") as f:
         plistlib.dump(info, f)
     # Changing the plist breaks the app's signature, so sign it again (free, local "ad-hoc" signature).

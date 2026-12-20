@@ -21,6 +21,7 @@ from tkinter import filedialog, messagebox
 from tkinter import font as tkfont
 
 from . import __version__
+from .library import data_dir
 
 THEMES = {
     "dark": dict(bg="#12141a", card="#1b1e27", card2="#232734", text="#eceef3", muted="#9097a6",
@@ -34,6 +35,31 @@ THEMES = {
 
 def severity_color(c, score):
     return c["bad"] if score >= 0.8 else c["warn"] if score >= 0.6 else c["accent2"] if score >= 0.4 else c["good"]
+
+
+def asset(name):
+    """Path of a picture shipped with the app (inside the built app, or the assets folder when run from source)."""
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    return os.path.join(base, "assets", name)
+
+
+def set_window_icon(root):
+    """Give the window, the Dock/taskbar and Alt-Tab the FirstNote icon instead of the default Tk one."""
+    if os.name == "nt":
+        try:    # tell Windows this is its own app, so the taskbar shows our icon and not Python's
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("app.firstnote.FirstNote")
+        except (AttributeError, OSError):
+            pass
+        try:
+            root.iconbitmap(default=asset("icon.ico"))
+        except tk.TclError:
+            pass
+    try:
+        root._icon_image = tk.PhotoImage(file=asset("icon-256.png"))      # keep a reference so it isn't dropped
+        root.iconphoto(True, root._icon_image)
+    except tk.TclError:
+        pass                                                              # a missing icon is never worth a crash
 
 
 def wheel_pixels(num, delta, platform):
@@ -84,7 +110,8 @@ class App:
         self.recorder = None
         self.rec_window = None
         self.page_name = "check"
-        root.title("FirstNote")
+        root.title(f"FirstNote {__version__}")
+        set_window_icon(root)
         root.geometry("1060x760")
         root.minsize(900, 740)
         root.protocol("WM_DELETE_WINDOW", self.quit)
@@ -205,7 +232,11 @@ class App:
             cv.create_line(*pts, fill=alpha, width=2 - k * 0.5, smooth=True, stipple="gray50" if k else "")
         cv.create_text(28, 38, text="FirstNote", anchor="w", fill="#ffffff", font=self.f_title)
         cv.create_text(30, 72, text="Make sure your music is all yours.", anchor="w", fill="#f2f0ff", font=self.f_body)
-        cv.create_text(w - 24, 38, text=f"v{__version__}", anchor="e", fill="#f2f0ff", font=self.f_small)
+        # The version, in a clear label right beside the name.
+        x = 28 + self.f_title.measure("FirstNote") + 14
+        chip = f"Version {__version__}"
+        cv.create_rectangle(x, 26, x + self.f_small.measure(chip) + 20, 52, fill="#ffffff", outline="", stipple="gray25")
+        cv.create_text(x + 10, 39, text=chip, anchor="w", fill="#ffffff", font=self.f_button)
         if self.rec_active:  # impossible to miss: a red banner whenever the microphone is open
             cv.create_rectangle(0, h - 30, w, h, fill="#d6283b", outline="")
             cv.create_text(w / 2, h - 15, text="●  RECORDING  -  the microphone is on", fill="#ffffff", font=self.f_button)
@@ -398,7 +429,7 @@ class App:
     def rec_stop(self):
         y = self.recorder.stop()  # the microphone closes here
         self.rec_active = False
-        self.root.title("FirstNote")
+        self.root.title(f"FirstNote {__version__}")
         self.draw_header()
         self.rec_meter.delete("all")
         self.rec_label.config(fg=self.c["text"])
@@ -452,7 +483,7 @@ class App:
             self.recorder.discard() if not keep else self.recorder.stop()
         self.rec_active = False
         self.recorder = None
-        self.root.title("FirstNote")
+        self.root.title(f"FirstNote {__version__}")
         if self.rec_window is not None:
             self.rec_window.destroy()
             self.rec_window = None
@@ -960,15 +991,63 @@ class App:
                        highlightthickness=0).pack(anchor="w", pady=(4, 8))
         row = tk.Frame(upd, bg=c["card"])
         row.pack(anchor="w")
-        FlatButton(row, "Check for updates", self.check_updates, self, kind="secondary").pack(side="left")
+        FlatButton(row, "Check for updates / Update now", self.check_updates, self, kind="secondary").pack(side="left")
         FlatButton(row, "Run self-check", self.selfcheck, self, kind="secondary").pack(side="left", padx=8)
         self.health = self.label(upd, "", "small")
         self.health.pack(anchor="w", pady=(8, 0))
+
+        fix = self.card(self.main)
+        self.label(fix, "Repair", "body").pack(anchor="w")
+        self.label(fix, "Something odd? You shouldn't need to uninstall. Repair checks FirstNote's own files and fixes "
+                        "what is damaged. Your songs and your own files are never deleted.", "small",
+                   wraplength=640).pack(anchor="w", pady=(2, 8))
+        row = tk.Frame(fix, bg=c["card"])
+        row.pack(anchor="w")
+        FlatButton(row, "Repair now", self.repair_now, self, kind="secondary").pack(side="left")
+        FlatButton(row, "Rebuild library index", self.rebuild_library, self, kind="secondary").pack(side="left", padx=8)
+        FlatButton(row, "Reset settings", self.reset_settings, self, kind="secondary").pack(side="left")
+        self.label(fix, f"Your data lives in its own folder, apart from the app, so updates and reinstalls keep it:\n"
+                        f"{data_dir()}", "small", wraplength=640).pack(anchor="w", pady=(8, 0))
 
         about = self.card(self.main)
         self.label(about, f"FirstNote {__version__} · Copyright (c) 2026 Jamir Alexander Mack · MIT license", "small").pack(anchor="w")
         self.label(about, "Your music is analysed on this computer and never uploaded. The app only goes online "
                           "when you click Download, Search or Check for updates.", "small", wraplength=640).pack(anchor="w", pady=(4, 0))
+
+    def repair_now(self):
+        from . import repair
+        self.set_status("Checking FirstNote's own files...")
+        self.background(self._repair)
+
+    def _repair(self):
+        from . import repair
+        lines = repair.repair()
+        text = "\n".join(lines) if lines else "Everything checked out. Nothing needed repairing."
+        self.set_status("Repair finished.")
+        self.ui(lambda: messagebox.showinfo("Repair", text))
+
+    def rebuild_library(self):
+        def work():
+            from .library import Library
+            lib = Library(self.lib_path)
+            try:
+                n = lib.rebuild_index()
+            finally:
+                lib.close()
+            self.set_status("Search index rebuilt.")
+            self.ui(lambda: messagebox.showinfo("Library", f"Rebuilt the search index for {n} songs. Your songs were not changed."))
+        self.set_status("Rebuilding the search index...")
+        self.background(work)
+
+    def reset_settings(self):
+        from . import repair, settings
+        if messagebox.askyesno("Reset settings", "Put all settings back to their defaults? "
+                                                 "Your song library and history are not touched."):
+            msg = repair.reset_settings()
+            self.prefs = settings.load()
+            self.c = THEMES[self.prefs.get("theme", "dark")]
+            self.build()
+            self.set_status(msg)
 
     def set_theme(self, name):
         from . import settings
@@ -1037,21 +1116,32 @@ class App:
         self.background(self._check_updates, False)
 
     def _check_updates(self, quiet):
-        from .updater import check
+        from .updater import app_location, check_full
         try:
-            found = check()
+            found = check_full()
         except Exception as e:
             if not quiet:
                 self.ui(lambda: messagebox.showinfo("Updates", f"Couldn't reach GitHub to check: {e}"))
             return
         if found:
-            version, url = found
+            can_install = bool(app_location() and found.get("asset") and found.get("sums_url"))
             def ask():
-                if messagebox.askyesno("Update available", f"Version {version} is out. Download it now?"):
-                    webbrowser.open(url)
+                if can_install:
+                    if messagebox.askyesno("Update available",
+                                           f"Version {found['version']} is out (you have {__version__}).\n\nInstall it now? "
+                                           "FirstNote will close and open again. Your settings and library are kept."):
+                        self.background(self._install_update, found)
+                elif messagebox.askyesno("Update available", f"Version {found['version']} is out. Download it now?"):
+                    webbrowser.open(found["url"])
             self.ui(ask)
         elif not quiet:
             self.ui(lambda: messagebox.showinfo("Updates", f"You have the latest version ({__version__})."))
+
+    def _install_update(self, found):
+        from .updater import install
+        install(found, progress=self.set_status)
+        self.set_status("Restarting with the new version...")
+        self.ui(self.root.destroy)
 
     def toggle_auto_update(self):
         from . import settings

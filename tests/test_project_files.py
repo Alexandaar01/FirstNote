@@ -38,3 +38,16 @@ def test_first_open_steps_cover_every_system():
     text = _read("release-notes", "first-open.md")
     for word in ("Mac", "Windows", "Linux", "SHA256SUMS.txt", "More info", "chmod +x"):
         assert word in text
+
+
+def test_icon_files_exist_in_every_size_each_system_needs():
+    import struct
+    for name in ("icon.png", "icon-256.png", "icon.ico", "icon.icns"):
+        assert os.path.getsize(os.path.join(ROOT, "assets", name)) > 1000, name
+    ico = open(os.path.join(ROOT, "assets", "icon.ico"), "rb").read()
+    assert struct.unpack("<HHH", ico[:6])[2] >= 6                        # several sizes inside one .ico
+    icns = open(os.path.join(ROOT, "assets", "icon.icns"), "rb").read()
+    assert icns[:4] == b"icns" and struct.unpack(">I", icns[4:8])[0] == len(icns)
+    for kind in (b"ic07", b"ic08", b"ic09", b"ic10"):                    # 128, 256, 512 and 1024 pixels
+        assert kind in icns
+    assert os.path.isfile(os.path.join(ROOT, "docs", "icon.png"))

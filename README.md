@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/icon-256.png" width="128" alt="FirstNote icon"></p>
+
 # FirstNote
 
 Check your melodies and beats for likeness to existing songs, before you release them.
@@ -151,6 +153,18 @@ Windows code-signing certificate. That is an optional step for later; FirstNote 
 - A file won't open: FirstNote says why in plain words (damaged file, or a type that needs ffmpeg). Convert it to WAV and try again.
 - The app runs a self-check at start-up and repairs a damaged library by itself (Self-check button, or `firstnote selfcheck`).
 - If a bug happens inside the app, you get a message and the app keeps running. The details are saved to an `error.log` file in FirstNote's data folder on your computer. It is never sent anywhere, and has no music in it. Attach it if you report the problem.
+
+## Updating and repairing (no need to uninstall)
+
+- **Update now:** Settings > *Check for updates / Update now*. If a newer version exists, FirstNote downloads it,
+  checks it against the release's `SHA256SUMS.txt`, replaces itself and opens again. The old copy is kept until
+  the new one is in place and put back if anything goes wrong. This only happens when you click, and only after you say yes.
+- **Your data is kept apart from the app.** Settings, history and your song library live in their own folder
+  (shown at the bottom of Settings), so updates and reinstalls never touch them.
+- **Repair now:** Settings > *Repair* checks FirstNote's own files, moves anything damaged aside (never deleting it),
+  rebuilds the library's search index, and cleans up leftovers from an interrupted download.
+  **Rebuild library index** and **Reset settings** do those two jobs on their own. Your songs are never deleted.
+- You only need to uninstall if the app itself won't start. Then just download it again; your data is still there.
 
 ## What you can check
 

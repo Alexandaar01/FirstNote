@@ -139,6 +139,17 @@ class Library:
         self.db.commit()
         self.db.execute("VACUUM")
 
+    def rebuild_index(self):
+        """Rebuild the search index from the stored songs. Nothing you added is lost; a damaged index is fixed."""
+        self.db.execute("DELETE FROM grams")
+        rows = self.db.execute("SELECT id, notes FROM items WHERE notes IS NOT NULL").fetchall()
+        for item, blob in rows:
+            notes = unpack_notes(blob)
+            self.db.executemany("INSERT OR IGNORE INTO grams VALUES (?,?)",
+                                [(gram_key(g), item) for g in compare.ngrams(notes[:MAX_NOTES_PER_PART])])
+        self.compact()
+        return len(rows)
+
     # ----- adding -----
 
     def add(self, title, notes=None, part="", path="", pattern=None, tempo=None):

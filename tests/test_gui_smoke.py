@@ -236,3 +236,23 @@ def test_history_page_and_folder_check(app, tmp_path):
     assert "one.mid" in history.to_csv(items)
     history.clear()
     assert history.load() == []
+
+
+def test_version_is_shown_in_the_title_and_settings_has_repair(app):
+    from firstnote import __version__
+    assert __version__ in app.root.title()
+    app.show_page("settings")
+    app.root.update()
+    texts = []
+
+    def walk(w):
+        for ch in w.winfo_children():
+            if ch.winfo_class() == "Label":
+                texts.append(ch.cget("text"))
+            walk(ch)
+    walk(app.main)
+    assert "Repair now" in texts and "Reset settings" in texts and "Rebuild library index" in texts
+
+
+def test_window_has_the_firstnote_icon(app):
+    assert getattr(app.root, "_icon_image", None) is not None and app.root._icon_image.width() == 256

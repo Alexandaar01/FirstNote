@@ -74,9 +74,9 @@ class PresetWindow:
         a, c = self.app, self.app.c
         for w in self.kinds.winfo_children():
             w.destroy()
-        options = [("All", None, False), ("Favourites", None, True)] + [(label, k, False) for k, label in presets.KINDS.items()]
+        options = [("All", None, False), ("Favourites", None, True), ("Mine", None, "mine")] + [(label, k, False) for k, label in presets.KINDS.items()]
         for label, kind, fav in options:
-            on = (kind == self.kind and not self.only_favs and not fav and label != "Favourites") or (fav and self.only_favs)
+            on = (kind == self.kind and not self.only_favs and not fav and label not in ("Favourites", "Mine")) or (bool(fav) and fav == self.only_favs)
             t = tk.Label(self.kinds, text=label, cursor="hand2", font=a.f_small, padx=8, pady=4, bg=c["accent"] if on else c["card2"], fg="#ffffff" if on else c["text"])
             t.pack(side="left", padx=(0, 4), pady=2)
             t.bind("<Button-1>", lambda e, k=kind, f=fav: self.pick_kind(k, f))
@@ -90,7 +90,9 @@ class PresetWindow:
         a, c = self.app, self.app.c
         items = presets.everything(self.store)
         text = self.query.get() + (" " + self.tag_filter if self.tag_filter else "")
-        found = presets.search(items, text, self.kind, self.store["favorites"], self.only_favs)
+        found = presets.search(items, text, self.kind, self.store["favorites"], self.only_favs is True)
+        if self.only_favs == "mine":
+            found = [p for p in found if p["mine"]]
         self.shown = found[:SHOWN]
         self.list.delete(0, "end")
         favs = set(self.store["favorites"])
@@ -99,7 +101,11 @@ class PresetWindow:
         self.count.config(text=f"{len(found)} presets" + (f" (showing {SHOWN})" if len(found) > SHOWN else ""))
         for w in self.tags.winfo_children():
             w.destroy()
-        for tag in presets.all_tags(found)[:14]:
+        used = 0
+        for tag in presets.all_tags(found):
+            used += a.f_small.measure(tag) + 24            # only as many chips as fit, whatever the font is
+            if used > 600:
+                break
             on = tag == self.tag_filter
             t = tk.Label(self.tags, text=tag, cursor="hand2", font=a.f_small, padx=6, pady=2, bg=c["accent"] if on else c["entry"], fg="#ffffff" if on else c["muted"])
             t.pack(side="left", padx=(0, 4))
@@ -197,7 +203,7 @@ class PresetWindow:
             return
         presets.save_store(self.store)
         self.fill()
-        self.detail.config(text=f"Saved \"{name.strip()}\" to your presets (look under the Mine tag).")
+        self.detail.config(text=f"Saved \"{name.strip()}\" to your presets (press Mine above the list to see all your own).")
 
     def close(self, refresh=False):
         try:

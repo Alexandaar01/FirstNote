@@ -6,6 +6,7 @@ from . import rack
 from .widgets import Knob
 
 PER_ROW = 5            # knobs per row
+GROUP_COLORS = {"Dynamics": "#f0a500", "Tone": "#4ea1f3", "Space": "#22b8a7", "Movement": "#f2709c", "Colour": "#7c6cff"}
 
 
 class RackWindow:
@@ -75,8 +76,12 @@ class RackWindow:
         for i, e in enumerate(items):
             sel = i == self.index
             bg = c["card2"] if sel else c["card"]
-            row = tk.Frame(self.slots, bg=bg, padx=6, pady=4)
-            row.pack(fill="x", pady=1)
+            outer = tk.Frame(self.slots, bg=bg)
+            outer.pack(fill="x", pady=2)
+            tone = GROUP_COLORS.get(rack.EFFECTS[e["type"]]["group"], c["accent"])
+            tk.Frame(outer, bg=tone if e["on"] else c["line"], width=5).pack(side="left", fill="y")
+            row = tk.Frame(outer, bg=bg, padx=6, pady=7)
+            row.pack(side="left", fill="x", expand=True)
             dot = tk.Label(row, text="●" if e["on"] else "○", font=a.f_button, cursor="hand2", bg=bg, fg=c["accent"] if e["on"] else c["muted"])
             dot.pack(side="left")
             dot.bind("<Button-1>", lambda ev, k=i: self.toggle(k))
@@ -94,7 +99,9 @@ class RackWindow:
         e = self.items()[self.index]
         spec = rack.EFFECTS[e["type"]]
         a.label(self.panel, spec["name"], "h2").pack(anchor="w")
-        a.label(self.panel, spec["group"] + (" (switched off)" if not e["on"] else ""), "small").pack(anchor="w")
+        tone = GROUP_COLORS.get(spec["group"], c["accent"])
+        chip = tk.Label(self.panel, text=spec["group"].upper() + ("  (switched off)" if not e["on"] else ""), font=a.f_small, fg=tone, bg=c["card"])
+        chip.pack(anchor="w")
         tags = tk.Frame(self.panel, bg=c["card"])
         tags.pack(anchor="w", pady=(6, 4))
         for name in spec["presets"]:

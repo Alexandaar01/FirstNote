@@ -885,6 +885,13 @@ def test_preset_window_searches_hears_uses_favourites_and_saves_mine(app, monkey
     app.project.tracks[0].rack = presets.factory()[500]["data"].get("rack", []) or []
     w.save_mine("chain")
     assert any(p["name"] == "My test chain" for p in w.store["mine"])
+    w.query.set("")
+    w.pick_kind(None, "mine")                           # the Mine button lists only your own presets
+    app.root.update()
+    assert w.list.size() == 1 and "My test chain" in w.list.get(0)
+    w.pick_kind(None, False)
+    app.root.update()
+    assert w.tags.winfo_reqwidth() <= w.list.winfo_toplevel().winfo_width()   # tag chips are never cut off
     w.pick_kind("chain")
     w.query.set("my test")
     app.root.update()

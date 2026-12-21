@@ -82,13 +82,24 @@ class StudioPage:
         a, c, p = self.app, self.app.c, self.p
         # a slim bar on top: the way back, the song's name, and the files
         bar = tk.Frame(a.main, bg=c["bg"])
-        bar.pack(fill="x", pady=(0, 8))
+        bar.pack(fill="x", pady=(0, 10), padx=(0, 6))
         FlatButton(bar, "< Back", a.leave_studio, a, kind="secondary").pack(side="left")
-        a.label(bar, "FirstNote Studio", "h2").pack(side="left", padx=(14, 14))
-        self.name_label = a.label(bar, "", "small")
-        self.name_label.pack(side="left")
-        for text, fn in reversed([("New", self.new), ("Open...", self.open_song), ("Save", self.save_song),
-                                  ("WAV...", self.export_wav), ("MIDI...", self.export_midi)]):
+        try:
+            from . import icon, settings
+            accent, accent2 = settings.palette_colors(a.prefs)
+            self.bar_icon = tk.PhotoImage(master=a.root, data=icon.tk_data(accent, accent2)).subsample(8)   # 256 px -> 32 px
+            tk.Label(bar, image=self.bar_icon, bg=c["bg"], bd=0).pack(side="left", padx=(14, 0))
+        except Exception:                                               # no icon file: the title is enough
+            self.bar_icon = None
+        title = tk.Frame(bar, bg=c["bg"])
+        title.pack(side="left", padx=(8, 14))
+        a.label(title, "FirstNote Studio", "h2").pack(anchor="w")
+        self.name_label = a.label(title, "", "small")
+        self.name_label.pack(anchor="w")
+        for text, fn in reversed([("New", self.new), ("Open...", self.open_song), ("Save", self.save_song)]):
+            FlatButton(bar, text, fn, a, kind="secondary").pack(side="right", padx=(6, 0))
+        tk.Frame(bar, bg=c["line"], width=1, height=26).pack(side="right", padx=(12, 6))
+        for text, fn in reversed([("WAV...", self.export_wav), ("MIDI...", self.export_midi)]):
             FlatButton(bar, text, fn, a, kind="secondary").pack(side="right", padx=(6, 0))
         self.update_name()
 
@@ -114,10 +125,16 @@ class StudioPage:
         e.bind("<FocusOut>", lambda ev: self.set_tempo())
         a.label(row, "Bars", "small").pack(side="left")
         self.bars = tk.IntVar(value=p.bars)
+        seg = tk.Frame(row, bg=c["entry"], padx=2, pady=2)
+        seg.pack(side="left", padx=(6, 0))
+        self.bar_chips = {}
         for n in studio.BAR_CHOICES:
-            tk.Radiobutton(row, text=str(n), value=n, variable=self.bars, command=self.set_bars, font=a.f_small,
-                           bg=c["card"], fg=c["text"], selectcolor=c["card2"], activebackground=c["card"],
-                           activeforeground=c["text"], highlightthickness=0).pack(side="left")
+            chip = tk.Label(seg, text=str(n), width=3, cursor="hand2", font=a.f_small, pady=3)
+            chip.pack(side="left", padx=1)
+            chip.bind("<Button-1>", lambda e, k=n: (self.bars.set(k), self.set_bars()))
+            self.bar_chips[n] = chip
+        self.bars.trace_add("write", lambda *_: self.paint_bar_chips())
+        self.paint_bar_chips()
         a.label(row, "Swing", "small").pack(side="left", padx=(14, 0))
         from .widgets import FlatSlider
         self.swing_label = tk.Label(row, text=f"{p.swing * 100:.0f}%", width=4, font=a.f_small, bg=c["card"], fg=c["muted"])
@@ -135,6 +152,12 @@ class StudioPage:
         self.build_tracks()
         self.editor_card = a.card(right, pady=(0, 0))
         self.build_editor()
+
+    def paint_bar_chips(self):
+        c = self.app.c
+        for n, chip in self.bar_chips.items():
+            on = n == self.bars.get()
+            chip.config(bg=c["accent"] if on else c["entry"], fg="#ffffff" if on else c["muted"])
 
     def update_name(self):
         a = self.app
@@ -160,7 +183,7 @@ class StudioPage:
             sel = i == a.studio_selected
             outer = tk.Frame(box, bg=c["card2"] if sel else c["card"])
             outer.pack(fill="x", pady=3)
-            tk.Frame(outer, bg=track_color(i), width=5).pack(side="left", fill="y")
+            tk.Frame(outer, bg=track_color(i), width=6).pack(side="left", fill="y")
             strip = tk.Frame(outer, bg=outer["bg"], padx=8, pady=6)
             strip.pack(side="left", fill="x", expand=True)
             l1 = tk.Frame(strip, bg=strip["bg"])
@@ -177,7 +200,7 @@ class StudioPage:
             for text, attr in (("S", "solo"), ("M", "mute")):
                 on = getattr(t, attr)
                 b = tk.Label(l1, text=text, width=3, cursor="hand2", font=a.f_button,
-                             bg=c["accent"] if on else c["entry"], fg="#ffffff" if on else c["muted"])
+                             bg=(c["warn"] if attr == "solo" else c["bad"]) if on else c["entry"], fg="#ffffff" if on else c["muted"])
                 b.pack(side="right", padx=2)
                 b.bind("<Button-1>", lambda e, tr=t, at=attr: self.flip(tr, at))
             for w in (strip, l1, name):
@@ -191,6 +214,9 @@ class StudioPage:
                                 font=a.f_small, bg=c["entry"], fg=c["text"])
                 pick.pack(side="left", padx=(0, 6))
                 pick.bind("<Button-1>", lambda e, tr=t: self.open_sounds(tr))
+            else:
+                tk.Label(l2, text=(t.kit.capitalize() + " kit") if t.kind == "drums" else "Recording", width=10, anchor="w", padx=6, pady=3,
+                         font=a.f_small, bg=strip["bg"], fg=c["muted"]).pack(side="left", padx=(0, 6))
             self.slider(l2, t)
         n = len(rack.active(self.p.master))
         FlatButton(box, "Presets...", lambda: self.open_presets(), a, kind="secondary").pack(fill="x", pady=(10, 4))
@@ -316,8 +342,10 @@ class StudioPage:
                 y = r * ROW_H
                 black = pitch % 12 in BLACK
                 cv.create_rectangle(x0, y, x0 + steps * sw, y + ROW_H,
-                                    fill=c["line"] if black else c["card2"], outline="")
-                cv.create_rectangle(0, y, x0 - 2, y + ROW_H, fill=c["key_black"] if black else c["key_white"], outline=c["line"])
+                                    fill=mix(c["card2"], c["bg"], 0.45) if black else c["card2"], outline="")
+                cv.create_rectangle(0, y, x0 - 2, y + ROW_H, fill=c["key_white"], outline=c["line"])
+                if black:                                   # a short dark key on top of the white one
+                    cv.create_rectangle(0, y + 1, (x0 - 2) * 0.62, y + ROW_H - 1, fill=c["key_black"], outline="")
                 if pitch % 12 == 0:
                     cv.create_text(x0 - 6, y + ROW_H / 2, text=f"C{pitch // 12 - 1}", anchor="e", font=a.f_small, fill=c["muted"])
             for n in t.notes:
@@ -327,8 +355,10 @@ class StudioPage:
                 if 0 <= r < ROWS and -ln < s < steps:
                     s0, s1 = max(s, 0), min(s + ln, steps)
                     from .gui import rounded
-                    rounded(cv, x0 + s0 * sw + 1, r * ROW_H + 1, x0 + s1 * sw - 1, r * ROW_H + ROW_H - 1, 4,
-                            fill=col, outline=mix(col, "#ffffff", 0.45))
+                    nx0, nx1, ny = x0 + s0 * sw + 1, x0 + s1 * sw - 1, r * ROW_H
+                    rounded(cv, nx0, ny + 1, nx1, ny + ROW_H - 1, 4, fill=mix(col, "#000000", 0.12), outline=mix(col, "#ffffff", 0.25))
+                    if nx1 - nx0 > 10:                          # a soft highlight along the top
+                        cv.create_line(nx0 + 4, ny + 3, nx1 - 4, ny + 3, fill=mix(col, "#ffffff", 0.5))
             height = ROWS * ROW_H
         else:
             for r, d in enumerate(studio.DRUMS):
@@ -351,7 +381,7 @@ class StudioPage:
             height = len(studio.DRUMS) * PAD_H
         for s in range(0, steps + 1, 4):   # a line for each beat, a stronger one for each bar
             strong = s % 16 == 0
-            cv.create_line(x0 + s * sw, 0, x0 + s * sw, height, fill=c["muted"] if strong else c["line"])
+            cv.create_line(x0 + s * sw, 0, x0 + s * sw, height, fill=mix(c["line"], c["muted"], 0.55) if strong else mix(c["card2"], c["line"], 0.6))
         self.playhead = cv.create_line(-5, 0, -5, height, fill=c["accent2"], width=2)
         self.height = height
 

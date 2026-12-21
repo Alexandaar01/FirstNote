@@ -74,21 +74,15 @@ Status key: **Done** (published), **Next**, **Planned**.
 - **0.10.0 Sound designer.** Your own sounds, My sounds, flat sliders. **Done**
 - **0.11.0 Beat maker.** 16 pads, 5 kits, accents and ghosts, per-pad settings, swing, 10 presets. **Done**
 - **0.11.1 New name.** The app is FirstNote Studio; new file names; copyable error box; random-click stress test fixes. **Done**
+- **0.12.0 / 0.12.1 Instruments II.** 104 instruments, 404 presets, tuning knobs, sound search, colour-coded tracks, level meter, icon v2, clean quit. 0.12.0 failed to build on Windows (our test mistake), 0.12.1 is the fixed release. **Done**
+- **0.13.0 / 0.13.1 Plugin rack and Preset menu.** 20 effects, rack per track and master, 597 factory presets, Preset menu, cleaner look. 0.13.0 was a test version (never public); 0.13.1 is the release: **pushed as a test version, Mac check and publish still to do** (see docs/RESUME.md).
 
-### Coming (the plan up to 0.20.0)
+### Coming (the plan up to 0.20.1)
 
 Each line is a theme plus the other things that ship with it. The standing items (look upgrade, icon, bigger catalogue,
 improvements) are in every version and are not repeated below.
 
-- **0.12.0 Instruments II.** *Ready now.*
-  104 instruments in 12 groups (guitars, basses, bowed strings, synth leads/pads/plucks, brass, woodwinds, mallets, world, voices), 400+ presets,
-  plucked-string model, per-track tuning (octave, semitones, fine tune, attack, release, tone), first effects (drive, chorus, echo, reverb),
-  sound-browser search, colour-coded tracks, level meter, refined icon, clean close on quit signals.
-- **0.13.0 Plugin rack and Preset menu.**
-  A rack on every track and on the master with add, remove, reorder, bypass and tunable knobs. About 20 effects: parametric EQ, compressor,
-  limiter/maximizer, gate, de-esser, four reverbs (room, hall, plate, spring), echo, chorus, flanger, phaser, distortion, tape saturation, resonant
-  filter, tremolo, vibrato, bit-crusher, ring modulator, exciter, transient shaper. One **Preset menu** with categories, tags, search and
-  favourites for instruments, effect chains, drum kits and whole tracks, plus saving your own. First 100+ original rack presets (vocal, guitar, bass, drums, master).
+- **0.13.1 Polish and fixes.** Fixes for anything found by the Mac check of 0.13.0, icon v3, cleaner Studio look, more presets and effect presets. *Then pause until Alex says continue.*
 - **0.14.0 Vocal tuning and the mic chain.**
   **Pitch correction ("auto-tune") version 1:** key and scale, genre presets (pop, hip hop/trap, R&B, rock, country, electronic, natural),
   amount, retune speed (natural to hard snap), humanize, vibrato control, formant keeping, note range, bypass and A/B. Effects on recorded
@@ -110,6 +104,7 @@ improvements) are in every version and are not repeated below.
 - **0.20.0 Learn, make it yours and polish.**
   Lessons and ear training, custom layouts and key bindings, MIDI learn, accessibility; pitch correction version 2; a full feature audit against FEATURES.md and a
   final summary of what FirstNote Studio can and cannot do.
+- **0.20.1 Final fixes.** Anything the Mac check or users find in 0.20.0, then the last full summary to Alex (what exists, honest quality limits against the biggest commercial studios).
 
 ### Preset Importer/Exporter and Plugin Importer/Exporter (0.19.0)
 

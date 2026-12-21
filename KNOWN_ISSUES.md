@@ -6,6 +6,7 @@ Newest and still-open items first. This file is made from `docs/known-issues.jso
 
 | Version | System | What went wrong | Status | Fixed in |
 |---|---|---|---|---|
+| 0.13.0 (test version, never made public) | Mac | In the Presets window the tag row was cut off, so the Mine tag that the app pointed to was not visible after saving your own preset (the preset was saved and showed in the All list). Found by the Mac check before release. | Fixed before release | 0.13.1 |
 | 0.1.0 to 0.12.1 (every Mac download so far) | Mac | macOS blocks the app the first time it is opened, because it is downloaded and not yet notarised by Apple. The one-line Terminal step in the release notes fixes it. | Open, workaround | Needs a paid Apple Developer ID (about $99 a year) to remove for good |
 | 0.12.0 | Windows, Linux | The Windows build failed on GitHub because of a mistake in one of our own tests, and the Linux build was stopped with it. So 0.12.0 has a Mac download only and no checksums file. The Mac download was not tested on a real Mac. | Broken release, use 0.12.1 | 0.12.1 |
 | 0.11.1 (earlier versions use the same code but were not tried for this) | Mac | The app ignored a polite "please quit" from the system (Dock Quit, logging out) and had to be force-closed. Found on a Mac; Windows and Linux were not checked for this. | Fixed | 0.12.0 |

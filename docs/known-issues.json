@@ -1,47 +1,199 @@
 [
-  {"id": "mac-first-open", "versions": "0.1.0 to 0.12.1 (every Mac download so far)", "from": "0.1.0", "to": "0.12.1",
-   "systems": ["Mac"], "problem": "macOS blocks the app the first time it is opened, because it is downloaded and not yet notarised by Apple. The one-line Terminal step in the release notes fixes it.",
-   "status": "Open, workaround", "fixed_in": "Needs a paid Apple Developer ID (about $99 a year) to remove for good"},
-  {"id": "mac-get-info", "versions": "0.1.0 to 0.6.1", "from": "0.1.0", "to": "0.6.1",
-   "systems": ["Mac"], "problem": "Finder's Get Info showed version 0.0.0 instead of the real version number.",
-   "status": "Fixed", "fixed_in": "0.6.2"},
-  {"id": "icon", "versions": "0.1.0 to 0.5.0", "from": "0.1.0", "to": "0.5.0",
-   "systems": ["Mac", "Windows"], "problem": "The app showed a wrong or default icon in the Dock, taskbar and window.",
-   "status": "Fixed", "fixed_in": "0.6.0"},
-  {"id": "scrolling", "versions": "0.2.0 to 0.5.0", "from": "0.2.0", "to": "0.5.0",
-   "systems": ["Mac", "Windows"], "problem": "Scrolling with a trackpad or mouse could jump too far, or the page moved when you swiped sideways. (Linux was not checked for this.)",
-   "status": "Fixed", "fixed_in": "0.6.0"},
-  {"id": "db-locked", "versions": "0.1.0", "from": "0.1.0", "to": "0.1.0",
-   "systems": ["Not tied to one system"], "problem": "Rarely, a \"database is locked\" error when the app did two things at once.",
-   "status": "Fixed", "fixed_in": "0.2.0"},
-  {"id": "cut-off", "versions": "0.1.0 to 0.3.0", "from": "0.1.0", "to": "0.3.0",
-   "systems": ["Not tied to one system"], "problem": "On some pages the right-hand edge of the window could cut off buttons.",
-   "status": "Fixed", "fixed_in": "0.4.0"},
-  {"id": "win-startup", "versions": "0.1.0 to 0.4.0", "from": "0.1.0", "to": "0.4.0",
-   "systems": ["Windows"], "problem": "Rarely, a start-up clash: the start-up check and the library page tried to create the library file at the same moment.",
-   "status": "Fixed", "fixed_in": "0.5.0"},
-  {"id": "silent-different", "versions": "0.1.0 to 0.4.0", "from": "0.1.0", "to": "0.4.0",
-   "systems": ["Not tied to one system"], "problem": "A silent or nearly empty file said your music was different, instead of saying there was not enough to check.",
-   "status": "Fixed", "fixed_in": "0.5.0"},
-  {"id": "piano-keys", "versions": "0.4.0 to 0.6.1", "from": "0.4.0", "to": "0.6.1",
-   "systems": ["Not tied to one system"], "problem": "After typing in the notes box, the keyboard piano keys (A S D F G H J) kept typing letters instead of playing notes.",
-   "status": "Fixed", "fixed_in": "0.6.2"},
-  {"id": "v060-build", "versions": "0.6.0", "from": "0.6.0", "to": "0.6.0",
-   "systems": ["Mac"], "problem": "The first build of 0.6.0 on GitHub failed one test that only breaks on a Mac (the shortcut key test). It was fixed and rebuilt before the downloads went up, so the published 0.6.0 is fine.",
-   "status": "Fixed before release", "fixed_in": "0.6.0 (rebuilt)"},
-  {"id": "studio-errors", "versions": "0.7.0 to 0.10.0", "from": "0.7.0", "to": "0.10.0",
-   "systems": ["Mac"], "problem": "Sorry-something-went-wrong boxes appeared in the Studio (\"winfo_toplevel\") after choosing a sound, starting a new song or pressing Check my song, and could stop keyboard shortcuts until you clicked the page. Seen on a Mac; Windows and Linux were not checked for this.",
-   "status": "Fixed", "fixed_in": "0.11.0"},
-  {"id": "random-click", "versions": "0.7.0 to 0.11.0", "from": "0.7.0", "to": "0.11.0",
-   "systems": ["Not tied to one system"], "problem": "Found by the random-click test: a drawing error on the piano after leaving Write notes, a confusing message when opening a missing or damaged MIDI file, and the recorder window breaking after a colour change.",
-   "status": "Fixed", "fixed_in": "0.11.1"},
-  {"id": "update-now-rename", "versions": "0.6.0 to 0.11.0", "from": "0.6.0", "to": "0.11.0",
-   "systems": ["Mac", "Windows", "Linux"], "problem": "Update now may show an error once when moving to FirstNote Studio, because the app's file name changed. Download 0.11.1 or newer from the release page by hand this one time.",
-   "status": "Fixed", "fixed_in": "0.11.1 (new names understood)"},
-  {"id": "quit-signal", "versions": "0.11.1 (earlier versions use the same code but were not tried for this)", "from": "0.11.1", "to": "0.11.1",
-   "systems": ["Mac"], "problem": "The app ignored a polite \"please quit\" from the system (Dock Quit, logging out) and had to be force-closed. Found on a Mac; Windows and Linux were not checked for this.",
-   "status": "Fixed", "fixed_in": "0.12.0"},
-  {"id": "v0120-windows", "versions": "0.12.0", "from": "0.12.0", "to": "0.12.0",
-   "systems": ["Windows", "Linux"], "problem": "The Windows build failed on GitHub because of a mistake in one of our own tests, and the Linux build was stopped with it. So 0.12.0 has a Mac download only and no checksums file. The Mac download was not tested on a real Mac.",
-   "status": "Broken release, use 0.12.1", "fixed_in": "0.12.1"}
+  {
+    "id": "mac-first-open",
+    "versions": "0.1.0 to 0.12.1 (every Mac download so far)",
+    "from": "0.1.0",
+    "to": "0.12.1",
+    "systems": [
+      "Mac"
+    ],
+    "problem": "macOS blocks the app the first time it is opened, because it is downloaded and not yet notarised by Apple. The one-line Terminal step in the release notes fixes it.",
+    "status": "Open, workaround",
+    "fixed_in": "Needs a paid Apple Developer ID (about $99 a year) to remove for good"
+  },
+  {
+    "id": "mac-get-info",
+    "versions": "0.1.0 to 0.6.1",
+    "from": "0.1.0",
+    "to": "0.6.1",
+    "systems": [
+      "Mac"
+    ],
+    "problem": "Finder's Get Info showed version 0.0.0 instead of the real version number.",
+    "status": "Fixed",
+    "fixed_in": "0.6.2"
+  },
+  {
+    "id": "icon",
+    "versions": "0.1.0 to 0.5.0",
+    "from": "0.1.0",
+    "to": "0.5.0",
+    "systems": [
+      "Mac",
+      "Windows"
+    ],
+    "problem": "The app showed a wrong or default icon in the Dock, taskbar and window.",
+    "status": "Fixed",
+    "fixed_in": "0.6.0"
+  },
+  {
+    "id": "scrolling",
+    "versions": "0.2.0 to 0.5.0",
+    "from": "0.2.0",
+    "to": "0.5.0",
+    "systems": [
+      "Mac",
+      "Windows"
+    ],
+    "problem": "Scrolling with a trackpad or mouse could jump too far, or the page moved when you swiped sideways. (Linux was not checked for this.)",
+    "status": "Fixed",
+    "fixed_in": "0.6.0"
+  },
+  {
+    "id": "db-locked",
+    "versions": "0.1.0",
+    "from": "0.1.0",
+    "to": "0.1.0",
+    "systems": [
+      "Not tied to one system"
+    ],
+    "problem": "Rarely, a \"database is locked\" error when the app did two things at once.",
+    "status": "Fixed",
+    "fixed_in": "0.2.0"
+  },
+  {
+    "id": "cut-off",
+    "versions": "0.1.0 to 0.3.0",
+    "from": "0.1.0",
+    "to": "0.3.0",
+    "systems": [
+      "Not tied to one system"
+    ],
+    "problem": "On some pages the right-hand edge of the window could cut off buttons.",
+    "status": "Fixed",
+    "fixed_in": "0.4.0"
+  },
+  {
+    "id": "win-startup",
+    "versions": "0.1.0 to 0.4.0",
+    "from": "0.1.0",
+    "to": "0.4.0",
+    "systems": [
+      "Windows"
+    ],
+    "problem": "Rarely, a start-up clash: the start-up check and the library page tried to create the library file at the same moment.",
+    "status": "Fixed",
+    "fixed_in": "0.5.0"
+  },
+  {
+    "id": "silent-different",
+    "versions": "0.1.0 to 0.4.0",
+    "from": "0.1.0",
+    "to": "0.4.0",
+    "systems": [
+      "Not tied to one system"
+    ],
+    "problem": "A silent or nearly empty file said your music was different, instead of saying there was not enough to check.",
+    "status": "Fixed",
+    "fixed_in": "0.5.0"
+  },
+  {
+    "id": "piano-keys",
+    "versions": "0.4.0 to 0.6.1",
+    "from": "0.4.0",
+    "to": "0.6.1",
+    "systems": [
+      "Not tied to one system"
+    ],
+    "problem": "After typing in the notes box, the keyboard piano keys (A S D F G H J) kept typing letters instead of playing notes.",
+    "status": "Fixed",
+    "fixed_in": "0.6.2"
+  },
+  {
+    "id": "v060-build",
+    "versions": "0.6.0",
+    "from": "0.6.0",
+    "to": "0.6.0",
+    "systems": [
+      "Mac"
+    ],
+    "problem": "The first build of 0.6.0 on GitHub failed one test that only breaks on a Mac (the shortcut key test). It was fixed and rebuilt before the downloads went up, so the published 0.6.0 is fine.",
+    "status": "Fixed before release",
+    "fixed_in": "0.6.0 (rebuilt)"
+  },
+  {
+    "id": "studio-errors",
+    "versions": "0.7.0 to 0.10.0",
+    "from": "0.7.0",
+    "to": "0.10.0",
+    "systems": [
+      "Mac"
+    ],
+    "problem": "Sorry-something-went-wrong boxes appeared in the Studio (\"winfo_toplevel\") after choosing a sound, starting a new song or pressing Check my song, and could stop keyboard shortcuts until you clicked the page. Seen on a Mac; Windows and Linux were not checked for this.",
+    "status": "Fixed",
+    "fixed_in": "0.11.0"
+  },
+  {
+    "id": "random-click",
+    "versions": "0.7.0 to 0.11.0",
+    "from": "0.7.0",
+    "to": "0.11.0",
+    "systems": [
+      "Not tied to one system"
+    ],
+    "problem": "Found by the random-click test: a drawing error on the piano after leaving Write notes, a confusing message when opening a missing or damaged MIDI file, and the recorder window breaking after a colour change.",
+    "status": "Fixed",
+    "fixed_in": "0.11.1"
+  },
+  {
+    "id": "update-now-rename",
+    "versions": "0.6.0 to 0.11.0",
+    "from": "0.6.0",
+    "to": "0.11.0",
+    "systems": [
+      "Mac",
+      "Windows",
+      "Linux"
+    ],
+    "problem": "Update now may show an error once when moving to FirstNote Studio, because the app's file name changed. Download 0.11.1 or newer from the release page by hand this one time.",
+    "status": "Fixed",
+    "fixed_in": "0.11.1 (new names understood)"
+  },
+  {
+    "id": "quit-signal",
+    "versions": "0.11.1 (earlier versions use the same code but were not tried for this)",
+    "from": "0.11.1",
+    "to": "0.11.1",
+    "systems": [
+      "Mac"
+    ],
+    "problem": "The app ignored a polite \"please quit\" from the system (Dock Quit, logging out) and had to be force-closed. Found on a Mac; Windows and Linux were not checked for this.",
+    "status": "Fixed",
+    "fixed_in": "0.12.0"
+  },
+  {
+    "id": "v0120-windows",
+    "versions": "0.12.0",
+    "from": "0.12.0",
+    "to": "0.12.0",
+    "systems": [
+      "Windows",
+      "Linux"
+    ],
+    "problem": "The Windows build failed on GitHub because of a mistake in one of our own tests, and the Linux build was stopped with it. So 0.12.0 has a Mac download only and no checksums file. The Mac download was not tested on a real Mac.",
+    "status": "Broken release, use 0.12.1",
+    "fixed_in": "0.12.1"
+  },
+  {
+    "id": "v0130-mine",
+    "versions": "0.13.0 (test version, never made public)",
+    "from": "0.13.0",
+    "to": "0.13.0",
+    "systems": [
+      "Mac"
+    ],
+    "problem": "In the Presets window the tag row was cut off, so the Mine tag that the app pointed to was not visible after saving your own preset (the preset was saved and showed in the All list). Found by the Mac check before release.",
+    "status": "Fixed before release",
+    "fixed_in": "0.13.1"
+  }
 ]

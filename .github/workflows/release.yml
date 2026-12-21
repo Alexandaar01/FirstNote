@@ -1,7 +1,9 @@
 # Publishing a version: bump __version__ in firstnote/__init__.py, write plain-language notes in
 # release-notes/vX.Y.Z.md (and CHANGELOG.md), and push to main. This workflow sees the new notes file,
-# builds FirstNote for Mac, Windows and Linux, and publishes the release (it creates the version tag too).
-# Already-published versions are skipped, so pushing other changes never re-releases.
+# builds FirstNote Studio for Mac, Windows and Linux (tests, a random-click test, and the built app is really started),
+# and puts it up as a PRE-RELEASE: not the latest version, not on the download page, not offered by Update now.
+# It becomes the public release only after the Mac check passes (done by hand: the pre-release is flipped with the
+# GitHub API, see ROADMAP.md "Release gate"). Already-released versions are skipped, so pushing other changes never re-releases.
 name: release
 on:
   workflow_dispatch:
@@ -26,16 +28,25 @@ jobs:
           TAG=v$VERSION
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            # A release with no downloads means an earlier build failed: build it again.
-            if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -q '^FirstNote-'; then
-              echo "fresh=no" >> "$GITHUB_OUTPUT"; echo "$TAG is already released"
+            # A test version with no checksums file means an earlier build did not finish: build it again.
+            # A version that is already public is never touched.
+            if [ "$(gh release view "$TAG" --json isPrerelease --jq .isPrerelease)" = "true" ] && \
+               ! gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx SHA256SUMS.txt; then
+              echo "fresh=yes" >> "$GITHUB_OUTPUT"; echo "$TAG is a test version that did not finish: building it again"
             else
-              echo "fresh=yes" >> "$GITHUB_OUTPUT"; echo "$TAG exists but has no downloads yet: building them"
+              echo "fresh=no" >> "$GITHUB_OUTPUT"; echo "$TAG already exists: leaving it alone"
             fi
           else
             test -f release-notes/$TAG.md || { echo "Write release-notes/$TAG.md first"; exit 1; }
-            cat release-notes/$TAG.md release-notes/first-open.md > notes.md
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "FirstNote Studio $TAG" --notes-file notes.md
+            {
+              echo "> **Test version: still being checked on a real Mac. It is not the public release yet. Use the latest version without this note.**"
+              echo
+              cat release-notes/$TAG.md
+              echo
+              python3 tools/known_issues.py notes "$VERSION"
+              cat release-notes/first-open.md
+            } > notes.md
+            gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --latest=false --title "FirstNote Studio $TAG" --notes-file notes.md
             echo "fresh=yes" >> "$GITHUB_OUTPUT"
           fi
   build:
@@ -61,6 +72,14 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libportaudio2
       - run: pip install -r requirements.txt pytest pyinstaller
       - run: python -m pytest -q
+      - name: Random-click test and start the built app (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y xvfb
+          export HOME="$RUNNER_TEMP/h" XDG_DATA_HOME="$RUNNER_TEMP/h" PYTHONPATH=.
+          mkdir -p "$HOME"
+          xvfb-run -a python tools/monkey.py 40 7
+          xvfb-run -a python tools/monkey.py 40 8
       - name: Studio smoke test (Windows)
         if: runner.os == 'Windows'
         run: python tools/studio_smoke.py
@@ -75,6 +94,19 @@ jobs:
           if ($p.HasExited) { throw "FirstNote-Studio.exe closed by itself (exit code $($p.ExitCode))" }
           Write-Host "FirstNote-Studio.exe is running after 12 seconds"
           Stop-Process -Id $p.Id
+      - name: Start the built app (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          export HOME="$RUNNER_TEMP/h2"; mkdir -p "$HOME"
+          xvfb-run -a bash -c 'dist/FirstNote-Studio & p=$!; sleep 12; kill -0 $p || { echo "closed by itself"; exit 1; }; echo "running after 12 seconds"; kill $p'
+      - name: Start the built app (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          "dist/FirstNote Studio.app/Contents/MacOS/FirstNote Studio" selfcheck
+          "dist/FirstNote Studio.app/Contents/MacOS/FirstNote Studio" & p=$!
+          sleep 12
+          kill -0 $p || { echo "closed by itself"; exit 1; }
+          echo "running after 12 seconds"; kill $p
       - name: Package (Mac)
         if: runner.os == 'macOS'
         run: |
@@ -106,26 +138,3 @@ jobs:
           sha256sum FirstNote-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
           gh release upload "$TAG" SHA256SUMS.txt --clobber
-  # Older releases (made before checksums and first-open steps existed) get them added once.
-  catchup:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for TAG in $(gh release list --json tagName --jq '.[].tagName'); do
-            if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx SHA256SUMS.txt; then continue; fi
-            ASSETS=$(gh release view "$TAG" --json assets --jq '.assets[].name' | grep '^FirstNote-' || true)
-            [ -n "$ASSETS" ] || continue
-            rm -rf dl && mkdir dl && cd dl
-            gh release download "$TAG" --pattern 'FirstNote-*'
-            sha256sum FirstNote-* > SHA256SUMS.txt
-            gh release upload "$TAG" SHA256SUMS.txt --clobber
-            cd ..
-            if ! gh release view "$TAG" --json body --jq .body | grep -q "for the first time"; then
-              gh release view "$TAG" --json body --jq .body > body.md
-              cat release-notes/first-open.md >> body.md
-              gh release edit "$TAG" --notes-file body.md
-            fi
-          done

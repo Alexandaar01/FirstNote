@@ -138,3 +138,12 @@ Anything in [FEATURES.md](FEATURES.md) that is realistic and still missing moves
 
 The order may change if something turns out harder or matters more to you, and this page is updated whenever it does.
 If a version needs a new library, it is only added after its licence is checked and written down in the release notes.
+
+## Release gate (Alex's rule, 2026-12-21)
+
+Only working versions are published, and fixes happen before publishing, not after.
+1. Push the version. GitHub runs all tests, the random-click test and starts the built app on Mac, Windows (GitHub's Windows computers only) and Linux. The release is created as a **pre-release / test version** (not latest, not on the site, not offered by Update now).
+2. A Mac check runs on Alex's real Mac on that exact download (checksum, signature, --version, selfcheck, click-through, normal quit). One per version. The test copy is closed afterwards.
+3. Any bug found is fixed first (a new test version of the same number if nothing was public yet).
+4. Only then `python tools/publish_release.py X.Y.Z` makes it public.
+5. Every known bug of every version is kept in `docs/known-issues.json` (-> KNOWN_ISSUES.md, download page, release notes). Update it every release, by system.

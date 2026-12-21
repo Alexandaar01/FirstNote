@@ -164,6 +164,10 @@ and compare the result with the matching line. If they match, the file is exactl
 Removing these warnings completely needs the maker to pay for an Apple Developer ID (US$99 a year) and a
 Windows code-signing certificate. That is an optional step for later; FirstNote Studio works the same either way.
 
+## Known issues
+
+Every bug we know about in a published version, which systems it touched and where it was fixed is in [KNOWN_ISSUES.md](KNOWN_ISSUES.md) (and on the download page). It is updated with every release.
+
 ## If something goes wrong
 
 - A file won't open: FirstNote Studio says why in plain words (damaged file, or a type that needs ffmpeg). Convert it to WAV and try again.
@@ -235,7 +239,7 @@ GitHub Actions runs every test on Mac, Windows and Linux on each change and nigh
 
 **Releasing a version:** add a plain-words entry to `CHANGELOG.md`, put the same text in
 `release-notes/vX.Y.Z.md`, bump `__version__` in `firstnote/__init__.py`, and push to `main`.
-GitHub builds the Mac, Windows and Linux apps, tags the version and publishes the release (`release.yml`).
+GitHub builds the Mac, Windows and Linux apps (tests, a random-click test and a real launch of each built app) and puts the version up as a **test version** (a pre-release, hidden from the download page and from Update now). After the Mac check passes it is made the public release with `tools/publish_release.py` (`release.yml`).
 Every version's notes also show on the download site.
 
 Copyright (c) 2026 Jamir Alexander Mack. Released under the MIT license (see LICENSE): others may use and share the code, and must keep this copyright notice.

@@ -1,0 +1,25 @@
+# Known issues
+
+Every bug we know about in a published FirstNote Studio version, which systems it touched, and where it was fixed. A system is only listed when we saw the bug there; "not tied to one system" means it was in shared code and we did not see it on one system only. Windows is tested on GitHub's Windows computers, not on a personal PC.
+
+Newest and still-open items first. This file is made from `docs/known-issues.json` by `tools/known_issues.py`, and the download page shows the same list.
+
+| Version | System | What went wrong | Status | Fixed in |
+|---|---|---|---|---|
+| 0.1.0 to 0.12.1 (every Mac download so far) | Mac | macOS blocks the app the first time it is opened, because it is downloaded and not yet notarised by Apple. The one-line Terminal step in the release notes fixes it. | Open, workaround | Needs a paid Apple Developer ID (about $99 a year) to remove for good |
+| 0.12.0 | Windows, Linux | The Windows build failed on GitHub because of a mistake in one of our own tests, and the Linux build was stopped with it. So 0.12.0 has a Mac download only and no checksums file. The Mac download was not tested on a real Mac. | Broken release, use 0.12.1 | 0.12.1 |
+| 0.11.1 (earlier versions use the same code but were not tried for this) | Mac | The app ignored a polite "please quit" from the system (Dock Quit, logging out) and had to be force-closed. Found on a Mac; Windows and Linux were not checked for this. | Fixed | 0.12.0 |
+| 0.7.0 to 0.11.0 | Not tied to one system | Found by the random-click test: a drawing error on the piano after leaving Write notes, a confusing message when opening a missing or damaged MIDI file, and the recorder window breaking after a colour change. | Fixed | 0.11.1 |
+| 0.6.0 to 0.11.0 | Mac, Windows, Linux | Update now may show an error once when moving to FirstNote Studio, because the app's file name changed. Download 0.11.1 or newer from the release page by hand this one time. | Fixed | 0.11.1 (new names understood) |
+| 0.7.0 to 0.10.0 | Mac | Sorry-something-went-wrong boxes appeared in the Studio ("winfo_toplevel") after choosing a sound, starting a new song or pressing Check my song, and could stop keyboard shortcuts until you clicked the page. Seen on a Mac; Windows and Linux were not checked for this. | Fixed | 0.11.0 |
+| 0.1.0 to 0.6.1 | Mac | Finder's Get Info showed version 0.0.0 instead of the real version number. | Fixed | 0.6.2 |
+| 0.4.0 to 0.6.1 | Not tied to one system | After typing in the notes box, the keyboard piano keys (A S D F G H J) kept typing letters instead of playing notes. | Fixed | 0.6.2 |
+| 0.6.0 | Mac | The first build of 0.6.0 on GitHub failed one test that only breaks on a Mac (the shortcut key test). It was fixed and rebuilt before the downloads went up, so the published 0.6.0 is fine. | Fixed before release | 0.6.0 (rebuilt) |
+| 0.1.0 to 0.5.0 | Mac, Windows | The app showed a wrong or default icon in the Dock, taskbar and window. | Fixed | 0.6.0 |
+| 0.2.0 to 0.5.0 | Mac, Windows | Scrolling with a trackpad or mouse could jump too far, or the page moved when you swiped sideways. (Linux was not checked for this.) | Fixed | 0.6.0 |
+| 0.1.0 to 0.4.0 | Windows | Rarely, a start-up clash: the start-up check and the library page tried to create the library file at the same moment. | Fixed | 0.5.0 |
+| 0.1.0 to 0.4.0 | Not tied to one system | A silent or nearly empty file said your music was different, instead of saying there was not enough to check. | Fixed | 0.5.0 |
+| 0.1.0 to 0.3.0 | Not tied to one system | On some pages the right-hand edge of the window could cut off buttons. | Fixed | 0.4.0 |
+| 0.1.0 | Not tied to one system | Rarely, a "database is locked" error when the app did two things at once. | Fixed | 0.2.0 |
+
+Found a bug that is not here? Please open an issue on the project page.

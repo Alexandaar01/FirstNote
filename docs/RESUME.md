@@ -3,8 +3,8 @@
 **Not paused: work is running (Alex said "continue" on 2026-12-21).** If you are resuming from a pause, read this first.
 
 ## State
-- **Public latest: 0.13.1** (published through the gate on 2026-12-21: GitHub build green on 3 systems + Mac check passed).
-- **0.14.0 was NOT published** (Mac check passed but showed 2 look issues: pitch-graph legend over a note line, white scrollbar track in dark theme). **0.14.1 = same features + both fixes**; 0.14.1 built green on 3 systems and PASSED the Mac check; next: decision card, then publish dispatch (cosmetic: Presets list bar always visible, fix in 0.15.0). After it: 0.15.0 (see ROADMAP.md). Alex also asked: Musipedia only as an opt-in browser link (no scraping; API only with the owner's OK).
+- **Public latest: 0.14.1** (published 2026-12-21 after the gate; 0.14.0 never public). Older line follows for history: 0.13.1 (published through the gate on 2026-12-21: GitHub build green on 3 systems + Mac check passed).
+- **0.14.0 was NOT published** (Mac check passed but showed 2 look issues: pitch-graph legend over a note line, white scrollbar track in dark theme). **0.14.1 = same features + both fixes**; 0.14.1 is PUBLISHED (build green on 3 systems, Mac check passed) (open cosmetic: Presets list bar always visible, fix in 0.15.0). **Next: build 0.15.0 (new look, new logo, Write notes with all instruments, 44.1 kHz stereo, channel rack + mixer, Check this project).**. After it: 0.15.0 (see ROADMAP.md). Alex also asked: Musipedia only as an opt-in browser link (no scraping; API only with the owner's OK).
 - **The plan to 0.20.1 is in ROADMAP.md** (Alex asked for an FL Studio + BandLab style revamp: channel rack, patterns, mixer, playlist, recording view; 44.1 kHz stereo engine arrives in 0.15.0).
 
 ## The gate (every version)

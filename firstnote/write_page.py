@@ -295,10 +295,7 @@ def notes_editor(app, top, part):
     app.caption(scale, "Scale").pack(side="left", padx=(0, 8))
     keys = [n for n in ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")]
     for var, values in ((app.write_key, keys), (app.write_scale, ["Off"] + vocal.SCALE_NAMES)):
-        m = tk.OptionMenu(scale, var, *values, command=lambda _v: app.draw_piano())
-        m.config(font=app.f_small, bg=c["entry"], fg=c["text"], activebackground=c["card2"], activeforeground=c["text"],
-                 highlightthickness=1, highlightbackground=c["line"], bd=0, relief="flat")
-        m["menu"].config(font=app.f_small, bg=c["entry"], fg=c["text"])
+        m = app.dropdown(scale, values, var, lambda _v: app.draw_piano())
         m.pack(side="left", padx=(0, 6))
     app.label(top, "Keys outside the scale are dimmed; a click on one moves to the nearest note inside it.", "small").pack(anchor="w", pady=(6, 0))
 

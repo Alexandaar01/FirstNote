@@ -1187,3 +1187,35 @@ def test_a_closed_segment_switch_does_not_break_when_its_value_changes_later(app
     box.destroy()
     var.set("b")                     # used to raise "invalid command name" from the stale repaint
     app.root.update()
+
+
+def test_dropdown_is_drawn_in_app_colours_and_follows_its_value(app):
+    var = tk.StringVar(value="Major")
+    picked = []
+    box = app.dropdown(app.root, ["Off", "Major", "Minor"], var, picked.append)
+    box.pack()
+    app.root.update()
+    assert "Major" in box.text
+    var.set("Minor")
+    assert "Minor" in box.text
+    box.destroy()
+    var.set("Off")                           # no error after the drop-down is gone
+    app.root.update()
+
+
+def test_check_project_says_which_short_tracks_were_not_checked(app, tmp_path):
+    from firstnote import checker, compare
+    from firstnote.library import Library
+    p = studio.new_project()
+    t = p.tracks[0]
+    t.notes = [[0, 60, 1], [1, 62, 1]]
+    lib = Library(str(tmp_path / "lib.db"))
+    try:
+        res = checker.check_project(p, lib)
+    finally:
+        lib.close()
+    assert t.name in res["skipped"] and not res["tracks"]
+    app.show_page("check")
+    r = res["overall"]
+    app.show_results(r, res["tracks"], res["skipped"])
+    assert any("too short to compare" in x for x in texts_on_screen(app.results))

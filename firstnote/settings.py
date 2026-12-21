@@ -10,6 +10,7 @@ DEFAULTS = {
     "check_updates_on_start": False,   # opt-in: asks GitHub if a new version exists
     "update_library_weekly": False,    # opt-in: refresh installed song sources about once a week
     "theme": "dark",                   # "dark" or "light"
+    "look": 15,                        # which design the saved colours were picked for (15 = the 0.15 look)
     "palette": "signal",               # colour scheme: a name from PALETTES, or "custom"
     "custom_accent": "#2ee6a8",        # the two colours used when palette is "custom"
     "custom_accent2": "#5b8cff",
@@ -59,7 +60,12 @@ def path():
 def load(file=None):
     try:
         with open(file or path(), encoding="utf-8") as f:
-            return {**DEFAULTS, **json.load(f)}
+            saved = json.load(f)
+        if saved.get("look", 0) < 15:             # settings from before the new look: the old default colours move to Signal once
+            if saved.get("palette", "violet") == "violet":
+                saved["palette"] = "signal"
+            saved["look"] = 15
+        return {**DEFAULTS, **saved}
     except (OSError, ValueError):
         return dict(DEFAULTS)
 

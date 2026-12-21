@@ -4,7 +4,7 @@
 
 ## State
 - **Public latest: 0.14.1** (published 2026-12-21 after the gate; 0.14.0 was never public).
-- **0.15.0 is built and goes through the gate now** (new look, logo v4, Write notes rebuilt, mixer view, Check this project, accuracy harness, Musipedia button, 130 instruments, 28 effects, 776 presets). Steps: push (release.yml builds the pre-release) -> Mac check (reuse a download if the checksum matches; keep one test folder) -> decision card -> publish dispatch. 
+- **0.15.0 passed the Mac check but was held back (never public); 0.15.1 = same + 3 small fixes (dark dropdowns, skipped-track message, old Violet default -> Signal once) goes through the gate now** (new look, logo v4, Write notes rebuilt, mixer view, Check this project, accuracy harness, Musipedia button, 130 instruments, 28 effects, 776 presets). Steps: push (release.yml builds the pre-release) -> Mac check (reuse a download if the checksum matches; keep one test folder) -> decision card -> publish dispatch. 
 - **Moved to 0.16.0:** the stereo engine, channel rack and patterns (with the playlist). The plan to 0.20.1 is in ROADMAP.md.
 - Alex's standing asks: every version looks visibly different and better (before/after shots in notes); originality check improves every version with real numbers (`python tools/accuracy.py`); Musipedia only as a browser link (API only with its owner's OK).
 

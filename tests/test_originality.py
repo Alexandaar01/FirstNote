@@ -42,3 +42,15 @@ def test_check_project_checks_each_melody_track_and_the_whole_song(tmp_path):
     assert [name for name, _r in res["tracks"]] == ["Melody"]                   # the two-note line is too short to check
     best = max((h.score for h in res["tracks"][0][1]["hits"] if h.kind == "melody"), default=0)
     assert best >= 0.8 and res["overall"]["hits"][0].title == "Ode to Joy"
+
+
+def test_old_default_colours_move_to_the_new_look_once(tmp_path):
+    import json
+    from firstnote import settings
+    f = str(tmp_path / "s.json")
+    json.dump({"palette": "violet"}, open(f, "w"))
+    assert settings.load(f)["palette"] == "signal"
+    settings.save({"palette": "violet", "look": 15}, f)          # chosen on purpose after the new look: stays
+    assert settings.load(f)["palette"] == "violet"
+    json.dump({"palette": "ocean"}, open(f, "w"))
+    assert settings.load(f)["palette"] == "ocean"

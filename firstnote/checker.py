@@ -50,16 +50,18 @@ def check_notes(notes, pattern, tempo, library, label="Typed-in melody"):
 def check_project(p, library):
     """Check a whole Studio song: every melody track on its own, plus the song's main line with its drum pattern.
 
-    Returns {"overall": a check_notes result, "tracks": [(track name, result)]}. Only fingerprints of the library are compared."""
+    Returns {"overall": a check_notes result, "tracks": [(track name, result)], "skipped": [names of short tracks]}. Only fingerprints of the library are compared."""
     from . import studio
-    tracks = []
+    tracks, skipped = [], []
     for t in p.tracks:
         if t.kind == "melody":
             notes = studio.to_notes(t, p)
             if len(notes) >= compare.MIN_PHRASE:
                 tracks.append((t.name, check_notes(notes, None, p.bpm, library, t.name)))
+            elif notes:
+                skipped.append(t.name)          # too few notes to compare; the screen says so
     overall = check_notes(studio.lead_notes(p), studio.drum_pattern(p), p.bpm, library, "Your FirstNote Studio song")
-    return {"overall": overall, "tracks": tracks}
+    return {"overall": overall, "tracks": tracks, "skipped": skipped}
 
 
 def explain(r):

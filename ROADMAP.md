@@ -88,7 +88,7 @@ improvements) are in every version and are not repeated below.
 - **0.14.0 Vocal tuning, voice effects and comping.** *Held back (Mac check found two small look issues); shipped as 0.14.1.*
   **Auto-tune version 1** as a rack effect (key and scale with key finder, 10 genre presets, amount, retune speed, humanize, vibrato keep, note range, bypass and A/B,
   formants kept), harmonizer, robot voice, vocoder, 19 vocal chains, **comping** (pick the best bar from each take), 14 more instruments, tidier look.
-- **0.15.0 The new look, Write notes, the mixer view and a better originality check.** *Built and in the gate (see docs/RESUME.md).*
+- **0.15.0 The new look, Write notes, the mixer view and a better originality check.** *Shipped as 0.15.1 (0.15.0 passed the Mac check but was held back for three small fixes). In the gate, see docs/RESUME.md.*
   **Done in 0.15.0:** a whole new look (new colour system, side rail with drawn icons, new top bar, new panels, buttons, segmented switches, LCD clock, new piano-roll well); a new logo and icon (version 4, glass tile with a glowing F-note and level bars);
   **Write notes rebuilt** (up to 6 parts, every Studio instrument per part, drums part with kits and patterns, chords written as `C4+E4+G4` or picked with one click, scale highlight and lock, Save to the Studio, From the Studio, Save piece, MIDI in and out);
   **Mixer view** (a strip per track with fader, live meter, Rack, Mute, Solo, and a master strip); **Check this project** (each melody track and the whole song) and an **accuracy test** (`tools/accuracy.py`) with numbers in the notes; octave-jump matching;

@@ -242,6 +242,6 @@
   ],
   "problem": "In the Presets window the list's slim scrollbar stays visible at full height when there is nothing to scroll (for example under Favourites). Only the look is affected. Seen on a Mac (not checked on Windows or Linux).",
   "status": "Fixed",
-  "fixed_in": "0.15.0"
+  "fixed_in": "0.15.1"
  }
 ]

@@ -544,6 +544,35 @@ class App:
         paint()
         return box
 
+    def dropdown(self, parent, values, var, command=None):
+        """A drop-down that is drawn in the app's colours (the native Mac one is a light grey control). Returns the button."""
+        widest = max((self.f_button.measure(f"{v}  \u25be") for v in values), default=60)
+        btn = FlatButton(parent, f"{var.get()}  \u25be", lambda: None, self, kind="secondary")
+        btn.configure(width=widest + 32)
+
+        def show():
+            menu = tk.Menu(btn, tearoff=0, font=self.f_small)
+            for v in values:
+                menu.add_command(label=v, command=lambda v=v: pick(v))
+            menu.tk_popup(btn.winfo_rootx(), btn.winfo_rooty() + btn.winfo_height())
+
+        def pick(v):
+            var.set(v)
+            if command:
+                command(v)
+
+        def paint(*_):
+            try:
+                if btn.winfo_exists():
+                    btn.configure(text=f"{var.get()}  \u25be")
+            except tk.TclError:
+                pass
+
+        btn.command = show
+        trace = var.trace_add("write", paint)
+        btn.bind("<Destroy>", lambda e: var.trace_remove("write", trace) if e.widget is btn else None, add="+")
+        return btn
+
     def entry(self, parent, var, width=30, font=None):
         c = self.c
         return tk.Entry(parent, textvariable=var, width=width, font=font or self.f_body, bg=c["entry"], fg=c["text"],
@@ -617,7 +646,7 @@ class App:
         FlatButton(row, "Search", self.web_search, self).pack(side="left")
         FlatButton(row, "Engines...", self.search_settings, self, kind="secondary").pack(side="left", padx=(8, 0))
 
-    def show_results(self, r, tracks=None):
+    def show_results(self, r, tracks=None, skipped=None):
         """Show a check result. `tracks` is [(track name, result)] when a whole Studio project was checked."""
         from .compare import verdict
         c = self.c
@@ -640,9 +669,10 @@ class App:
         from .checker import explain
         self.last_result = r
         self.label(self.results, explain(r), "body", wraplength=700).pack(anchor="w", pady=(6, 8))
-        if tracks:
+        if tracks or skipped:
+            from . import compare
             self.caption(self.results, "By track").pack(anchor="w", pady=(4, 2))
-            for name, tr in tracks:
+            for name, tr in tracks or []:
                 tmel = [h for h in tr["hits"] if h.kind == "melody"]
                 score = max((h.score for h in tmel), default=0)
                 line = tk.Frame(self.results, bg=c["card"])
@@ -652,6 +682,9 @@ class App:
                 self.label(line, f"  {name}", "body").pack(side="left")
                 best = f"  closest: {tmel[0].title} ({tmel[0].score:.0%})" if tmel else "  nothing close in your library"
                 self.label(line, best, "small").pack(side="left")
+            if skipped:
+                self.label(self.results, "Not checked on their own (fewer than %d notes, too short to compare): %s. "
+                           "Add more notes to check them." % (compare.MIN_PHRASE, ", ".join(skipped)), "small", wraplength=700).pack(anchor="w", pady=(4, 0))
             self.caption(self.results, "Closest matches for the whole song").pack(anchor="w", pady=(10, 2))
         for h in mel[:6]:
             self._result_row(h)
@@ -1968,7 +2001,7 @@ class App:
         def show():
             if self.page_name != "check":
                 self.show_page("check")
-            self.show_results(r, res["tracks"])
+            self.show_results(r, res["tracks"], res.get("skipped"))
             self.query.set(mel[0].title if mel else "")
         self.ui(show)
         self.set_status("Done. Nothing was uploaded.")
@@ -2033,10 +2066,7 @@ class SearchSettings:
 
         app.label(body, "Open results in", "body").pack(anchor="w")
         self.browser = tk.StringVar(value=self.settings.get("browser", "System default"))
-        menu = tk.OptionMenu(body, self.browser, *websearch.browsers_for_this_computer())
-        menu.config(font=app.f_body, bg=c["card2"], fg=c["text"], activebackground=c["line"],
-                    activeforeground=c["text"], relief="flat", highlightthickness=0)
-        menu["menu"].config(font=app.f_body)
+        menu = app.dropdown(body, websearch.browsers_for_this_computer(), self.browser)
         menu.pack(anchor="w", pady=(4, 12))
 
         app.label(body, "Add your own engine (put {q} where the search words go)", "small").pack(anchor="w")

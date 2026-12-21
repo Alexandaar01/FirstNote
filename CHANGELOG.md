@@ -4,7 +4,11 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
-## 0.15.0: a whole new look, new logo, Write notes with every instrument, mixer
+## 0.15.1: a whole new look, new logo, Write notes with every instrument, mixer (0.15.0 was a test version only)
+
+Same as the 0.15.0 test version below, plus three small fixes found by the Mac check: the Scale drop-downs are drawn in the app's colours, Check this project says which short track it did not check, and the old default colours move to the new Signal colours once. The notes for 0.15.1 hold the full list.
+
+## 0.15.0 (test version, never made public): a whole new look, new logo, Write notes with every instrument, mixer
 
 A new design (dark panels, signal-green accent, icon rail, new header and buttons), logo version 4, a Write notes page with parts, any of the 130 instruments, chords, a scale lock and a drum grid that saves into the Studio, a mixer view, Check this project (per track), better octave-tolerant originality matching (383 of 384 changed tunes found, 0 of 90 random tunes flagged), a Musipedia link that only opens when clicked, 12 new instruments, 4 new effects and 776 factory presets. The notes for 0.15.0 hold the full list.
 

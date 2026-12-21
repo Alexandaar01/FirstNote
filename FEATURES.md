@@ -16,7 +16,7 @@ Where "Apps" shows initials: L = Logic Pro, F = FL Studio, G = GarageBand, B = B
 | Feature | Apps | FirstNote |
 |---|---|---|
 | Multi-track projects | LFGB | **Done 0.7.0** (up to 6 tracks), more later |
-| Piano roll (click in notes) | LFGB | **Done 0.7.0**; upgrades in v0.12.0 |
+| Piano roll (click in notes) | LFGB | **Done 0.7.0**, zoom and bigger range **0.8.0**; upgrades in v0.12.0 |
 | Step sequencer / pattern grid for drums | LFG | **Done 0.7.0** (4 drum rows), expanded in v0.11.0 |
 | Note length choice, grid snapping | LFGB | **Done 0.7.0** (1/16 to whole); more snaps in v0.12.0 |
 | Move, resize, copy, paste, select notes | LFGB | v0.12.0 |
@@ -155,7 +155,7 @@ Where "Apps" shows initials: L = Logic Pro, F = FL Studio, G = GarageBand, B = B
 | Feature | Apps | FirstNote |
 |---|---|---|
 | Themes, layouts | F | **Done** (colour schemes since 0.6.1); Studio layouts v0.25.0 |
-| Keyboard shortcuts, editable | LFGB | v0.8.0 (fixed set), v0.25.0 (editable) |
+| Keyboard shortcuts, editable | LFGB | **Done 0.8.0** (fixed set: Space, undo, save, arrows), v0.25.0 (editable) |
 | Multiple monitors / detachable windows | LF | v0.25.0 |
 | Templates | LFGB | v0.21.0 |
 | Extension system | F (plug-ins) | v0.25.0 (open-source add-ons) |

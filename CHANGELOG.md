@@ -4,6 +4,21 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.8.0: the Studio gets its own workspace
+
+The Studio now takes over the whole window, like a proper music program, and it is easier to drive from the keyboard.
+
+**What's new**
+- **A dedicated Studio workspace.** Opening the Studio hides the big header and side list, so the song gets the full window. **< Back** returns to the page you came from, and every other page looks as it did.
+- **Tracks panel on the left.** Each track is a small strip with its name, M (mute) and S (solo), a sound menu, a volume slider and an x to remove it. Click a strip to edit that track.
+- **A transport bar on top:** Play, Stop, Undo, a live **bar . beat counter** while the song plays, tempo, and the number of bars. Files (New, Open, Save, WAV, MIDI) sit in a slim bar above it.
+- **A bigger piano roll:** two and a half octaves, and **Zoom -/+** to show 1, 2, 4 or 8 bars at once. The playhead follows the song.
+- **Keyboard shortcuts in the Studio:** **Space** plays or stops, **Ctrl+Z / Cmd+Z** undoes, **Ctrl+S / Cmd+S** saves, and the **left and right arrow keys** move between bars. They never fire while you are typing in the tempo box.
+- Leaving the Studio while a song plays now stops the sound.
+
+**Still true**
+- Your music never leaves your computer. The internet is only used when you click Add, Update, Search or Check for updates. Nothing records unless you click Start.
+
 ## 0.7.0: the Studio. Make a whole song, not just check one
 
 This is the first step of FirstNote becoming a music-making app as well as a melody checker. Everything you could do before still works.

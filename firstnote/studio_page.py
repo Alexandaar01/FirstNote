@@ -10,9 +10,9 @@ from tkinter import filedialog, messagebox
 
 from . import studio
 
-VISIBLE_BARS = 2          # bars shown at once in the editor
-ROWS = 24                 # two octaves of piano-roll rows
-ROW_H = 14
+ZOOMS = (1, 2, 4, 8)      # how many bars the editor can show at once
+ROWS = 30                 # two and a half octaves of piano-roll rows
+ROW_H = 15
 KEY_W = 54
 BLACK = {1, 3, 6, 8, 10}
 
@@ -27,7 +27,8 @@ class StudioPage:
             app.studio_undo = []
             app.studio_selected = 0
             app.studio_page_start = 0     # first bar shown
-            app.studio_low = 60 - 12      # lowest pitch shown (C3)
+            app.studio_low = 48           # lowest pitch shown (C3)
+            app.studio_view = 2           # bars shown at once
             app.studio_len = tk.IntVar(value=1)
         self.play_started = None
         self.play_len = 0.0
@@ -37,6 +38,11 @@ class StudioPage:
     @property
     def p(self):
         return self.app.project
+
+    @property
+    def view(self):
+        """How many bars the editor shows right now."""
+        return min(self.app.studio_view, self.p.bars)
 
     def track(self):
         a = self.app
@@ -62,19 +68,36 @@ class StudioPage:
     # ---- the page ----
 
     def build(self):
+        from .gui import FlatButton
         a, c, p = self.app, self.app.c, self.p
-        top = a.card(a.main)
-        a.label(top, "Studio", "h2").pack(anchor="w")
-        a.label(top, "Make a song: click notes into the piano roll, add drums, mix the tracks, then play it or "
-                     "send it to your DAW as a WAV or MIDI file. Everything here is made on your computer.",
-                "small", wraplength=600).pack(anchor="w", pady=(4, 10))
+        # a slim bar on top: the way back, the song's name, and the files
+        bar = tk.Frame(a.main, bg=c["bg"])
+        bar.pack(fill="x", pady=(0, 8))
+        FlatButton(bar, "< Back", a.leave_studio, a, kind="secondary").pack(side="left")
+        a.label(bar, "Studio", "h2").pack(side="left", padx=(14, 14))
+        self.name_label = a.label(bar, "", "small")
+        self.name_label.pack(side="left")
+        for text, fn in reversed([("New", self.new), ("Open...", self.open_song), ("Save", self.save_song),
+                                  ("WAV...", self.export_wav), ("MIDI...", self.export_midi)]):
+            FlatButton(bar, text, fn, a, kind="secondary").pack(side="right", padx=(6, 0))
+        self.update_name()
+
+        # the transport: play, tempo, length
+        top = a.card(a.main, pady=(0, 10))
         row = tk.Frame(top, bg=c["card"])
         row.pack(fill="x")
+        self.play_btn = FlatButton(row, "Play", self.toggle_play, a)
+        self.play_btn.pack(side="left")
+        FlatButton(row, "Stop", self.stop, a, kind="secondary").pack(side="left", padx=8)
+        FlatButton(row, "Undo", self.undo, a, kind="secondary").pack(side="left")
+        self.clock = tk.Label(row, text="1 . 1", width=7, font=a.f_mono, bg=c["entry"], fg=c["accent2"], pady=6)
+        self.clock.pack(side="left", padx=14)
         a.label(row, "Tempo", "small").pack(side="left")
         self.bpm = tk.StringVar(value=f"{p.bpm:g}")
         e = a.entry(row, self.bpm, width=5)
-        e.pack(side="left", padx=(6, 16), ipady=3)
-        e.bind("<Return>", lambda ev: self.set_tempo())
+        e.pack(side="left", padx=(6, 14), ipady=3)
+        self.tempo_entry = e
+        e.bind("<Return>", lambda ev: (self.set_tempo(), a.root.focus_set()))
         e.bind("<FocusOut>", lambda ev: self.set_tempo())
         a.label(row, "Bars", "small").pack(side="left")
         self.bars = tk.IntVar(value=p.bars)
@@ -82,76 +105,72 @@ class StudioPage:
             tk.Radiobutton(row, text=str(n), value=n, variable=self.bars, command=self.set_bars, font=a.f_small,
                            bg=c["card"], fg=c["text"], selectcolor=c["card2"], activebackground=c["card"],
                            activeforeground=c["text"], highlightthickness=0).pack(side="left")
+        FlatButton(row, "Check my song", self.check_song, a).pack(side="right")
 
-        play = tk.Frame(top, bg=c["card"])
-        play.pack(fill="x", pady=(10, 0))
-        from .gui import FlatButton
-        self.play_btn = FlatButton(play, "Play", self.play, a)
-        self.play_btn.pack(side="left")
-        FlatButton(play, "Stop", self.stop, a, kind="secondary").pack(side="left", padx=8)
-        FlatButton(play, "Undo", self.undo, a, kind="secondary").pack(side="left")
-        FlatButton(play, "Check my song", self.check_song, a).pack(side="right")
-
-        files = tk.Frame(top, bg=c["card"])
-        files.pack(fill="x", pady=(10, 0))
-        for text, fn in [("New", self.new), ("Open...", self.open_song), ("Save", self.save_song),
-                         ("WAV...", self.export_wav), ("MIDI...", self.export_midi)]:
-            FlatButton(files, text, fn, a, kind="secondary").pack(side="left", padx=(0, 8))
-        self.name_label = a.label(top, "", "small")
-        self.name_label.pack(anchor="w", pady=(8, 0))
-        self.update_name()
-
+        cols = tk.Frame(a.main, bg=c["bg"])
+        cols.pack(fill="both", expand=True)
+        left = tk.Frame(cols, bg=c["bg"], width=292)
+        left.pack(side="left", fill="y", padx=(0, 10))
+        left.pack_propagate(False)
+        right = tk.Frame(cols, bg=c["bg"])
+        right.pack(side="left", fill="both", expand=True)
+        self.left = left
         self.build_tracks()
-        self.editor_card = a.card(a.main)
+        self.editor_card = a.card(right, pady=(0, 0))
         self.build_editor()
 
     def update_name(self):
         a = self.app
-        name = os.path.basename(a.project_path) if a.project_path else "A new song (not saved yet)"
-        self.name_label.config(text=name + ("  -  changes not saved" if a.project_dirty and a.project_path else ""))
+        name = os.path.basename(a.project_path) if a.project_path else "New song (not saved yet)"
+        self.name_label.config(text=name + ("  -  not saved" if a.project_dirty else ""))
 
     # ---- track list (mixer) ----
 
     def build_tracks(self):
         from .gui import FlatButton
         a, c = self.app, self.app.c
-        box = a.card(a.main)
+        box = a.card(self.left, pady=(0, 0))
         head = tk.Frame(box, bg=c["card"])
         head.pack(fill="x")
         a.label(head, "Tracks", "h2").pack(side="left")
-        FlatButton(head, "Record a take", a.open_recorder, a, kind="secondary").pack(side="right")
-        FlatButton(head, "+ Melody", lambda: self.add("melody"), a, kind="secondary").pack(side="right", padx=8)
+        FlatButton(head, "+ Melody", lambda: self.add("melody"), a, kind="secondary").pack(side="right")
+        more = tk.Frame(box, bg=c["card"])
+        more.pack(fill="x", pady=(6, 4))
+        FlatButton(more, "Record a take", a.open_recorder, a, kind="secondary").pack(side="left")
         if not any(t.kind == "drums" for t in self.p.tracks):
-            FlatButton(head, "+ Drums", lambda: self.add("drums"), a, kind="secondary").pack(side="right")
+            FlatButton(more, "+ Drums", lambda: self.add("drums"), a, kind="secondary").pack(side="left", padx=6)
         for i, t in enumerate(self.p.tracks):
             sel = i == a.studio_selected
-            row = tk.Frame(box, bg=c["card2"] if sel else c["card"], padx=6, pady=4)
-            row.pack(fill="x", pady=2)
-            icon = {"melody": "Notes", "drums": "Drums", "audio": "Audio"}[t.kind]
-            name = tk.Label(row, text=f"{t.name}  ({icon})", anchor="w", width=17, cursor="hand2", font=a.f_body,
-                            bg=row["bg"], fg=c["text"] if sel else c["muted"])
+            strip = tk.Frame(box, bg=c["card2"] if sel else c["card"], padx=8, pady=6)
+            strip.pack(fill="x", pady=3)
+            l1 = tk.Frame(strip, bg=strip["bg"])
+            l1.pack(fill="x")
+            kind = {"melody": "notes", "drums": "drums", "audio": "audio"}[t.kind]
+            name = tk.Label(l1, text=t.name, anchor="w", cursor="hand2", font=a.f_button,
+                            bg=strip["bg"], fg=c["text"] if sel else c["muted"])
             name.pack(side="left")
-            name.bind("<Button-1>", lambda e, k=i: self.select(k))
-            slot = tk.Frame(row, width=112, height=30, bg=row["bg"])
-            slot.pack(side="left", padx=4)
-            slot.pack_propagate(False)
+            tk.Label(l1, text=kind, font=a.f_small, bg=strip["bg"], fg=c["muted"]).pack(side="left", padx=6)
+            if len(self.p.tracks) > 1:
+                x = tk.Label(l1, text="x", cursor="hand2", font=a.f_button, bg=strip["bg"], fg=c["muted"])
+                x.pack(side="right")
+                x.bind("<Button-1>", lambda e, k=i: self.remove(k))
+            for text, attr in (("S", "solo"), ("M", "mute")):
+                on = getattr(t, attr)
+                b = tk.Label(l1, text=text, width=3, cursor="hand2", font=a.f_button,
+                             bg=c["accent"] if on else c["entry"], fg="#ffffff" if on else c["muted"])
+                b.pack(side="right", padx=2)
+                b.bind("<Button-1>", lambda e, tr=t, at=attr: self.flip(tr, at))
+            for w in (strip, l1, name):
+                w.bind("<Button-1>", lambda e, k=i: self.select(k))
+            l2 = tk.Frame(strip, bg=strip["bg"])
+            l2.pack(fill="x", pady=(4, 0))
             if t.kind == "melody":
                 var = tk.StringVar(value=t.sound)
-                menu = tk.OptionMenu(slot, var, *studio.SOUNDS, command=lambda v, tr=t: self.set_sound(tr, v))
+                menu = tk.OptionMenu(l2, var, *studio.SOUNDS, command=lambda v, tr=t: self.set_sound(tr, v))
                 menu.config(font=a.f_small, bg=c["entry"], fg=c["text"], highlightthickness=0, relief="flat",
-                            activebackground=c["card2"], activeforeground=c["text"])
-                menu.pack(fill="both", expand=True)
-            self.slider(row, t)
-            for text, attr in (("M", "mute"), ("S", "solo")):
-                on = getattr(t, attr)
-                b = tk.Label(row, text=text, width=3, cursor="hand2", font=a.f_button,
-                             bg=c["accent"] if on else c["entry"], fg="#ffffff" if on else c["muted"])
-                b.pack(side="left", padx=2)
-                b.bind("<Button-1>", lambda e, tr=t, at=attr: self.flip(tr, at))
-            if len(self.p.tracks) > 1:
-                x = tk.Label(row, text="Remove", cursor="hand2", font=a.f_small, bg=row["bg"], fg=c["muted"])
-                x.pack(side="right", padx=4)
-                x.bind("<Button-1>", lambda e, k=i: self.remove(k))
+                            activebackground=c["card2"], activeforeground=c["text"], width=6)
+                menu.pack(side="left")
+            self.slider(l2, t)
 
     def slider(self, parent, t):
         """A small flat volume slider (the built-in one looks different on every system)."""
@@ -196,6 +215,8 @@ class StudioPage:
         self.bar_label = a.label(head, "", "small")
         self.bar_label.pack(side="right", padx=8)
         FlatButton(head, "Next", lambda: self.page(+1), a, kind="secondary").pack(side="right")
+        FlatButton(head, "Zoom +", lambda: self.zoom(-1), a, kind="secondary").pack(side="right", padx=(0, 14))
+        FlatButton(head, "Zoom -", lambda: self.zoom(+1), a, kind="secondary").pack(side="right", padx=(0, 6))
         FlatButton(head, "Earlier", lambda: self.page(-1), a, kind="secondary").pack(side="right", padx=6)
         opts = tk.Frame(self.editor_card, bg=c["card"])
         opts.pack(fill="x", pady=(8, 0))
@@ -227,13 +248,13 @@ class StudioPage:
     def update_bar_label(self):
         a = self.app
         first = a.studio_page_start + 1
-        last = min(self.p.bars, a.studio_page_start + VISIBLE_BARS)
+        last = min(self.p.bars, a.studio_page_start + self.view)
         text = f"Bars {first}-{last} of {self.p.bars}" if last > first else f"Bar {first} of {self.p.bars}"
         self.bar_label.config(text=text)
 
     def geometry(self):
         a, p = self.app, self.p
-        steps = min(VISIBLE_BARS, p.bars - a.studio_page_start) * 16
+        steps = min(self.view, p.bars - a.studio_page_start) * 16
         w = max(self.canvas.winfo_width(), 200)
         return steps, KEY_W, (w - KEY_W - 2) / steps
 
@@ -375,13 +396,23 @@ class StudioPage:
             return
         self.edit()
         studio.set_bars(self.p, n)
-        self.app.studio_page_start = min(self.app.studio_page_start, max(0, n - VISIBLE_BARS))
+        self.app.studio_page_start = min(self.app.studio_page_start, max(0, n - self.view))
         self.app.show_page("studio")
 
     def page(self, d):
         a = self.app
-        a.studio_page_start = max(0, min(self.p.bars - 1, a.studio_page_start + d * VISIBLE_BARS))
-        a.studio_page_start -= a.studio_page_start % VISIBLE_BARS
+        a.studio_page_start = max(0, min(self.p.bars - 1, a.studio_page_start + d * self.view))
+        a.studio_page_start -= a.studio_page_start % self.view
+        if self.canvas is None:
+            return
+        self.update_bar_label()
+        self.draw()
+
+    def zoom(self, d):
+        a = self.app
+        i = max(0, min(len(ZOOMS) - 1, ZOOMS.index(a.studio_view) + d))
+        a.studio_view = ZOOMS[i]
+        a.studio_page_start -= a.studio_page_start % self.view
         self.update_bar_label()
         self.draw()
 
@@ -420,10 +451,20 @@ class StudioPage:
         self.play_len = len(y) / studio.SR
         self.tick()
 
+    def toggle_play(self):
+        if self.play_started is None:
+            self.play()
+        else:
+            self.stop()
+
     def stop(self):
         from .notation import stop_playing
         stop_playing()
         self.play_started = None
+        try:
+            self.clock.config(text="1 . 1")
+        except (AttributeError, tk.TclError):
+            pass
         if self.canvas is not None and getattr(self, "playhead", None):
             try:
                 self.canvas.coords(self.playhead, -5, 0, -5, 0)
@@ -431,20 +472,25 @@ class StudioPage:
                 pass
 
     def tick(self):
-        """Move the playhead while the song plays."""
+        """Move the playhead and the bar counter while the song plays."""
         a = self.app
-        if self.play_started is None or a.page_name != "studio" or self.canvas is None:
-            self.play_started = None
+        if self.play_started is None:
+            return
+        if a.page_name != "studio":              # leaving the Studio stops the sound
+            self.stop()
             return
         now = time.time() - self.play_started
         if now > self.play_len:
             self.stop()
             return
-        steps, x0, sw = self.geometry()
-        s = now / self.p.step_seconds - a.studio_page_start * 16
-        if 0 <= s < steps:
-            x = x0 + s * sw
-            self.canvas.coords(self.playhead, x, 0, x, self.height)
+        whole = now / self.p.step_seconds
+        self.clock.config(text=f"{int(whole // 16) + 1} . {int(whole % 16 // 4) + 1}")
+        if self.canvas is not None:
+            steps, x0, sw = self.geometry()
+            s = whole - a.studio_page_start * 16
+            if 0 <= s < steps:
+                x = x0 + s * sw
+                self.canvas.coords(self.playhead, x, 0, x, self.height)
         a.root.after(40, self.tick)
 
     # ---- files ----

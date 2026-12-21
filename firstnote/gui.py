@@ -162,6 +162,7 @@ class App:
         self.recorder = None
         self.rec_window = None
         self.page_name = "check"
+        self.came_from = "check"
         self.project = None            # the Studio song (made when the Studio page first opens)
         self.studio = None
         root.title(f"FirstNote {__version__}")
@@ -203,7 +204,8 @@ class App:
         self.header.pack(fill="x")
         self.header.bind("<Configure>", lambda e: self.draw_header())
 
-        body = tk.Frame(self.root, bg=c["bg"])
+        self._workspace = False
+        body = self.body = tk.Frame(self.root, bg=c["bg"])
         body.pack(fill="both", expand=True)
         self.sidebar = tk.Frame(body, bg=c["bg"], width=190)
         self.sidebar.pack(side="left", fill="y", padx=(18, 0), pady=18)
@@ -228,7 +230,7 @@ class App:
                  font=self.f_small, bg=c["bg"], fg=c["muted"]).pack(side="bottom", anchor="w", padx=14)
 
         # The page area scrolls when a page is taller than the window.
-        outer = tk.Frame(body, bg=c["bg"])
+        outer = self.outer = tk.Frame(body, bg=c["bg"])
         outer.pack(side="left", fill="both", expand=True, padx=(18, 8), pady=18)
         self.scroll = tk.Canvas(outer, bg=c["bg"], highlightthickness=0, bd=0, yscrollincrement=1)
         self.scrollbar = tk.Scrollbar(outer, orient="vertical", command=self.scroll.yview)
@@ -377,7 +379,9 @@ class App:
 
         outer.bind("<Configure>", redraw)
         inner.bind("<Configure>", redraw)
-        outer.pack(fill="x", pady=(0, 14), **pack)
+        opts = dict(fill="x", pady=(0, 14))
+        opts.update(pack)
+        outer.pack(**opts)
         return inner
 
     def label(self, parent, text, kind="body", **kw):
@@ -392,7 +396,28 @@ class App:
                         insertbackground=c["text"], relief="flat", highlightthickness=1,
                         highlightbackground=c["line"], highlightcolor=c["accent"])
 
+    def set_workspace(self, on):
+        """The Studio uses the whole window: the big header and the side list step aside."""
+        if on == self._workspace:
+            return
+        self._workspace = on
+        if on:
+            self.header.pack_forget()
+            self.sidebar.pack_forget()
+            self.outer.pack_configure(padx=(14, 6), pady=10)
+        else:
+            self.header.pack(fill="x", before=self.body)
+            self.sidebar.pack(side="left", fill="y", padx=(18, 0), pady=18, before=self.outer)
+            self.outer.pack_configure(padx=(18, 8), pady=18)
+            self.draw_header()
+
+    def leave_studio(self):
+        self.show_page(self.came_from if self.came_from != "studio" else "check")
+
     def show_page(self, key):
+        if key != self.page_name:
+            self.came_from = self.page_name
+        self.set_workspace(key == "studio")
         self.page_name = key
         for k, b in self.nav.items():
             b.config(bg=self.c["card2"] if k == key else self.c["bg"], fg=self.c["text"] if k == key else self.c["muted"])
@@ -1450,6 +1475,18 @@ class App:
         for n, page in enumerate(("check", "write", "studio", "library", "history", "help", "settings"), 1):
             self.root.bind(f"<{mod}-Key-{n}>", lambda e, k=page: self.show_page(k))
         self.root.bind(f"<{mod}-Return>", lambda e: self.page_name == "write" and self.check_typed())
+        # Studio keys (they do nothing while you are typing in a box)
+        def studio_key(fn):
+            def handler(e):
+                if self.page_name == "studio" and self.studio is not None and e.widget.winfo_class() not in ("Entry", "Text"):
+                    fn()
+                    return "break"
+            return handler
+        self.root.bind("<space>", studio_key(lambda: self.studio.toggle_play()))
+        self.root.bind(f"<{mod}-z>", studio_key(lambda: self.studio.undo()))
+        self.root.bind(f"<{mod}-s>", studio_key(lambda: self.studio.save_song()))
+        self.root.bind("<Left>", studio_key(lambda: self.studio.page(-1)))
+        self.root.bind("<Right>", studio_key(lambda: self.studio.page(+1)))
 
     def remember_recent(self, path):
         from . import settings
@@ -1601,7 +1638,7 @@ class App:
             "No luck with MP3 or M4A? Install the free ffmpeg tool, or export a WAV from your DAW.",
         ]),
         ("Shortcuts", [
-            "Ctrl+O (Cmd+O on a Mac): open a file.   Ctrl+1 to 7: switch pages.",
+            "Ctrl+O (Cmd+O on a Mac): open a file.   Ctrl+1 to 7: switch pages.   In the Studio: Space plays or stops, Ctrl+Z (Cmd+Z) undoes, Ctrl+S (Cmd+S) saves, arrow keys move between bars.",
             "Write notes: A S D F G H J are the white keys, W E T Y U the black keys. Ctrl+Enter checks your melody.",
         ]),
         ("Your privacy", [

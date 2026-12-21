@@ -430,3 +430,60 @@ def test_check_my_song_uses_the_studio_melody(app, monkeypatch):
     app.studio.check_song()
     assert seen == {"n": 8, "label": "Your Studio song"}
     app.project_dirty = False
+
+
+def test_studio_uses_the_whole_window_and_back_returns(app):
+    app.show_page("write")
+    app.root.update()
+    assert app.header.winfo_ismapped() and app.sidebar.winfo_ismapped()
+    app.show_page("studio")
+    app.root.update()
+    assert not app.header.winfo_ismapped() and not app.sidebar.winfo_ismapped()
+    app.studio.canvas.update()
+    assert app.studio.canvas.winfo_width() > 600
+    app.leave_studio()
+    app.root.update()
+    assert app.page_name == "write" and app.header.winfo_ismapped() and app.sidebar.winfo_ismapped()
+    app.show_page("studio")
+    app.show_page("help")                                  # any other page brings the usual layout back
+    app.root.update()
+    assert app.sidebar.winfo_ismapped()
+
+
+def test_studio_space_bar_zoom_and_arrow_keys(app, monkeypatch):
+    from firstnote import studio
+    played = []
+    monkeypatch.setattr("firstnote.notation.play_samples", lambda y, *a, **k: played.append(len(y)))
+    monkeypatch.setattr("firstnote.notation.stop_playing", lambda: played.append("stop"))
+    app.show_page("studio")
+    studio.toggle_note(app.project.tracks[0], 0, 60, 4)
+    studio.set_bars(app.project, 8)
+    app.root.update()
+    app.root.focus_force()
+    app.root.update()
+    app.root.event_generate("<space>")
+    app.root.update()
+    assert played and played[0] != "stop" and app.studio.play_started is not None
+    app.root.event_generate("<space>")
+    app.root.update()
+    assert played[-1] == "stop" and app.studio.play_started is None
+    app.studio.zoom(+1)
+    assert app.studio_view == 4 and app.studio.geometry()[0] == 64
+    app.root.event_generate("<Right>")
+    app.root.update()
+    assert app.studio_page_start == 4
+    app.root.event_generate("<Left>")
+    app.root.update()
+    assert app.studio_page_start == 0
+    app.project_dirty = False
+
+
+def test_space_bar_in_the_tempo_box_does_not_play(app, monkeypatch):
+    app.show_page("studio")
+    app.root.update()
+    entry = [app.studio.tempo_entry]
+    entry[0].focus_force()
+    app.root.update()
+    entry[0].event_generate("<space>")
+    app.root.update()
+    assert app.studio.play_started is None

@@ -53,9 +53,9 @@ Status key: **Done** (published), **Next**, **Planned**.
 
 | Version | Theme | What it adds | Status |
 |---|---|---|---|
-| 0.7.0 | **Studio** (first) | New Studio page: up to 6 tracks, piano roll, drum grid with presets, 5 built-in sounds, volume/mute/solo per track, tempo, 1-8 bars, play/stop with playhead, undo, record a take into a track, hum-to-notes, export WAV and MIDI, save/open `.firstnote` songs, "Check my song" | Done when published |
-| 0.8.0 | **A new home: the Studio workspace** | Dedicated full-window Studio layout (transport bar, track lanes, editor panel, browser panel) with space-bar play, keyboard shortcuts, zoom, scrolling timeline, better theme for the workspace | Next |
-| 0.9.0 | **Instruments I** | Instrument browser; 12+ original synthesized instruments (electric piano, organ, strings, pads, bass, bell, mallet, brass-style, lead) in categories, each with several presets | Planned |
+| 0.7.0 | **Studio** (first) | New Studio page: up to 6 tracks, piano roll, drum grid with presets, 5 built-in sounds, volume/mute/solo per track, tempo, 1-8 bars, play/stop with playhead, undo, record a take into a track, hum-to-notes, export WAV and MIDI, save/open `.firstnote` songs, "Check my song" | **Done** |
+| 0.8.0 | **A new home: the Studio workspace** | Dedicated full-window Studio layout (transport bar, track lanes, editor panel, browser panel) with space-bar play, keyboard shortcuts, zoom, scrolling timeline, better theme for the workspace | **Done** (0.8.0: workspace, tracks panel, transport, zoom, shortcuts; timeline lanes arrive with the arrangement in 0.13.0) |
+| 0.9.0 | **Instruments I** | Instrument browser; 12+ original synthesized instruments (electric piano, organ, strings, pads, bass, bell, mallet, brass-style, lead) in categories, each with several presets | Next |
 | 0.10.0 | **Sound designer** | Own synth: oscillators, envelope (ADSR), filter, LFO, unison, noise; save your own presets | Planned |
 | 0.11.0 | **Beat maker** | Drum machine with 16 pads, several original synthesized kits, per-pad volume/pitch/pan, velocity, swing, probability, pattern bank | Planned |
 | 0.12.0 | **Piano roll pro** | Select/move/resize/copy/paste notes, velocity lane, snap choices, scale highlight and lock, chord stamps, quantize, humanize, transpose | Planned |

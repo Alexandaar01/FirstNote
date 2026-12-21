@@ -663,7 +663,7 @@ class StudioPage:
         def use(_=None):
             self.set_sound_silently(t, state["sound"])
             win.destroy()
-            a.show_page("studio")
+            self.after_sound(t)
 
         def design():
             win.destroy()
@@ -680,7 +680,8 @@ class StudioPage:
         row.pack(fill="x", pady=(12, 0))
         FlatButton(row, "Use this sound", use, a).pack(side="left")
         FlatButton(row, "Hear it again", lambda: self.hear_phrase(state["sound"], t.tune), a, kind="secondary").pack(side="left", padx=8)
-        FlatButton(row, "Design a sound...", design, a, kind="secondary").pack(side="left")
+        if getattr(self, "can_design", True):
+            FlatButton(row, "Design a sound...", design, a, kind="secondary").pack(side="left")
         FlatButton(row, "Cancel", win.destroy, a, kind="secondary").pack(side="right")
         # start on the sound the track has now
         if instruments.is_custom(t.sound):
@@ -702,6 +703,9 @@ class StudioPage:
             for p, _s in state["presets"]:
                 presets.insert("end", p)
             presets.selection_set([p for p, _s in state["presets"]].index(preset))
+
+    def after_sound(self, t):
+        self.app.show_page("studio")
 
     def set_sound_silently(self, t, value):
         self.edit()

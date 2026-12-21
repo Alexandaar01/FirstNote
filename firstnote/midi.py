@@ -70,3 +70,42 @@ def skyline(notes, chord_window=0.03):
             continue
         out.append(n)
     return out
+
+
+def read_all_notes(path):
+    """Return (parts, bpm) with every note of every instrument part kept (chords too), for the Write notes page.
+
+    parts is a list of (name, notes); the drum channel is left out."""
+    import mido
+
+    from .audio import AudioError
+
+    try:
+        mid = mido.MidiFile(path, clip=True)
+    except (OSError, EOFError, ValueError, KeyError, IndexError) as e:
+        raise AudioError(f"{os.path.basename(path)} isn't a MIDI file FirstNote can read (it may be damaged or cut short).") from e
+    active, by_part, names, bpm, t = {}, {}, {}, None, 0.0
+    for track in mid.tracks:
+        for msg in track:
+            if msg.type == "track_name" and msg.name.strip():
+                names.setdefault(id(track), msg.name.strip())
+    t = 0.0
+    chan_name = {}
+    for msg in mid:
+        t += msg.time
+        if msg.type == "set_tempo":
+            bpm = bpm or mido.tempo2bpm(msg.tempo)
+        elif msg.type == "note_on" and msg.velocity > 0 and msg.channel != 9:
+            active[(msg.channel, msg.note)] = t
+        elif msg.type in ("note_off", "note_on") and msg.channel != 9:
+            start = active.pop((msg.channel, msg.note), None)
+            if start is not None:
+                by_part.setdefault(msg.channel, []).append(Note(msg.note, start, max(0.05, t - start)))
+    for track in mid.tracks:                                   # a track's name, when it has one note channel
+        chans = {m.channel for m in track if m.type in ("note_on", "note_off") and m.channel != 9}
+        label = next((m.name.strip() for m in track if m.type == "track_name" and m.name.strip()), "")
+        if len(chans) == 1 and label:
+            chan_name[next(iter(chans))] = label
+    parts = [(chan_name.get(ch, f"Part {i + 1}"), sorted(notes, key=lambda n: (n.start, n.pitch)))
+             for i, (ch, notes) in enumerate(sorted(by_part.items())) if notes]
+    return parts, bpm or 120.0

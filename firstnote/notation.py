@@ -8,6 +8,7 @@ optional length in beats after a colon (default 1 beat):
   - Sharps are '#', flats are 'b'.  Middle C is C4.
   - R is a rest (silence).  A plain number like 60 is a MIDI note number.
   - Bars '|' are allowed for readability and ignored.
+  - A chord joins notes with '+' and plays them together: C4+E4+G4:2 (all share the length).
 
 Beat: one bar of 16 steps, 'x' for a hit and '.' for silence:
 
@@ -29,47 +30,75 @@ class NotationError(ValueError):
     pass
 
 
+def _pitch(m, token):
+    """The MIDI pitch of one matched note token (not a rest)."""
+    if m["num"]:
+        pitch = int(m["num"])
+    else:
+        pitch = NAMES[m["name"].upper()] + 12 * (int(m["oct"]) + 1)
+        pitch += {"#": 1, "♯": 1, "b": -1, "♭": -1}.get(m["acc"], 0)
+    if not 0 <= pitch <= 127:
+        raise NotationError(f"'{token}' is outside the range of notes.")
+    return pitch
+
+
+def _split(token):
+    """'C4+E4+G4:2' -> (['C4', 'E4', 'G4'], '2'). A plain note gives a list of one."""
+    body, _, length = token.partition(":")
+    return body.split("+"), length
+
+
 def parse_melody(text, bpm=120):
-    """Turn melody text into a list of Notes."""
+    """Turn melody text into a list of Notes (a chord gives several Notes with the same start)."""
     beat = 60.0 / bpm
     t, notes = 0.0, []
     for token in text.replace("|", " ").replace(",", " ").split():
-        m = _TOKEN.match(token)
-        if not m:
-            raise NotationError(f"Can't read '{token}'. Write notes like C4, F#4:0.5, Bb3:2 or R for a rest.")
-        length = float(m["len"]) if m["len"] else 1.0
-        if length <= 0:
-            raise NotationError(f"'{token}' needs a length above 0.")
-        if not m["rest"]:
-            if m["num"]:
-                pitch = int(m["num"])
-            else:
-                pitch = NAMES[m["name"].upper()] + 12 * (int(m["oct"]) + 1)
-                pitch += {"#": 1, "♯": 1, "b": -1, "♭": -1}.get(m["acc"], 0)
-            if not 0 <= pitch <= 127:
-                raise NotationError(f"'{token}' is outside the range of notes.")
+        names, ln = _split(token)
+        length = 1.0
+        found = []
+        for name in names:
+            m = _TOKEN.match(name + (":" + ln if ln else ""))
+            if not m or (m["rest"] and len(names) > 1):
+                raise NotationError(f"Can't read '{token}'. Write notes like C4, F#4:0.5, Bb3:2, R for a rest, or C4+E4+G4 for a chord.")
+            length = float(m["len"]) if m["len"] else 1.0
+            if length <= 0:
+                raise NotationError(f"'{token}' needs a length above 0.")
+            if not m["rest"]:
+                found.append(_pitch(m, token))
+        for pitch in found:
             notes.append(Note(pitch, t, length * beat))
         t += length * beat
     return notes
 
 
+# Chord shapes: semitones above the root.
+CHORDS = {"major": (0, 4, 7), "minor": (0, 3, 7), "7th": (0, 4, 7, 10), "min7": (0, 3, 7, 10), "maj7": (0, 4, 7, 11),
+          "sus2": (0, 2, 7), "sus4": (0, 5, 7), "dim": (0, 3, 6), "power": (0, 7, 12)}
+
+
+def chord_token(root, quality, length=None):
+    """The text for a chord on a root pitch, e.g. chord_token(60, 'major') -> 'C4+E4+G4'."""
+    pitches = [root + i for i in CHORDS[quality] if root + i <= 127]
+    text = "+".join(note_name(p) for p in pitches)
+    return text + (f":{length}" if length and length != "1" else "")
+
+
 def transpose_text(text, semitones):
-    """Move every note in the melody text up or down, keeping lengths, rests and bar lines."""
+    """Move every note in the melody text up or down, keeping lengths, rests, chords and bar lines."""
     out = []
     for token in text.split():
-        m = _TOKEN.match(token)
-        if not m or m["rest"]:
-            out.append(token)
-            continue
-        if m["num"]:
-            pitch = int(m["num"])
-        else:
-            pitch = NAMES[m["name"].upper()] + 12 * (int(m["oct"]) + 1)
-            pitch += {"#": 1, "♯": 1, "b": -1, "♭": -1}.get(m["acc"], 0)
-        pitch += semitones
-        if not 0 <= pitch <= 127:
-            raise NotationError("That would move some notes outside the range of notes.")
-        out.append(note_name(pitch) + (f":{m['len']}" if m["len"] else ""))
+        names, ln = _split(token)
+        moved = []
+        for name in names:
+            m = _TOKEN.match(name)
+            if not m or m["rest"]:
+                moved.append(name)
+                continue
+            pitch = _pitch(m, token) + semitones
+            if not 0 <= pitch <= 127:
+                raise NotationError("That would move some notes outside the range of notes.")
+            moved.append(note_name(pitch))
+        out.append("+".join(moved) + (f":{ln}" if ln else ""))
     return " ".join(out)
 
 
@@ -101,16 +130,24 @@ def note_name(pitch):
 
 
 def format_melody(notes, bpm=120):
-    """Turn Notes back into melody text (rests are added for gaps)."""
+    """Turn Notes back into melody text (rests are added for gaps; notes that start together become a chord)."""
     beat = 60.0 / bpm
     out, t = [], 0.0
-    for n in notes:
-        gap = round((n.start - t) / beat * 4) / 4
+    groups = []
+    for n in sorted(notes, key=lambda n: (round(n.start, 4), n.pitch)):
+        if groups and abs(groups[-1][0].start - n.start) < 1e-3:
+            groups[-1].append(n)
+        else:
+            groups.append([n])
+    for g in groups:
+        first = g[0]
+        gap = round((first.start - t) / beat * 4) / 4
         if gap > 0:
             out.append("R" if gap == 1 else f"R:{gap:g}")
-        length = max(0.25, round(n.duration / beat * 4) / 4)
-        out.append(note_name(n.pitch) if length == 1 else f"{note_name(n.pitch)}:{length:g}")
-        t = n.start + length * beat
+        length = max(0.25, round(min(n.duration for n in g) / beat * 4) / 4)
+        name = "+".join(note_name(n.pitch) for n in g)
+        out.append(name if length == 1 else f"{name}:{length:g}")
+        t = first.start + length * beat
     return " ".join(out)
 
 

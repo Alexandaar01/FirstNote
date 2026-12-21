@@ -25,6 +25,7 @@ is in [FEATURES.md](FEATURES.md).
 6. **Every version also brings, as standing items:** a visible look upgrade (cleaner, more advanced, original design), a refined
    icon, a bigger catalogue (more instruments, more effects, more presets, with the counts in the release notes) and improvements to
    what shipped before.
+   **Alex (2026-12-21): every version looks visibly different and better than the one before** (new or reworked screens, polish, refined colours and icon), kept usable so changes improve rather than confuse, with **before and after screenshots** in the release notes. 0.15.0 is the first big redesign.
 
 ## The target
 

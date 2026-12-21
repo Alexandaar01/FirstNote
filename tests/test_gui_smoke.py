@@ -21,6 +21,9 @@ def texts_on_screen(widget):
     return out
 
 
+from firstnote import studio, write_page  # noqa: E402
+
+
 @pytest.fixture
 def app(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
@@ -1047,3 +1050,62 @@ def test_flat_scrollbar_draws_and_moves_the_view(app):
     bar._press(E)
     assert moved and moved[-1][0] == "moveto"
     bar.destroy()
+
+
+def test_write_page_builds_with_parts_chords_scale_lock_and_saves_to_the_studio(app, monkeypatch):
+    from tkinter import messagebox
+    monkeypatch.setattr(messagebox, "showinfo", lambda *a, **k: None)
+    monkeypatch.setattr(messagebox, "showerror", lambda *a, **k: (_ for _ in ()).throw(AssertionError(a)))
+    monkeypatch.setattr(messagebox, "askyesno", lambda *a, **k: True)
+    from firstnote import notation as nt
+    monkeypatch.setattr(nt, "play_samples", lambda *a, **k: None)
+    app.show_page("write")
+    app.melody_text.set("")
+    app.write_chord.set("major")
+    app.press_pitch(60)
+    assert app.melody_text.get() == "C4+E4+G4"
+    app.write_chord.set("off")
+    app.write_key.set("C")
+    app.write_scale.set("Major")
+    assert app.snap_to_scale(61) in (60, 62) and app.snap_to_scale(62) == 62
+    app.melody_text.set("C4 D4 E4 G4")
+    # a drums part and a second notes part
+    app.write_active = 0
+    app.write_parts.append(write_page.Part("drums"))
+    app.write_active = 1
+    app.show_page("write")                                   # the drums grid page
+    app.root.update()
+    assert app.write_grid.winfo_exists() and app.piano is None
+    studio.apply_drum_preset(app.write_parts[1].track, "Backbeat", 16)
+    app.root.update()
+    app.write_active = 0
+    app.show_page("write")
+    assert app.melody_text.get() == "C4 D4 E4 G4"
+    write_page.save_to_studio(app)
+    assert app.page_name == "studio"
+    assert [t.kind for t in app.project.tracks] == ["melody", "drums"]
+    assert app.project.tracks[0].notes[0] == [0, 60, 4]
+    # and back again
+    app.show_page("write")
+    write_page.from_studio(app)
+    assert app.write_parts[0].text == "C4 D4 E4 G4"
+
+
+def _piece():
+    lead = write_page.Part("notes", "Lead", "flute", "C4 D4 E4 G4")
+    bass = write_page.Part("notes", "Bass", "synth_bass", "C2:2 G2:2")
+    kit = write_page.Part("drums")
+    studio.apply_drum_preset(kit.track, "Backbeat", 16)
+    return [lead, bass, kit]
+
+
+def test_write_page_opens_a_midi_file_as_parts(app, tmp_path, monkeypatch):
+    from tkinter import messagebox
+    monkeypatch.setattr(messagebox, "showinfo", lambda *a, **k: None)
+    p = write_page.to_project(_piece(), "100")
+    path = str(tmp_path / "piece.mid")
+    studio.to_midi(p, path)
+    app.show_page("write")
+    write_page.load_midi_parts(app, path)
+    assert len(app.write_parts) >= 2 and all(x.kind == "notes" for x in app.write_parts)
+    assert app.bpm.get() == "100"

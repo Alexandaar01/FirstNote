@@ -75,7 +75,7 @@ def set_window_icon(root, accent="#7c6cff", accent2="#22c1c3"):
             pass
     try:
         from . import icon
-        root._icon_image = tk.PhotoImage(data=icon.tk_data(accent, accent2))
+        root._icon_image = tk.PhotoImage(master=root, data=icon.tk_data(accent, accent2))
     except Exception:                                                       # no numpy mask file: use the picture as shipped
         try:
             root._icon_image = tk.PhotoImage(file=asset("icon-256.png"))
@@ -330,7 +330,7 @@ class App:
         self._workspace = False
         body = self.body = tk.Frame(self.root, bg=c["bg"])
         body.pack(fill="both", expand=True)
-        self.sidebar = tk.Frame(body, bg=c["rail"], width=212)
+        self.sidebar = tk.Frame(body, bg=c["rail"], width=200)
         self.sidebar.pack(side="left", fill="y")
         self.sidebar.pack_propagate(False)
         self.rail_line = tk.Frame(body, bg=c["line"], width=1)
@@ -343,7 +343,7 @@ class App:
             item = NavItem(self.sidebar, self, key, label, self.show_page)
             item.pack(fill="x", padx=10, pady=1)
             self.nav[key] = item
-        tk.Label(self.sidebar, text="●  LOCAL ONLY\nYour music never leaves\nthis computer.", justify="left", anchor="w",
+        tk.Label(self.sidebar, text="●  LOCAL ONLY\nYour music stays on\nthis computer.", justify="left", anchor="w",
                  font=self.f_small, bg=c["rail"], fg=c["muted"]).pack(side="bottom", anchor="w", padx=16, pady=14)
 
         # The page area scrolls when a page is taller than the window.
@@ -410,7 +410,7 @@ class App:
         from . import icon, settings
         accent, accent2 = settings.palette_colors(self.prefs)
         try:
-            self.header_icon = tk.PhotoImage(data=icon.tk_data(accent, accent2)).subsample(5)    # 256 px -> 51 px
+            self.header_icon = tk.PhotoImage(master=self.root, data=icon.tk_data(accent, accent2)).subsample(5)    # 256 px -> 51 px
         except Exception:
             self.header_icon = None
 
@@ -940,101 +940,59 @@ class App:
     # ---------- page: write notes ----------
 
     def page_write(self):
-        c = self.c
-        if not hasattr(self, "melody_text"):
-            self.melody_text = tk.StringVar(value="E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | E4:1.5 D4:0.5 D4:2")
-            self.bpm = tk.StringVar(value="120")
-            self.note_len = tk.StringVar(value="1")
-            self.octave = 4
-            self.redo_stack = []
-            self.taps = []
-            self.beat_steps = [i % 4 == 0 for i in range(16)]
+        from . import write_page
+        write_page.build(self)
 
-        top = self.card(self.main)
-        self.label(top, "Write notes", "h2").pack(anchor="w")
-        self.label(top, "Type notes like C4 D4 E4:0.5 (length in beats after the colon, R = rest), "
-                        "click the piano, or play it with your computer keyboard (A S D F G H J = white keys, "
-                        "W E T Y U = black keys).", "small", wraplength=700).pack(anchor="w", pady=(4, 10))
-        box = self.entry(top, self.melody_text, width=20, font=self.f_mono)
-        box.pack(fill="x", ipady=8)
-        box.bind("<Return>", lambda e: self.check_typed())
-        self.summary = self.label(top, "", "small")
-        self.summary.pack(anchor="w", pady=(6, 0))
-        if getattr(self, "_summary_trace", None):
-            self.melody_text.trace_remove("write", self._summary_trace)
-        self._summary_trace = self.melody_text.trace_add("write", lambda *a: self.update_summary())
-        self.bpm.trace_add("write", lambda *a: self.update_summary())
-        self.update_summary()
+    def scale_pitches(self):
+        """The pitch classes (0-11) of the chosen scale lock, or None when the lock is off."""
+        from . import vocal
+        name = self.write_scale.get()
+        if name == "Off" or name not in vocal.SCALE_NOTES:
+            return None
+        keys = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+        root = keys.index(self.write_key.get()) if self.write_key.get() in keys else 0
+        return {(root + st) % 12 for st in vocal.SCALE_NOTES[name]}
 
-        opts = tk.Frame(top, bg=c["card"])
-        opts.pack(fill="x", pady=(10, 0))
-        self.label(opts, "Tempo (BPM)", "small").pack(side="left")
-        self.entry(opts, self.bpm, width=5).pack(side="left", padx=(6, 6), ipady=3)
-        FlatButton(opts, "Tap", self.tap_tempo, self, kind="secondary").pack(side="left", padx=(0, 18))
-        self.label(opts, "Note length", "small").pack(side="left")
-        for val, name in [("0.25", "1/16"), ("0.5", "1/8"), ("1", "1/4"), ("2", "1/2"), ("4", "whole")]:
-            tk.Radiobutton(opts, text=name, value=val, variable=self.note_len, font=self.f_small, bg=c["card"],
-                           fg=c["text"], selectcolor=c["card2"], activebackground=c["card"],
-                           activeforeground=c["text"], highlightthickness=0).pack(side="left")
-        edit = tk.Frame(top, bg=c["card"])
-        edit.pack(fill="x", pady=(10, 0))
-        self.label(edit, "Move everything", "small").pack(side="left")
-        for text, step in [("Octave down", -12), ("Down 1", -1), ("Up 1", 1), ("Octave up", 12)]:
-            FlatButton(edit, text, lambda st=step: self.transpose(st), self, kind="secondary").pack(side="left", padx=(8, 0))
-        edit2 = tk.Frame(top, bg=c["card"])
-        edit2.pack(fill="x", pady=(10, 0))
-        for text, fn in [("Rest", lambda: self.add_token("R")), ("Undo", self.undo_note),
-                         ("Redo", self.redo_note), ("Clear", self.clear_notes)]:
-            FlatButton(edit2, text, fn, self, kind="secondary").pack(side="left", padx=(0, 8))
-
-        actions = tk.Frame(self.main, bg=c["bg"])
-        actions.pack(fill="x", pady=(0, 14), padx=(0, 14))
-        FlatButton(actions, "Check this melody", self.check_typed, self).pack(side="left")
-        FlatButton(actions, "Play", self.play_typed, self, kind="secondary").pack(side="left", padx=8)
-        FlatButton(actions, "Open MIDI...", self.load_midi, self, kind="secondary").pack(side="right")
-        FlatButton(actions, "Save WAV...", self.save_wav, self, kind="secondary").pack(side="right", padx=8)
-        FlatButton(actions, "Save MIDI...", self.save_midi, self, kind="secondary").pack(side="right")
-
-        keys = self.card(self.main)
-        head = tk.Frame(keys, bg=c["card"])
-        head.pack(fill="x")
-        self.octave_label = self.label(head, "", "small")
-        self.octave_label.pack(side="left")
-        FlatButton(head, "Octave +", lambda: self.shift_octave(1), self, kind="secondary").pack(side="right")
-        FlatButton(head, "Octave -", lambda: self.shift_octave(-1), self, kind="secondary").pack(side="right", padx=6)
-        self.piano = tk.Canvas(keys, height=104, bg=c["card"], highlightthickness=0)
-        self.piano.pack(fill="x", pady=(10, 0))
-        self.piano.bind("<Configure>", lambda e: self.draw_piano())
-
-        beat = self.card(self.main)
-        self.label(beat, "Beat (one bar, click steps to add hits; optional)", "small").pack(anchor="w")
-        self.beat_canvas = tk.Canvas(beat, height=34, bg=c["card"], highlightthickness=0)
-        self.beat_canvas.pack(fill="x", pady=(8, 0))
-        self.beat_canvas.bind("<Configure>", lambda e: self.draw_beat())
-        self.beat_canvas.bind("<Button-1>", self.toggle_step)
-
+    def snap_to_scale(self, pitch):
+        """The nearest pitch inside the scale lock (the same one when the lock is off or already inside)."""
+        allowed = self.scale_pitches()
+        if allowed is None or pitch % 12 in allowed:
+            return pitch
+        for d in (1, 2, 3):
+            for cand in (pitch - d, pitch + d):
+                if cand % 12 in allowed:
+                    return cand
+        return pitch
 
     def draw_piano(self):
         cv, c = self.piano, self.c
         if not cv.winfo_exists() or self.page_name != "write":      # a delayed redraw can arrive after you left the page
             return
         cv.delete("all")
-        self.octave_label.config(text=f"Click a key to add it. Showing C{self.octave} to B{self.octave + 1}.")
+        from .gui import mix as _mix
+        allowed = self.scale_pitches()
+        chord = self.write_chord.get()
+        self.octave_label.config(text=("Click a key to add a " + chord + " chord on it. " if chord != "off" else "Click a key to add it. ")
+                                 + f"Showing C{self.octave} to B{self.octave + 1}.")
         w = cv.winfo_width()
         whites = [0, 2, 4, 5, 7, 9, 11]
         kw = w / 14
         for i in range(14):
             pitch = 12 * (self.octave + 1) + 12 * (i // 7) + whites[i % 7]
-            cv.create_rectangle(i * kw + 1, 0, (i + 1) * kw - 1, 102, fill=c["key_white"], outline=c["line"],
-                                tags=("key", f"p{pitch}"))
+            out = allowed is not None and pitch % 12 not in allowed
+            cv.create_rectangle(i * kw + 1, 0, (i + 1) * kw - 1, 102, fill=_mix(c["key_white"], c["bg"], 0.6) if out else c["key_white"],
+                                outline=c["line"], tags=("key", f"p{pitch}"))
+            if allowed is not None and not out:
+                cv.create_oval(i * kw + kw / 2 - 3, 74, i * kw + kw / 2 + 3, 80, fill=c["accent"], outline="")
             if i % 7 == 0:
-                cv.create_text(i * kw + kw / 2, 88, text=f"C{self.octave + i // 7}", fill="#8a90a0", font=self.f_small)
+                cv.create_text(i * kw + kw / 2, 92, text=f"C{self.octave + i // 7}", fill="#8a90a0", font=self.f_small)
         for i in range(14):
             if i % 7 in (0, 1, 3, 4, 5):
                 pitch = 12 * (self.octave + 1) + 12 * (i // 7) + whites[i % 7] + 1
                 x = (i + 1) * kw
-                cv.create_rectangle(x - kw * 0.3, 0, x + kw * 0.3, 62, fill=c["key_black"], outline=c["key_black"],
-                                    tags=("key", f"p{pitch}"))
+                out = allowed is not None and pitch % 12 not in allowed
+                cv.create_rectangle(x - kw * 0.3, 0, x + kw * 0.3, 62, fill=_mix(c["key_black"], c["bg"], 0.5) if out else c["key_black"],
+                                    outline=c["key_black"], tags=("key", f"p{pitch}"))
         cv.tag_bind("key", "<Button-1>", self.piano_click)
 
     def piano_click(self, event):
@@ -1045,14 +1003,31 @@ class App:
             self.press_pitch(pitch)
 
     def press_pitch(self, pitch):
-        """Add a note from the piano (clicked or typed on the computer keyboard) and play it."""
-        from .notation import note_name
-        self.add_token(note_name(pitch))
+        """Add a note (or a chord) from the piano, clicked or typed on the computer keyboard, and play it in the part's sound."""
+        from . import notation
+        pitch = self.snap_to_scale(pitch)
+        part = self.write_parts[self.write_active]
+        if part.kind != "notes":
+            return
+        chord = self.write_chord.get()
+        length = self.note_len.get()
+        if chord == "off":
+            pitches = [pitch]
+            self.add_token(notation.note_name(pitch))
+        else:
+            pitches = [pitch + i for i in notation.CHORDS[chord] if pitch + i <= 127]
+            self.redo_stack.clear()
+            self.melody_text.set((self.melody_text.get().rstrip() + " " + notation.chord_token(pitch, chord, length)).strip())
         self.flash_key(pitch)
         try:
-            from .notation import play
-            from .notes import Note
-            play([Note(pitch, 0, 0.35)])
+            import numpy as np
+            from . import studio
+            y = np.zeros(int(0.9 * studio.SR), np.float32)
+            for q in pitches:
+                snd = studio.synth_note(q, 0.6, part.sound, tune=part.tune)
+                m = min(len(snd), len(y))
+                y[:m] += (0.5 / max(1, len(pitches)) ** 0.5) * snd[:m]
+            notation.play_samples(y, "firstnote_note.wav")
         except Exception:
             pass  # sound is a nice extra; never block note entry
 
@@ -1141,26 +1116,10 @@ class App:
         self.octave = max(1, min(6, self.octave + d))
         self.draw_piano()
 
-    def draw_beat(self):
-        cv, c = self.beat_canvas, self.c
-        if not cv.winfo_exists() or self.page_name != "write":
-            return
-        cv.delete("all")
-        w = cv.winfo_width()
-        sw = w / 16
-        for i, on in enumerate(self.beat_steps):
-            fill = c["accent"] if on else (c["card2"] if i // 4 % 2 == 0 else c["line"])
-            cv.create_rectangle(i * sw + 2, 2, (i + 1) * sw - 2, 32, fill=fill, outline="")
-
-    def toggle_step(self, event):
-        i = int(event.x / (self.beat_canvas.winfo_width() / 16))
-        if 0 <= i < 16:
-            self.beat_steps[i] = not self.beat_steps[i]
-            self.draw_beat()
-
     def typed(self):
-        """Return (notes, bpm, beat) from the Write notes page, or None after showing the problem."""
-        from .notation import NotationError, parse_beat, parse_melody
+        """Return (notes, bpm, beat) for the melody being written (the open notes part, else the first one), or None after showing the problem."""
+        from . import write_page
+        from .notation import NotationError, parse_melody
         try:
             bpm = float(self.bpm.get())
             if not 20 <= bpm <= 400:
@@ -1168,13 +1127,15 @@ class App:
         except ValueError:
             messagebox.showerror("Tempo", "Tempo must be a number between 20 and 400.")
             return None
+        part = self.write_parts[self.write_active]
+        if part.kind != "notes":
+            part = write_page.lead(self.write_parts) or next((p for p in self.write_parts if p.kind == "notes"), None)
         try:
-            notes = parse_melody(self.melody_text.get(), bpm)
+            notes = parse_melody(part.text if part else "", bpm)
         except NotationError as e:
             messagebox.showerror("Notes", str(e))
             return None
-        beat = parse_beat("".join("x" if s else "." for s in self.beat_steps))
-        return notes, bpm, beat
+        return notes, bpm, write_page.beat_of(self.write_parts)
 
     def check_typed(self):
         t = self.typed()
@@ -1199,32 +1160,41 @@ class App:
         self._finish_check(r)
 
     def play_typed(self):
-        t = self.typed()
-        if t:
-            from .notation import play
-            play(*t)
+        """Play the whole piece (every part, in its own sound)."""
+        from . import write_page
+        from .notation import play_samples
+        p = write_page.make_project(self)
+        if p is None:
+            return
+        if all(not t.notes and not any(any(r) for r in t.pattern.values()) for t in p.tracks):
+            messagebox.showinfo("Play", "Write some notes first.")
+            return
+        from . import studio
+        self.set_status("Playing your piece...")
+        play_samples(studio.render_project(p))
 
     def save_midi(self):
-        t = self.typed()
-        if not t:
+        from . import write_page
+        p = write_page.make_project(self)
+        if not p:
             return
         path = filedialog.asksaveasfilename(defaultextension=".mid", filetypes=[("MIDI file", "*.mid")],
-                                            initialfile="my melody.mid")
+                                            initialfile="my piece.mid")
         if path:
-            from .notation import save_midi
-            save_midi(path, *t)
+            from . import studio
+            studio.to_midi(p, path)
             self.set_status(f"Saved {os.path.basename(path)}. Drag it into your DAW (GarageBand, Logic, FL Studio, BandLab...).")
 
     def save_wav(self):
-        t = self.typed()
-        if not t:
+        from . import write_page
+        p = write_page.make_project(self)
+        if not p:
             return
         path = filedialog.asksaveasfilename(defaultextension=".wav", filetypes=[("WAV audio", "*.wav")],
-                                            initialfile="my melody.wav")
+                                            initialfile="my piece.wav")
         if path:
-            from .audio import save_wav
-            from .notation import render
-            save_wav(path, render(*t))
+            from . import studio
+            studio.export_wav(p, path)
             self.set_status(f"Saved {os.path.basename(path)}.")
 
     def load_midi(self):
@@ -1233,22 +1203,8 @@ class App:
             self._load_midi_into_editor(path)
 
     def _load_midi_into_editor(self, path):
-        from .audio import AudioError
-        from .midi import read_midi
-        from .notation import format_melody
-        try:
-            parts, rhythm = read_midi(path)
-        except AudioError as e:
-            messagebox.showerror("Open MIDI", str(e))
-            return
-        if not parts:
-            messagebox.showinfo("Open MIDI", "That MIDI file has no melody part.")
-            return
-        bpm = rhythm.tempo if rhythm is not None else float(self.bpm.get() or 120)
-        notes = max((n for _, n in parts), key=len)
-        self.melody_text.set(format_melody(notes, bpm))
-        self.bpm.set(f"{bpm:.0f}")
-        self.set_status(f"Opened {os.path.basename(path)}.")
+        from . import write_page
+        write_page.load_midi_parts(self, path)
 
     # ---------- page: library ----------
 

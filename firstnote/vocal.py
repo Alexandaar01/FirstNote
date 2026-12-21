@@ -166,6 +166,11 @@ def tuning_curve(f0, hop, key=0, scale="Major", amount=1.0, speed_ms=30.0, human
     amount = float(np.clip(amount, 0, 1))
     tau = max(speed_ms, 0.0) / 1000.0
     alpha = 1.0 if tau <= 1e-4 else 1.0 - np.exp(-hop / tau)
+    inside = np.zeros(len(f0), bool)
+    for a, b in runs(ok):
+        inside[a:b] = True
+    midi_in[~inside] = np.nan                       # stray blips that are not real pitch are forgotten
+    midi_out[~inside] = np.nan
     for a, b in runs(ok):
         seg = midi_in[a:b].copy()
         bad = np.isnan(seg)
@@ -426,3 +431,12 @@ def detect_key(y, sr=SR):
             elif r > second:
                 second = r
     return best[1], best[2], float(np.clip((best[0] - second) * 4 + 0.3, 0, 1))
+
+
+def graph_data(y, p, sr=SR, seconds=20.0):
+    """What the pitch graph shows: times, the pitch as sung and the pitch after correction (MIDI numbers, NaN where not pitched)."""
+    y = np.asarray(y, np.float64)[:int(seconds * sr)]
+    times, f0, hop = track_f0(y, sr)
+    mi, mo = tuning_curve(f0, hop, key=int(p["key"]), scale=SCALE_NAMES[int(p["scale"]) % len(SCALE_NAMES)], amount=p["amount"],
+                          speed_ms=p["speed"], humanize=p["humanize"], vibrato=p["vibrato"], low=p["low"], high=p["high"], sr=sr)
+    return times, mi, mo

@@ -459,11 +459,11 @@ def _names():
 
 
 _v = _names()
-_add("autotune", "Pitch correction (auto-tune)", "Vocal", [
+_add("autotune", "Auto-tune", "Vocal", [
     P("key", "Key", 0, 11, 0, whole=True, names=_v.KEYS), P("scale", "Scale", 0, len(_v.SCALE_NAMES) - 1, 0, whole=True, names=_v.SCALE_NAMES),
-    P("amount", "Amount", 0, 1, 1.0, "{:.0%}"), P("speed", "Retune speed", 0, 400, 40, "{:.0f} ms"),
+    P("amount", "Amount", 0, 1, 1.0, "{:.0%}"), P("speed", "Retune", 0, 400, 40, "{:.0f} ms"),
     P("humanize", "Humanize", 0, 1, 0.2, "{:.0%}"), P("vibrato", "Vibrato", 0, 1.5, 1.0, "{:.0%}"),
-    P("low", "Lowest note", 24, 72, 36, whole=True, names=_v.NOTE_NAMES), P("high", "Highest note", 60, 108, 96, whole=True, names=_v.NOTE_NAMES)], _vocal("autotune"), {
+    P("low", "Low note", 24, 72, 36, whole=True, names=_v.NOTE_NAMES), P("high", "High note", 60, 108, 96, whole=True, names=_v.NOTE_NAMES)], _vocal("autotune"), {
         "Natural": dict(amount=0.6, speed=130, humanize=0.5, vibrato=1.0), "Subtle fix": dict(amount=0.45, speed=170, humanize=0.6, vibrato=1.0),
         "Pop": dict(amount=0.85, speed=45, humanize=0.2, vibrato=1.0), "Hip hop / trap": dict(amount=1.0, speed=12, humanize=0.0, vibrato=0.7, scale=1),
         "R&B": dict(amount=0.8, speed=75, humanize=0.3, vibrato=1.15), "Rock": dict(amount=0.55, speed=95, humanize=0.5, vibrato=1.0),

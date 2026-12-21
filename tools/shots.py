@@ -71,4 +71,22 @@ root.update()
 app.studio.rack_window.win.geometry("+60+60")
 root.update()
 subprocess.run(["import", "-window", "root", os.path.join(out, f"{version}-effects.png")], check=True)
+
+# the auto-tune window with its pitch graph, on a made-up singing voice
+app.studio.rack_window.close(refresh=False)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+from test_vocal import make_voice  # noqa: E402
+voice = make_voice([(60.4, 0.7), (62.3, 0.6), (63.65, 0.7), (65.4, 0.6), (67.0, 0.8), (65.2, 0.6), (64.3, 0.7)], vib_cents=18)
+vox = studio.add_track(p, "audio", "Lead vocal", audio=voice)
+vox.rack = [rack.new_effect("autotune", "Pop"), rack.new_effect("compressor", "Vocal"), rack.new_effect("reverb", "Vocal plate")]
+app.studio_selected = len(p.tracks) - 1
+app.show_page("studio")
+root.update()
+app.studio.open_rack(vox)
+root.update()
+w = app.studio.rack_window
+w.win.geometry("+60+30")
+w.show_graph()
+root.update()
+subprocess.run(["import", "-window", "root", os.path.join(out, f"{version}-autotune.png")], check=True)
 root.destroy()

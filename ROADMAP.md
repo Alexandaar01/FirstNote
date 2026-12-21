@@ -83,7 +83,7 @@ Each line is a theme plus the other things that ship with it. The standing items
 improvements) are in every version and are not repeated below.
 
 - **0.13.1 Polish and fixes.** Fixes for anything found by the Mac check of 0.13.0, icon v3, cleaner Studio look, more presets and effect presets. *Then pause until Alex says continue.*
-- **0.14.0 Vocal tuning, voice effects and comping.** *In progress.*
+- **0.14.0 Vocal tuning, voice effects and comping.** *Test version pushed (see docs/RESUME.md).*
   **Auto-tune version 1** as a rack effect (key and scale with key finder, 10 genre presets, amount, retune speed, humanize, vibrato keep, note range, bypass and A/B,
   formants kept), harmonizer, robot voice, vocoder, 19 vocal chains, **comping** (pick the best bar from each take), 14 more instruments, tidier look.
 - **0.15.0 Channel rack, patterns and the mixer (the FL Studio-style core).**

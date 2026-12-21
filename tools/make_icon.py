@@ -4,7 +4,7 @@
 
 Writes assets/icon-masks.npz (the shapes, so the app can recolour the icon), assets/icon.png (1024), icon-256.png, icon.ico (Windows, 16-256), icon.icns (Mac, 16-1024)
 and docs/icon.png for the website. The picture: a clean rounded square in the app's purple-to-teal
-gradient with a soft gloss and a lit edge (version 2, 0.12.0), with a white music note and two sound-wave arcs.
+gradient with a soft gloss and a lit edge (version 2, 0.12.0), with a white music note, two sound-wave arcs and a small row of level bars (version 3, 0.14.0).
 """
 
 import io
@@ -51,6 +51,10 @@ def layers():
     for r, a in ((125, 235), (205, 150)):
         box = [p(560 - r + 120, 600 - r), p(560 + r + 120, 600 + r)]
         d.arc(box, -42, 42, fill=(255, 255, 255, a), width=int(30 * u))
+    # Version 3 (0.14.0): a little row of level bars under the note, like a studio meter.
+    for i, h in enumerate((54, 92, 132, 84, 46)):
+        x = 352 + i * 62
+        d.rounded_rectangle([p(x, 868 - h), p(x + 30, 868)], radius=15 * u, fill=(255, 255, 255, 170))
     # Version 2 polish (0.12.0): a soft gloss across the top and a thin lit edge, so the icon looks like glass.
     top = Image.linear_gradient("L").rotate(180).resize((S, S))                          # white at the top, black at the bottom
     top = top.point(lambda v: max(0, v - 120) * 0.55)                                    # only the top half glows

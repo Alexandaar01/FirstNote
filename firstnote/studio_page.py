@@ -88,7 +88,7 @@ class StudioPage:
             from . import icon, settings
             accent, accent2 = settings.palette_colors(a.prefs)
             self.bar_icon = tk.PhotoImage(master=a.root, data=icon.tk_data(accent, accent2)).subsample(8)   # 256 px -> 32 px
-            tk.Label(bar, image=self.bar_icon, bg=c["bg"], bd=0).pack(side="left", padx=(14, 0))
+            tk.Label(bar, image=self.bar_icon, bg=c["bg"], bd=0).pack(side="left", padx=(10, 0))
         except Exception:                                               # no icon file: the title is enough
             self.bar_icon = None
         a.label(bar, "FirstNote Studio", "h2").pack(side="left", padx=(8, 12))
@@ -159,7 +159,7 @@ class StudioPage:
 
     def update_name(self):
         a = self.app
-        name = os.path.basename(a.project_path) if a.project_path else "New song (not saved yet)"
+        name = os.path.basename(a.project_path) if a.project_path else "New song"
         self.name_label.config(text=name + ("  -  not saved" if a.project_dirty else ""))
 
     # ---- track list (mixer) ----

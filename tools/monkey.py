@@ -34,6 +34,9 @@ messagebox.askyesnocancel = lambda *a, **k: rnd.choice([True, False, None])
 filedialog.asksaveasfilename = lambda **k: os.path.join(tmp, rnd.choice(["a", "b"]) + (k.get("defaultextension") or ".x"))
 filedialog.askopenfilename = lambda **k: rnd.choice(["", os.path.join(tmp, "a.firstnote"), os.path.join(tmp, "nothing.mid")])
 filedialog.askdirectory = lambda **k: ""
+from tkinter import colorchooser  # noqa: E402
+
+colorchooser.askcolor = lambda *a, **k: rnd.choice([(None, None), ((10, 200, 120), "#0ac878")])      # no real colour picker
 simpledialog.askstring = lambda *a, **k: rnd.choice(["", "Name", "x" * 50])
 notation.play_samples = lambda *a, **k: None
 notation.stop_playing = lambda: None

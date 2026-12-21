@@ -4,6 +4,43 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.14.0: auto-tune, voice effects and comping
+
+**118 instruments, 24 effects, 697 factory presets.** This version is about the voice: pitch correction, harmonies, voice effects and combining your best takes.
+
+![The auto-tune window: genre presets, knobs, the key finder and the pitch graph](https://raw.githubusercontent.com/Alexandaar01/FirstNote/main/docs/shots/0.14.0-autotune.png)
+![FirstNote Studio](https://raw.githubusercontent.com/Alexandaar01/FirstNote/main/docs/shots/0.14.0-studio.png)
+
+**What's new**
+- **Auto-tune (pitch correction), made for FirstNote.** It is a new effect in the rack (Vocal group) for any recorded or played track.
+  - **Key and Scale** (major, minor, chromatic, major and minor pentatonic, blues, dorian, mixolydian, harmonic minor), with **Find the key**, which listens to the track and sets them for you.
+  - **Amount** (how far toward the note), **Retune** speed (0 ms hard snap up to 400 ms natural), **Humanize** (keeps a little of your own drift), **Vibrato** (0 flattens it, 100% keeps yours, up to 150% exaggerates it) and **Low note** and **High note** (notes outside the range are left alone).
+  - **10 genre presets:** Natural, Subtle fix, Pop, Hip hop / trap, R&B, Rock, Country, Electronic, Hard snap and Gospel.
+  - **Show pitch graph** draws the pitch as sung (grey) and as corrected (colour) over the notes of the scale, so you can see what it does. **Hear it** and **Hear without it** give you an instant A/B, and the dot on the effect bypasses it.
+  - The vowel is kept: the voice does not turn into a chipmunk. Breaths and consonants are left exactly as recorded.
+- **Harmonizer:** one or two extra voices a number of scale steps above or below (a third, a fifth, an octave), with spread, level and the original. 8 presets: Third above, Third below, Fifth above, Octave up, Octave down, Choir, Doubler, Low and high.
+- **Robot voice:** holds every note on one pitch (the voice's own middle note, plus or minus 7 semitones), 5 presets.
+- **Vocoder:** a synth chord that "speaks" in your voice (6 chord types, 8 to 32 bands, breath for consonants), 5 presets.
+- **19 new vocal chains** in the Preset menu, such as Auto-tune pop, Trap auto-tune, R&B tuned, Natural fix, Hard snap, Gospel choir, Third harmony, Doubled, Vocoder band, Synth choir. (Chains total 75, effect presets 103.)
+- **Comping:** record several takes (each becomes its own track), press **Comp takes...** and click the best take for every bar. You see a small waveform of every take in every bar. **Hear comp** plays it and **Make comp** puts the result on a new track, with a short crossfade where takes meet so there is no click.
+- **14 new instruments (118 in all, 458 presets):** theremin-style lead, gospel choir, children's choir, vowel pad, overtone singing, hammered dulcimer, balalaika, pedal steel, analog brass, sine sub, square bass, steel pan, chapel bells and glass harmonica.
+- **Icon version 3:** the same note and sound waves, now with a small row of level bars under the note, like a studio meter. All sizes are redrawn for Mac, Windows and Linux.
+- **Look:** a pitch graph in the auto-tune window, vocal effects with their own colour in the rack, and the Studio top bar is one tidy row again. (0.13.1 made it a little taller, so on a Mac the drum view needed a small scroll at the default window size. Found by the Mac test of 0.13.1.)
+
+**Honest note on the voice tools**
+- The auto-tune is original maths, not a copy of any commercial tuner. We tested it on generated singing voices: notes up to half a semitone out of tune landed within about 6 cents of the wanted note, the vowel stayed the same, and no clicks appeared. It works best on one clean voice or instrument at a time. Noisy recordings, whispers, fast wide pitch jumps and several voices at once can sound rough. It is not the same as the top paid tools, and we will keep improving it (version 2 is planned for 0.20.0).
+- Pitch moves of more than about 7 semitones down get a slightly buzzy sound (a limit of the method). Normal tuning moves are small.
+- A song in C major and one in A minor use the same notes, so Find the key can pick the relative key. Check it by ear.
+- Effects are applied when you press Play or export, not live while you sing. Live monitoring with effects is planned for the recording view in 0.17.0.
+
+**Still true**
+- Your music never leaves your computer. The internet is only used when you click Add, Update, Search or Check for updates. Nothing records unless you click Start.
+- Songs from earlier versions open exactly as before.
+
+**Checked before release:** automated tests (new ones check the pitch listener on sung notes, that out-of-tune notes snap to the key, amount, retune speed, vibrato, range and key and scale, that the vowel and loudness are kept with no clicks, that noise, silence and very short sounds pass through untouched, every genre preset, the harmonizer's intervals, the robot's single pitch, the vocoder, the comping maths and window, the key finder, A/B and the pitch graph), the random-click test (which now also opens the rack, tune, preset and sound windows), the self-check, and the built app is started on GitHub's Mac, Windows and Linux computers. This version is held back as a test version and made public only after a check on a real Mac.
+
+**Windows testing:** Windows was tested on GitHub's Windows computers only (full tests, the Studio click-through, and starting the built FirstNote-Studio.exe), not on a personal PC.
+
 ## 0.13.1: the effects rack and the Preset menu (0.13.0 was a test version and never public)
 
 **Why 0.13.1 and not 0.13.0:** 0.13.0 was built as a test version, and the check on a real Mac found one problem: after you saved your own preset, the Presets window told you to look under a "Mine" tag, but the tag row was cut off and the tag was not visible. We did not publish it. 0.13.1 is the same release with that fixed: there is now a **Mine** button next to Favourites that lists only your own presets, and the tag row only shows as many tags as fit. Everything below is in 0.13.1.

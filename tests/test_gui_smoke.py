@@ -514,7 +514,7 @@ def test_sound_browser_picks_an_instrument_and_preset(app, monkeypatch):
     groups.selection_set(instruments.CATEGORIES.index("Mallets"))
     groups.event_generate("<<ListboxSelect>>")
     app.root.update()
-    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells"]
+    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica"]
     insts.selection_set(0)
     insts.event_generate("<<ListboxSelect>>")
     app.root.update()
@@ -973,3 +973,58 @@ def test_comp_window_picks_bars_and_makes_a_new_track(app, monkeypatch):
     w.make()
     app.root.update()
     assert len(app.project.tracks) == count + 1 and app.project.tracks[-1].name == "Comp" and app.studio.comp_window is None
+
+
+def test_rack_window_hears_without_the_effect_and_finds_the_key(app, monkeypatch):
+    import numpy as np
+    from firstnote import rack, studio, vocal
+    heard = []
+    monkeypatch.setattr("firstnote.notation.play_samples", lambda y, *a, **k: heard.append(np.asarray(y).copy()))
+    app.show_page("studio")
+    app.root.update()
+    sr = studio.SR
+    t = np.arange(int(3 * sr)) / sr                                 # a steady A3 'voice'
+    wave = sum(np.sin(2 * np.pi * 220 * h * t) / h for h in range(1, 12)).astype(np.float32) * 0.2
+    tr = studio.add_track(app.project, "audio", "Vocal", audio=wave)
+    tr.rack = [rack.new_effect("filter", "Dark")]
+    app.studio_selected = len(app.project.tracks) - 1
+    app.show_page("studio")
+    app.root.update()
+    app.studio.open_rack(tr)
+    app.root.update()
+    w = app.studio.rack_window
+    w.hear()
+    w.hear_dry()
+    n = min(len(heard[0]), len(heard[1]))
+    assert len(heard) == 2 and np.abs(heard[0][:n] - heard[1][:n]).max() > 0.05      # with the dark filter vs without it: different sound
+    assert tr.rack[0]["on"] is True                                   # the real song was not changed
+    w.add("autotune")
+    app.root.update()
+    w.find_key()
+    app.root.update()
+    assert tr.rack[-1]["p"]["key"] == 9 and "A" in w.key_note.cget("text")     # A is the note that is sung
+    w.close()
+
+
+def test_autotune_pitch_graph_draws_for_a_voice_and_explains_when_empty(app):
+    import numpy as np
+    from firstnote import rack, studio
+    app.show_page("studio")
+    app.root.update()
+    sr = studio.SR
+    t = np.arange(int(2 * sr)) / sr
+    voice = sum(np.sin(2 * np.pi * 233 * h * t) / h for h in range(1, 10)).astype(np.float32) * 0.2
+    tr = studio.add_track(app.project, "audio", "Vocal", audio=voice)
+    tr.rack = [rack.new_effect("autotune", "Pop")]
+    app.studio_selected = len(app.project.tracks) - 1
+    app.show_page("studio")
+    app.studio.open_rack(tr)
+    app.root.update()
+    w = app.studio.rack_window
+    w.show_graph()
+    app.root.update()
+    assert len(w.graph.find_all()) > 5                                  # note lines and two pitch lines
+    tr.audio = np.zeros(2000, np.float32)
+    w.show_graph()
+    assert any("Nothing to show" in w.graph.itemcget(i, "text") for i in w.graph.find_all() if w.graph.type(i) == "text")
+    w.close()

@@ -87,7 +87,7 @@ Where "Apps" shows initials: L = Logic Pro, F = FL Studio, G = GarageBand, B = B
 |---|---|---|
 | Record from the microphone | LFGB | **Done** (since 0.4; clicked on purpose, red banner, in memory only) and into Studio 0.7.0 |
 | Many audio tracks | LFGB | Up to 6 tracks in 0.7.0, raised in later versions |
-| Multi-take recording, comping, quick swipe | LGB | v0.14.0 |
+| Multi-take recording, comping, quick swipe | LGB | **Done 0.14.0** (comping window: best take per bar, crossfaded); swipe on the timeline in v0.16.0 |
 | Punch-in/out | LFG | v0.17.0 |
 | Record MIDI | LFGB | v0.17.0 |
 | Record knob/Smart Control movements | LG | v0.17.0 (automation recording) |
@@ -100,7 +100,7 @@ Where "Apps" shows initials: L = Logic Pro, F = FL Studio, G = GarageBand, B = B
 | Waveform editor: trim, split, fade, gain | LFGB | v0.17.0 |
 | Time-stretch (Flex Time) | LFGB | v0.17.0 (simple version) |
 | Pitch shift / pitch editing (Flex Pitch) | LF | v0.17.0 (shift), v0.14.0 (correction) |
-| Pitch correction on vocals | LB | v0.14.0 (offline, simple) |
+| Pitch correction on vocals | LB | **Done 0.14.0** (auto-tune v1: key/scale, 10 genre presets, retune speed, humanize, vibrato, range, A/B, pitch graph, key finder); version 2 in v0.20.0 |
 | Smart tempo (match audio to project) | LB | v0.19.0 |
 | Reverse, normalize, slice | LFG | v0.17.0 |
 | Stem splitting (vocals, drums, bass...) | LF B | **Out of reach as built-in** (models are hundreds of MB). Maybe an optional add-on later. |

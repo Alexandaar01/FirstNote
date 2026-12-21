@@ -4,9 +4,7 @@
 
 ## State
 - **Public latest: 0.13.1** (published through the gate on 2026-12-21: GitHub build green on 3 systems + Mac check passed).
-- **In progress: 0.14.0**: vocal tuning and voice effects. Done so far (committed on main): `firstnote/vocal.py` (pitch tracking, PSOLA correction, harmonizer, robot, vocoder, key finder),
-  4 new rack effects (autotune with 10 genre presets, harmonizer, robot, vocoder), 19 vocal chains, comping window (`comp_page.py`, `studio.comp`), 14 more instruments, tests (`tests/test_vocal.py` etc.).
-  Still to do: A/B and "Find key" buttons in the rack window, icon v3, look upgrade, release notes v0.14.0 + CHANGELOG + FEATURES + README/Help, shots, full checks, then the gate.
+- **0.14.0 is pushed as a test version (pre-release); next: wait for the 3-system build, Mac check, then publish.** It has auto-tune, harmonizer, robot, vocoder, vocal chains, comping, 14 instruments, icon v3. After it: 0.15.0 (see ROADMAP.md).
 - **The plan to 0.20.1 is in ROADMAP.md** (Alex asked for an FL Studio + BandLab style revamp: channel rack, patterns, mixer, playlist, recording view; 44.1 kHz stereo engine arrives in 0.15.0).
 
 ## The gate (every version)

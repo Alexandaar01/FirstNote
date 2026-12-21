@@ -2,6 +2,8 @@
 
 import tkinter as tk
 
+import numpy as np
+
 from . import rack
 from .widgets import Knob
 
@@ -39,6 +41,7 @@ class RackWindow:
         FlatButton(row, "+ Add effect", self.add_menu, a).pack(side="left")
         FlatButton(row, "Presets...", lambda: page.open_presets("chain" if self.target != "master" else "master"), a, kind="secondary").pack(side="left", padx=8)
         FlatButton(row, "Hear it", self.hear, a, kind="secondary").pack(side="left")
+        FlatButton(row, "Hear without it", self.hear_dry, a, kind="secondary").pack(side="left", padx=8)
         FlatButton(row, "Done", self.close, a, kind="secondary").pack(side="right")
         self.refresh()
         win.protocol("WM_DELETE_WINDOW", self.close)
@@ -119,6 +122,16 @@ class RackWindow:
                         whole=prm.whole, on_press=self.page.edit, show=prm.show if prm.names else None)
             knob.pack(side="left", padx=1)
             self.knobs[prm.key] = knob
+        if e["type"] in ("autotune", "harmonizer"):
+            from .gui import FlatButton
+            self.key_note = a.label(self.panel, "", "small", wraplength=360)
+            row = tk.Frame(self.panel, bg=c["card"])
+            row.pack(anchor="w", pady=(8, 2))
+            FlatButton(row, "Find the key", self.find_key, a, kind="secondary").pack(side="left")
+            if e["type"] == "autotune":
+                FlatButton(row, "Show pitch graph", self.show_graph, a, kind="secondary").pack(side="left", padx=8)
+            self.key_note.pack(anchor="w")
+            self.graph = tk.Canvas(self.panel, width=420, height=150, bg=c["entry"], highlightthickness=0)
 
     # ---- actions ----
 
@@ -192,6 +205,94 @@ class RackWindow:
         self.index = len(items) - 1
         self.app.project_dirty = True
         self.refresh()
+
+    def show_graph(self):
+        """Draw the pitch as sung (grey) and as corrected (colour) over the scale's notes."""
+        from . import studio, vocal
+        from .gui import mix
+        a, c = self.app, self.app.c
+        e = self.items()[self.index]
+        if self.target == "master":
+            audio = studio.render_project(self.page.p)
+        else:
+            t = self.target
+            audio = t.audio if t.kind == "audio" and t.audio is not None else studio.render_track(self.page.p, t)
+        cv = self.graph
+        cv.pack(anchor="w", pady=(6, 0))
+        cv.delete("all")
+        if audio is None or len(audio) < 4096:
+            cv.create_text(10, 10, anchor="nw", text="Nothing to show yet: record or play a voice on this track.", fill=c["muted"], font=a.f_small)
+            return
+        times, mi, mo = vocal.graph_data(audio, e["p"])
+        ok = ~np.isnan(mi)
+        if ok.sum() < 5:
+            cv.create_text(10, 10, anchor="nw", text="No clear pitch was heard in this track.", fill=c["muted"], font=a.f_small)
+            return
+        lo, hi = float(np.nanmin(mi)) - 1.5, float(np.nanmax(mi)) + 1.5
+        if hi - lo < 5:
+            lo, hi = lo - 1.5, hi + 1.5
+        W, H = 420, 150
+        X = lambda t: 6 + (W - 12) * (t - times[0]) / max(times[-1] - times[0], 1e-6)
+        Y = lambda m: H - 6 - (H - 12) * (m - lo) / max(hi - lo, 1e-6)
+        allowed = set((int(e["p"]["key"]) + s) % 12 for s in vocal.SCALE_NOTES[vocal.SCALE_NAMES[int(e["p"]["scale"]) % len(vocal.SCALE_NAMES)]])
+        last = -1e9
+        for m in range(int(np.ceil(hi)), int(np.floor(lo)) - 1, -1):
+            if m % 12 in allowed:
+                strong = m % 12 == int(e["p"]["key"])
+                cv.create_line(6, Y(m), W - 6, Y(m), fill=c["muted"] if strong else c["line"])
+                if Y(m) - last >= 16 and 0 <= m < 128:                 # a label only where there is room for it
+                    cv.create_text(W - 8, Y(m) - 1, anchor="se", text=vocal.NOTE_NAMES[m], fill=c["muted"], font=a.f_small)
+                    last = Y(m)
+        for series, colour, width in ((mi, mix(c["muted"], c["text"], 0.5), 2), (mo, c["accent2"], 2)):
+            pts, prev = [], None
+            for t, m in zip(times, series):
+                if np.isnan(m):
+                    if len(pts) >= 4:
+                        cv.create_line(pts, fill=colour, width=width)
+                    pts = []
+                    continue
+                pts += [X(t), Y(m)]
+            if len(pts) >= 4:
+                cv.create_line(pts, fill=colour, width=width)
+        cv.create_text(8, 6, anchor="nw", text="grey: as sung   colour: corrected", fill=c["muted"], font=a.f_small)
+
+    def hear_dry(self):
+        """A/B: play the same thing with the effect you are editing switched off."""
+        from . import studio
+        project = studio.copy_project(self.page.p)
+        if self.target == "master":
+            items, idx = project.master, None
+        else:
+            idx = self.page.p.tracks.index(self.target)
+            items = project.tracks[idx].rack
+        if 0 <= self.index < len(items):
+            items[self.index]["on"] = False
+        if idx is None:
+            self.page.hear_song(project)
+        else:
+            self.page.hear_track(project.tracks[idx], project)
+
+    def find_key(self):
+        """Listen to the track and set the Key and Scale knobs of the effect."""
+        from . import studio, vocal
+        if self.target == "master":
+            audio = studio.render_project(self.page.p)
+        else:
+            t = self.target
+            audio = t.audio if t.kind == "audio" and t.audio is not None else studio.render_track(self.page.p, t)
+        found = vocal.detect_key(audio) if audio is not None and len(audio) else None
+        if found is None:
+            self.key_note.config(text="Could not hear a clear pitch. Sing or play a little more, then try again.")
+            return
+        key, scale, sure = found
+        self.page.edit()
+        e = self.items()[self.index]
+        e["p"]["key"], e["p"]["scale"] = key, 0 if scale == 0 else 1
+        self.app.project_dirty = True
+        word = "very likely" if sure > 0.6 else "probably" if sure > 0.3 else "maybe"
+        name = f"{vocal.KEYS[key]} {'major' if scale == 0 else 'minor'}"
+        self.refresh()
+        self.key_note.config(text=f"It sounds {word} like {name}. (A song in C major and one in A minor use the same notes, so check by ear.)")
 
     def hear(self):
         if self.target == "master":

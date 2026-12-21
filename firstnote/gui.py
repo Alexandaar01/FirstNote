@@ -1413,12 +1413,14 @@ class App:
                    kind="primary" if self.prefs.get("theme") == "light" else "secondary").pack(side="left", padx=8)
         self.label(look, "Colours (these also colour the app icon, the header and the Dock or taskbar icon while "
                          "FirstNote Studio is open)", "small", wraplength=640).pack(anchor="w", pady=(14, 6))
-        swatches = tk.Frame(look, bg=c["card"])
-        swatches.pack(anchor="w")
         from . import settings
-        for name, (label, a1, a2) in settings.PALETTES.items():
-            self._swatch(swatches, name, label, a1, a2)
-        self._swatch(swatches, "custom", "Custom", *settings.palette_colors({**self.prefs, "palette": "custom"}))
+        samples = [(name, label, a1, a2) for name, (label, a1, a2) in settings.PALETTES.items()]
+        samples.append(("custom", "Custom", *settings.palette_colors({**self.prefs, "palette": "custom"})))
+        for start in range(0, len(samples), 5):               # five to a row so the page never gets wider than the window
+            swatches = tk.Frame(look, bg=c["card"])
+            swatches.pack(anchor="w", pady=(0, 6))
+            for name, label, a1, a2 in samples[start:start + 5]:
+                self._swatch(swatches, name, label, a1, a2)
         row2 = tk.Frame(look, bg=c["card"])
         row2.pack(anchor="w", pady=(10, 0))
         FlatButton(row2, "Pick my own colours...", self.pick_custom_colors, self, kind="secondary").pack(side="left")
@@ -1428,7 +1430,7 @@ class App:
 
         search = self.card(self.main)
         self.label(search, "Web search", "body").pack(anchor="w")
-        self.label(search, "Choose one or more search engines and the browser that opens them.", "small").pack(anchor="w", pady=(2, 8))
+        self.label(search, "Choose one or more search engines and the browser that opens them.", "small", wraplength=640).pack(anchor="w", pady=(2, 8))
         FlatButton(search, "Search engines...", self.search_settings, self, kind="secondary").pack(anchor="w")
 
         upd = self.card(self.main)
@@ -1459,7 +1461,7 @@ class App:
                         f"{data_dir()}", "small", wraplength=640).pack(anchor="w", pady=(8, 0))
 
         about = self.card(self.main)
-        self.label(about, f"FirstNote Studio {__version__} · Copyright (c) 2026 Jamir Alexander Mack · MIT license", "small").pack(anchor="w")
+        self.label(about, f"FirstNote Studio {__version__} · Copyright (c) 2026 Jamir Alexander Mack · MIT license", "small", wraplength=640).pack(anchor="w")
         self.label(about, "Your music is analysed on this computer and never uploaded. The app only goes online "
                           "when you click Download, Search or Check for updates.", "small", wraplength=640).pack(anchor="w", pady=(4, 0))
 

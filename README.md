@@ -52,7 +52,7 @@ the length in beats, default 1; `R` is a rest; `|` bar lines are optional). From
 
 Open **Studio** (it takes over the whole window; **< Back** returns) to build a song with up to 6 tracks. Click notes into the **piano roll** (pick a note length first), fill the
 **drum grid** by hand or with a preset (Four on the floor, Backbeat, Hip hop, Half time), choose a sound for each melody
-track in the **sound browser** (19 instruments and 60+ presets: keys, plucked, bass, strings and pads, leads, mallets, winds and brass), set each track's volume, and use **M**ute and **S**olo. Songs are 1, 2, 4 or 8 bars
+track in the **sound browser** (19 instruments and 60+ presets: keys, plucked, bass, strings and pads, leads, mallets, winds and brass), or press **Design a sound...** to shape your own (wave, fade, vibrato, width, noise, FM) and **Save to My sounds**, set each track's volume, and use **M**ute and **S**olo. Songs are 1, 2, 4 or 8 bars
 at 40 to 300 BPM. **Play** shows a moving playhead, **Undo** steps back, and **Check my song** compares your melody with the
 library like the other pages do.
 

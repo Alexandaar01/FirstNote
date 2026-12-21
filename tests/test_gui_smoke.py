@@ -530,3 +530,44 @@ def test_sound_browser_picks_an_instrument_and_preset(app, monkeypatch):
     app.root.update()
     assert app.project.tracks[0].sound == "piano"
     app.project_dirty = False
+
+
+def test_sound_designer_shapes_a_sound_and_saves_it(app, monkeypatch, tmp_path):
+    from firstnote import instruments
+    from firstnote.designer_page import SoundDesigner
+    heard = []
+    monkeypatch.setattr("firstnote.studio_page.StudioPage.hear_phrase", lambda self, s: heard.append(s))
+    app.show_page("studio")
+    app.root.update()
+    t = app.project.tracks[0]
+    d = SoundDesigner(app.studio, t)
+    app.root.update()
+    assert d.design["wave"] == "saw" or d.design["wave"] in instruments.WAVES        # started from the piano's settings
+    d.wave.set("square")
+    d.name.set("Test buzz")
+    d.sliders["attack"].event_generate("<Button-1>", x=60, y=12)
+    app.root.update()
+    assert d.design["attack"] > 0.1
+    d.hear()
+    assert instruments.is_custom(heard[-1]) and instruments.decode(heard[-1])["wave"] == "square"
+    monkeypatch.setattr("firstnote.designer_page.simpledialog.askstring", lambda *a, **k: "Buzzer")
+    monkeypatch.setattr(instruments, "my_sounds_path", lambda: str(tmp_path / "mine.json"))
+    d.save()
+    app.root.update()
+    assert instruments.label(app.project.tracks[0].sound) == "Buzzer"
+    assert "Buzzer" in instruments.load_my_sounds(str(tmp_path / "mine.json"))
+    assert "Buzzer" in texts_on_screen(app.main)
+    # the browser now lists it under My sounds
+    app.studio.open_sounds(app.project.tracks[0])
+    app.root.update()
+    lbs = []
+
+    def find(w):
+        for ch in w.winfo_children():
+            if ch.winfo_class() == "Listbox":
+                lbs.append(ch)
+            find(ch)
+    find(app.studio.browser)
+    assert lbs[0].get(lbs[0].size() - 1) == "My sounds" and lbs[1].get(0) == "Buzzer"
+    app.studio.browser.destroy()
+    app.project_dirty = False

@@ -8,6 +8,8 @@ Nothing here is copied from any other program: these are textbook sound-synthesi
 A sound is named "instrument" or "instrument/Preset", for example "piano/Bright".
 """
 
+import json
+import os
 from functools import lru_cache
 
 import numpy as np
@@ -99,6 +101,8 @@ DEFAULT = "piano"
 
 def split(sound):
     """'piano/Bright' -> ('piano', 'Bright'). Unknown names fall back to the default piano."""
+    if is_custom(sound):
+        return "custom", "Default"
     name, _, preset = str(sound).partition("/")
     name = ALIASES.get(name, name)
     if name not in INSTRUMENTS:
@@ -107,12 +111,16 @@ def split(sound):
 
 
 def valid(sound):
+    if is_custom(sound):
+        return decode(sound) is not None
     name, _, preset = str(sound).partition("/")
     name = ALIASES.get(name, name)
     return name in INSTRUMENTS and (not preset or preset in INSTRUMENTS[name]["presets"])
 
 
 def label(sound):
+    if is_custom(sound):
+        return (decode(sound) or DESIGN_DEFAULTS)["name"]
     name, preset = split(sound)
     inst = INSTRUMENTS[name]
     return inst["name"] if preset == "Default" else f"{inst['name']} - {preset}"
@@ -120,6 +128,8 @@ def label(sound):
 
 def program(sound):
     """General MIDI program number for a sound (used when exporting MIDI)."""
+    if is_custom(sound):
+        return 81 if (decode(sound) or {}).get("wave") in ("saw", "square") else 88
     return INSTRUMENTS[split(sound)[0]]["gm"]
 
 
@@ -128,6 +138,8 @@ def all_sounds():
 
 
 def _voice(sound):
+    if is_custom(sound):
+        return design_voice(decode(sound) or DESIGN_DEFAULTS)
     name, preset = split(sound)
     v = dict(INSTRUMENTS[name])
     v.update(INSTRUMENTS[name]["presets"][preset])
@@ -212,3 +224,121 @@ def _render(pitch, seconds, sound, sr):
     env = np.minimum(1.0, t / attack)
     env *= np.where(t <= seconds, 1.0, np.maximum(0.0, 1 - (t - seconds) / max(release, 1e-3)))
     return out * env
+
+
+# ---------------------------------------------------------------- your own sounds (the sound designer)
+
+CUSTOM = "custom:"
+WAVES = ("sine", "tri", "saw", "square", "organ", "bell")
+DESIGN_DEFAULTS = dict(name="My sound", wave="saw", bright=0.5, decay=0.0, floor=1.0, attack=0.01, release=0.15,
+                       vib_depth=0.0, vib_rate=5.5, vib_delay=0.2, spread=0.0, voices=1, noise=0.0,
+                       fm_on=False, fm_ratio=1.0, fm_index=1.5, fm_decay=3.0)
+RANGES = dict(bright=(0.0, 3.0), decay=(0.0, 8.0), floor=(0.0, 1.0), attack=(0.001, 1.5), release=(0.02, 2.0),
+              vib_depth=(0.0, 60.0), vib_rate=(0.5, 9.0), vib_delay=(0.0, 1.0), spread=(0.0, 30.0), voices=(1, 4),
+              noise=(0.0, 0.3), fm_ratio=(0.5, 14.0), fm_index=(0.0, 4.0), fm_decay=(0.0, 12.0))
+
+
+def clean_design(d):
+    """A complete, safe set of designer settings (anything missing or out of range is fixed)."""
+    out = dict(DESIGN_DEFAULTS)
+    d = d if isinstance(d, dict) else {}
+    out["name"] = str(d.get("name", out["name"]))[:30] or out["name"]
+    out["wave"] = d.get("wave") if d.get("wave") in WAVES else out["wave"]
+    out["fm_on"] = bool(d.get("fm_on", False))
+    for k, (lo, hi) in RANGES.items():
+        try:
+            out[k] = min(hi, max(lo, float(d.get(k, out[k]))))
+        except (TypeError, ValueError):
+            pass
+    out["voices"] = int(round(out["voices"]))
+    return out
+
+
+def encode(design):
+    """A designed sound as a short text that is stored inside the song, so songs carry their sounds."""
+    return CUSTOM + json.dumps(clean_design(design), sort_keys=True, separators=(",", ":"))
+
+
+def is_custom(sound):
+    return isinstance(sound, str) and sound.startswith(CUSTOM)
+
+
+@lru_cache(maxsize=128)
+def decode(sound):
+    """The designer settings in a custom sound, or None if the text is damaged."""
+    try:
+        d = json.loads(sound[len(CUSTOM):])
+    except (TypeError, ValueError):
+        return None
+    return clean_design(d) if isinstance(d, dict) else None
+
+
+def design_voice(d):
+    d = clean_design(d)
+    v = dict(spectrum={"organ": [1, 0, .8, .6, 0, .5, 0, .4], "bell": [1, .6, .4, .25, .15]}.get(d["wave"], d["wave"]),
+             decay=d["decay"], bright=d["bright"], floor=d["floor"], attack=d["attack"], release=d["release"])
+    if d["wave"] == "bell":
+        v["ratios"] = [1, 2.76, 5.4, 8.93, 13.34]
+    if d["vib_depth"] > 0:
+        v["vibrato"] = (d["vib_rate"], d["vib_depth"], d["vib_delay"])
+    if d["voices"] > 1 and d["spread"] > 0:
+        n = d["voices"]
+        v["unison"] = [-d["spread"] + 2 * d["spread"] * i / (n - 1) for i in range(n)]
+    if d["noise"] > 0:
+        v["noise"], v["noise_decay"] = d["noise"], 15.0
+    if d["fm_on"]:
+        v["fm"] = (d["fm_ratio"], d["fm_index"], d["fm_decay"])
+    return v
+
+
+def design_from(sound):
+    """Designer settings that sound close to a built-in sound (a starting point, not an exact copy)."""
+    if is_custom(sound):
+        return dict(decode(sound) or DESIGN_DEFAULTS)
+    v = _voice(sound)
+    spec = v.get("spectrum", "sine")
+    wave = spec if isinstance(spec, str) and spec in WAVES else ("bell" if v.get("ratios") else "organ" if len(spec) > 4 and spec[1] == 0 else
+                                                                  "saw" if isinstance(spec, list) and len(spec) > 5 else "sine")
+    vib = v.get("vibrato") or (5.5, 0.0, 0.2)
+    uni = v.get("unison") or [0]
+    fm = v.get("fm")
+    return clean_design(dict(name=label(sound), wave=wave, bright=v.get("bright", 0.0), decay=v.get("decay", 0.0), floor=v.get("floor", 0.0),
+                             attack=v.get("attack", 0.01), release=v.get("release", 0.1), vib_rate=vib[0], vib_depth=vib[1],
+                             vib_delay=vib[2], voices=min(4, len(uni)), spread=max(abs(u) for u in uni), noise=v.get("noise", 0.0),
+                             fm_on=bool(fm), fm_ratio=fm[0] if fm else 1.0, fm_index=fm[1] if fm else 1.5, fm_decay=fm[2] if fm else 3.0))
+
+
+def my_sounds_path():
+    from .library import data_dir
+    return os.path.join(data_dir(), "my_sounds.json")
+
+
+def load_my_sounds(path=None):
+    """Sounds you saved from the designer: {name: settings}. A damaged file just gives an empty list."""
+    try:
+        with open(path or my_sounds_path(), encoding="utf-8") as f:
+            data = json.load(f)
+        return {str(k)[:30]: clean_design(v) for k, v in data.items()} if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_my_sound(name, design, path=None):
+    path = path or my_sounds_path()
+    sounds = load_my_sounds(path)
+    d = clean_design(dict(design, name=name))
+    sounds[d["name"]] = d
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(sounds, f, indent=1)
+    os.replace(path + ".tmp", path)
+    return d
+
+
+def delete_my_sound(name, path=None):
+    path = path or my_sounds_path()
+    sounds = load_my_sounds(path)
+    if sounds.pop(name, None) is not None:
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(sounds, f, indent=1)
+        os.replace(path + ".tmp", path)

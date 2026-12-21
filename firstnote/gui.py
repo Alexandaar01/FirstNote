@@ -1619,6 +1619,7 @@ class App:
         ("Making a song in the Studio", [
             "Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
             "grid (or pick a preset), and press Play.",
+            "Click the sound name on a track to open the sound browser (19 instruments, 60+ presets), or press Design a sound... to shape your own.",
             "Record a take, then choose Use in Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit).",
             "Save keeps the whole song in one .firstnote file. Export WAV or Export MIDI sends it to GarageBand, Logic, FL Studio or BandLab.",
             "Check my song compares your melody with the library, the same as Check a song does.",

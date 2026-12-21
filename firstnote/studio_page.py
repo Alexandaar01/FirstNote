@@ -172,25 +172,10 @@ class StudioPage:
             self.slider(l2, t)
 
     def slider(self, parent, t):
-        """A small flat volume slider (the built-in one looks different on every system)."""
-        a, c = self.app, self.app.c
-        w = 96
-        cv = tk.Canvas(parent, width=w, height=24, bg=parent["bg"], highlightthickness=0, cursor="hand2")
-        cv.pack(side="left", padx=6)
-
-        def draw():
-            cv.delete("all")
-            x = 8 + t.volume * (w - 16)
-            cv.create_line(8, 12, w - 8, 12, fill=c["line"], width=4, capstyle="round")
-            cv.create_line(8, 12, x, 12, fill=c["accent"], width=4, capstyle="round")
-            cv.create_oval(x - 7, 5, x + 7, 19, fill=c["text"], outline=c["accent"], width=2)
-
-        def move(e):
-            self.set_volume(t, max(0, min(100, (e.x - 8) / (w - 16) * 100)))
-            draw()
-        cv.bind("<Button-1>", lambda e: (self.edit(), move(e)))
-        cv.bind("<B1-Motion>", move)
-        draw()
+        """A small volume slider for a track."""
+        from .widgets import FlatSlider
+        sl = FlatSlider(parent, self.app, 0, 100, t.volume * 100, lambda v: self.set_volume(t, v), width=96, on_press=self.edit)
+        sl.pack(side="left", padx=6)
 
     # ---- editor for the selected track ----
 
@@ -368,7 +353,7 @@ class StudioPage:
         self.hear(60, value)
 
     def open_sounds(self, t):
-        """The sound browser: category, instrument and preset side by side."""
+        """The sound browser: group, instrument and preset side by side (plus your own sounds)."""
         a, c = self.app, self.app.c
         from .gui import FlatButton
         if getattr(self, "browser", None) is not None:
@@ -376,7 +361,6 @@ class StudioPage:
         win = self.browser = tk.Toplevel(a.root, bg=c["bg"])
         win.title(f"Sound for {t.name}")
         win.transient(a.root)
-        win.protocol("WM_DELETE_WINDOW", win.destroy)
         body = tk.Frame(win, bg=c["card"], padx=18, pady=16)
         body.pack(fill="both", expand=True, padx=10, pady=10)
         a.label(body, "Choose a sound", "h2").pack(anchor="w")
@@ -393,67 +377,90 @@ class StudioPage:
             lb.pack()
             boxes.append(lb)
         groups, insts, presets = boxes
-        name, preset = instruments.split(t.sound)
-        state = {"inst": name, "preset": preset}
-        for cat in instruments.CATEGORIES:
-            groups.insert("end", cat)
+        mine = instruments.load_my_sounds()
+        group_names = list(instruments.CATEGORIES) + (["My sounds"] if mine else [])
+        for g in group_names:
+            groups.insert("end", g)
+        state = {"sound": t.sound, "ids": [], "presets": []}
 
-        def names_in(cat):
-            return [k for k, v in instruments.INSTRUMENTS.items() if v["cat"] == cat]
+        def ids_in(group):
+            if group == "My sounds":
+                return [(f"my:{n}", n) for n in mine]
+            return [(k, v["name"]) for k, v in instruments.INSTRUMENTS.items() if v["cat"] == group]
+
+        def presets_of(inst_id):
+            if inst_id.startswith("my:"):
+                return [("Default", instruments.encode(mine[inst_id[3:]]))]
+            return [(p, inst_id if p == "Default" else f"{inst_id}/{p}") for p in instruments.INSTRUMENTS[inst_id]["presets"]]
 
         def fill_instruments(_=None):
             sel = groups.curselection()
             if not sel:
                 return
+            state["ids"] = ids_in(group_names[sel[0]])
             insts.delete(0, "end")
-            for k in names_in(instruments.CATEGORIES[sel[0]]):
-                insts.insert("end", instruments.INSTRUMENTS[k]["name"])
+            for _id, label in state["ids"]:
+                insts.insert("end", label)
             presets.delete(0, "end")
 
         def fill_presets(_=None):
-            sel, g = insts.curselection(), groups.curselection()
-            if not sel or not g:
+            sel = insts.curselection()
+            if not sel:
                 return
-            state["inst"] = names_in(instruments.CATEGORIES[g[0]])[sel[0]]
+            state["presets"] = presets_of(state["ids"][sel[0]][0])
             presets.delete(0, "end")
-            for p in instruments.INSTRUMENTS[state["inst"]]["presets"]:
-                presets.insert("end", p)
+            for name, _s in state["presets"]:
+                presets.insert("end", name)
             presets.selection_set(0)
             choose()
 
         def choose(_=None):
             sel = presets.curselection()
             if sel:
-                state["preset"] = list(instruments.INSTRUMENTS[state["inst"]]["presets"])[sel[0]]
-                self.hear_phrase(self.sound_name(state))
+                state["sound"] = state["presets"][sel[0]][1]
+                self.hear_phrase(state["sound"])
 
         def use(_=None):
-            self.set_sound_silently(t, self.sound_name(state))
+            self.set_sound_silently(t, state["sound"])
             win.destroy()
             a.show_page("studio")
+
+        def design():
+            win.destroy()
+            from .designer_page import SoundDesigner
+            SoundDesigner(self, t)
 
         groups.bind("<<ListboxSelect>>", fill_instruments)
         insts.bind("<<ListboxSelect>>", fill_presets)
         presets.bind("<<ListboxSelect>>", choose)
         presets.bind("<Double-Button-1>", use)
-        self.browser_use = use
-        self.browser_state = state
+        self.browser_use, self.browser_state = use, state
         row = tk.Frame(body, bg=c["card"])
         row.pack(fill="x", pady=(12, 0))
         FlatButton(row, "Use this sound", use, a).pack(side="left")
-        FlatButton(row, "Hear it again", lambda: self.hear_phrase(self.sound_name(state)), a, kind="secondary").pack(side="left", padx=8)
+        FlatButton(row, "Hear it again", lambda: self.hear_phrase(state["sound"]), a, kind="secondary").pack(side="left", padx=8)
+        FlatButton(row, "Design a sound...", design, a, kind="secondary").pack(side="left")
         FlatButton(row, "Cancel", win.destroy, a, kind="secondary").pack(side="right")
-        groups.selection_set(instruments.CATEGORIES.index(instruments.INSTRUMENTS[name]["cat"]))
-        fill_instruments()
-        insts.selection_set(names_in(instruments.INSTRUMENTS[name]["cat"]).index(name))
-        presets.delete(0, "end")
-        for p in instruments.INSTRUMENTS[name]["presets"]:
-            presets.insert("end", p)
-        presets.selection_set(list(instruments.INSTRUMENTS[name]["presets"]).index(preset))
-
-    @staticmethod
-    def sound_name(state):
-        return state["inst"] if state["preset"] == "Default" else f"{state['inst']}/{state['preset']}"
+        # start on the sound the track has now
+        if instruments.is_custom(t.sound):
+            label = instruments.label(t.sound)
+            gi = group_names.index("My sounds") if label in mine else 0
+            groups.selection_set(gi)
+            fill_instruments()
+            if label in mine:
+                insts.selection_set([n for _i, n in state["ids"]].index(label))
+                state["presets"] = presets_of(f"my:{label}")
+                presets.insert("end", "Default")
+                presets.selection_set(0)
+        else:
+            name, preset = instruments.split(t.sound)
+            groups.selection_set(instruments.CATEGORIES.index(instruments.INSTRUMENTS[name]["cat"]))
+            fill_instruments()
+            insts.selection_set([k for k, _n in state["ids"]].index(name))
+            state["presets"] = presets_of(name)
+            for p, _s in state["presets"]:
+                presets.insert("end", p)
+            presets.selection_set([p for p, _s in state["presets"]].index(preset))
 
     def set_sound_silently(self, t, value):
         self.edit()

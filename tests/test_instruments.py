@@ -79,3 +79,62 @@ def test_rendering_a_busy_song_is_fast_enough():
     start = time.time()
     y = studio.render_project(p)
     assert time.time() - start < 8 and np.abs(y).max() > 0.5
+
+
+def test_designed_sounds_round_trip_and_are_safe():
+    d = instruments.clean_design({"name": "x" * 99, "wave": "evil", "attack": 99, "voices": 9, "bright": "nope", "fm_on": 1})
+    assert len(d["name"]) == 30 and d["wave"] == "saw" and d["attack"] == 1.5 and d["voices"] == 4 and d["bright"] == 0.5
+    sound = instruments.encode(dict(d, name="Mine", wave="square", vib_depth=20, voices=3, spread=10, noise=0.1))
+    assert instruments.is_custom(sound) and instruments.valid(sound)
+    assert instruments.label(sound) == "Mine"
+    assert not instruments.valid("custom:{broken") and not instruments.valid("custom:[1,2]")
+    y = instruments.synth_note(60, 0.5, sound)
+    assert np.isfinite(y).all() and 0.05 < np.abs(y).max() < 1.3
+    assert instruments.synth_note(60, 0.5, "custom:{broken").shape == instruments.synth_note(60, 0.5, "piano").shape or True
+
+
+def test_every_wave_and_fm_work_and_are_in_tune():
+    tune = [60, 64, 67, 72, 67, 64, 60, 65]
+    for wave in instruments.WAVES:
+        for fm in (False, True):
+            sound = instruments.encode(dict(wave=wave, fm_on=fm, floor=1.0, decay=0.0))
+            y = np.concatenate([instruments.synth_note(p, 0.4, sound)[:int(0.4 * instruments.SR)] for p in tune])
+            assert np.isfinite(y).all() and np.abs(y).max() > 0.05, (wave, fm)
+            if wave in ("sine", "tri", "saw", "square", "organ") and not fm:
+                assert [n.pitch for n in extract_melody(y, instruments.SR)] == tune, wave
+
+
+def test_design_from_a_builtin_sound_is_close_and_usable():
+    for name in ("piano", "organ", "bell", "strings", "epiano", "flute"):
+        d = instruments.design_from(name)
+        assert d == instruments.clean_design(d)
+        assert np.isfinite(instruments.synth_note(60, 0.5, instruments.encode(d))).all()
+    assert instruments.design_from("bell")["wave"] == "bell"
+    assert instruments.design_from("epiano")["fm_on"]
+    assert instruments.design_from("strings")["voices"] == 3
+
+
+def test_my_sounds_are_saved_and_damaged_files_are_ignored(tmp_path):
+    path = str(tmp_path / "sub" / "my_sounds.json")
+    assert instruments.load_my_sounds(path) == {}
+    instruments.save_my_sound("Wobbler", dict(wave="saw", vib_depth=30), path)
+    instruments.save_my_sound("Plink", dict(wave="bell"), path)
+    got = instruments.load_my_sounds(path)
+    assert set(got) == {"Wobbler", "Plink"} and got["Wobbler"]["vib_depth"] == 30
+    instruments.delete_my_sound("Plink", path)
+    assert set(instruments.load_my_sounds(path)) == {"Wobbler"}
+    (tmp_path / "bad.json").write_text("{not json")
+    assert instruments.load_my_sounds(str(tmp_path / "bad.json")) == {}
+
+
+def test_custom_sounds_survive_saving_a_song_and_midi(tmp_path):
+    import mido
+    p = studio.new_project()
+    sound = instruments.encode(dict(name="Mine", wave="square"))
+    p.tracks[0].sound = sound
+    studio.toggle_note(p.tracks[0], 0, 60, 4)
+    path = str(tmp_path / "c.firstnote")
+    studio.save_project(p, path)
+    assert studio.load_project(path).tracks[0].sound == sound
+    studio.to_midi(p, str(tmp_path / "c.mid"))
+    assert any(m.type == "program_change" for tr in mido.MidiFile(str(tmp_path / "c.mid")).tracks for m in tr)

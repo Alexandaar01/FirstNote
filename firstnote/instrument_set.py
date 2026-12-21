@@ -247,6 +247,36 @@ NEW = {
                       presets={"Pure": dict(breath=0.02), "Airy": dict(breath=0.14)}),
     "robot_voice": _voice("Voices", "Robot voice", 55, spectrum="pulse", pulse=0.3, floor=1.0, decay=0.0, attack=0.02, release=0.06, formants=AH, presets={
         "Ee": dict(formants=EE), "Oo": dict(formants=OO), "Buzz": dict(spectrum="saw"), "Vocoder-ish": dict(unison=[-3, 3], formants=EH)}),
+
+    # ------------------------------------------------------------------ added in 0.14.0
+    "theremin": _voice("Synth leads", "Theremin-style lead", 80, spectrum=[1, .06], floor=1.0, decay=0.0, attack=0.1, release=0.16, vibrato=(6.0, 34, 0.18),
+                       breath=0.004, presets={"Steady": dict(vibrato=(5.0, 10, 0.3)), "Wobbly": dict(vibrato=(6.5, 60, 0.1)), "Warm": dict(spectrum=[1, .2, .06])}),
+    "gospel_choir": _voice("Voices", "Gospel choir (oh)", 52, spectrum="saw", floor=1.0, decay=0.0, attack=0.18, release=0.4, unison=[-18, -8, 4, 14, 22], formants=OH,
+                           vibrato=(5.6, 20, 0.3), breath=0.012, presets={"Soft": dict(attack=0.4), "Ah": dict(formants=AH), "Bright": dict(formants=up(OH, 1.15))}),
+    "kids_choir": _voice("Voices", "Children's choir", 52, spectrum="saw", floor=1.0, decay=0.0, attack=0.15, release=0.35, unison=[-14, -4, 6, 13], formants=up(AH, 1.45),
+                         vibrato=(5.8, 12, 0.35), breath=0.015, presets={"Oo": dict(formants=up(OO, 1.45)), "Soft": dict(attack=0.35), "Ee": dict(formants=up(EE, 1.45))}),
+    "vowel_pad": _voice("Voices", "Vowel pad", 89, spectrum="saw", floor=1.0, decay=0.0, attack=0.6, release=1.0, unison=[-12, -4, 5, 13], formants=EH,
+                        vibrato=(4.5, 8, 0.6), breath=0.01, presets={"Open": dict(formants=AH), "Dark": dict(formants=OO), "Bright": dict(formants=EE)}),
+    "overtone_voice": _voice("Voices", "Overtone singing", 78, spectrum="saw", floor=1.0, decay=0.0, attack=0.12, release=0.2, formants=[(1900, 60, 1.0), (300, 60, 0.15)],
+                             vibrato=(4.0, 6, 0.5), breath=0.01, presets={"Higher": dict(formants=[(2800, 60, 1.0), (300, 60, 0.15)]), "Lower": dict(formants=[(1200, 60, 1.0), (300, 60, 0.2)])}),
+    "dulcimer": _string("World", "Hammered dulcimer", 15, 2.4, 0.3, "wood", pick=0.18, body_mix=0.6, courses=[(-7, 1.0), (7, 0.9)], release=0.4,
+                        presets={"Soft": dict(soft=0.45), "Bright": dict(soft=0.2), "Wide": dict(courses=[(-14, 1.0), (14, 0.9)])}),
+    "balalaika": _string("World", "Balalaika", 105, 1.3, 0.24, "small", pick=0.15, body_mix=0.8, courses=[(-3, 1.0), (3, 0.8)],
+                         presets={"Mellow": dict(soft=0.4), "Tremolo-ish": dict(courses=[(-9, 1.0), (9, 1.0)])}),
+    "pedal_steel": _string("Guitars and plucked", "Pedal steel", 26, 3.2, 0.32, "guitar", pick=0.08, body_mix=0.6, release=0.6, courses=[(-5, 1.0), (5, 0.7)],
+                           presets={"Sweet": dict(soft=0.45), "Bright": dict(soft=0.2), "Long": dict(ring=5.0)}),
+    "analog_brass": _voice("Brass", "Analog brass", 62, spectrum="saw", floor=1.0, decay=0.0, attack=0.07, release=0.14, unison=[-9, 0, 9], open=(2, 6, 0.1),
+                           presets={"Stab": dict(attack=0.015, floor=0.2, decay=2.0), "Soft": dict(attack=0.14), "Wide": dict(unison=[-20, -9, 0, 9, 20])}),
+    "sine_sub": _voice("Bass", "Sine sub", 38, spectrum=[1, .04], decay=0.8, floor=0.7, attack=0.006, release=0.12,
+                       presets={"Long": dict(decay=0.3, floor=0.9), "Short": dict(decay=2.0, floor=0.1), "Warm": dict(spectrum=[1, .2, .05])}),
+    "square_bass": _voice("Bass", "Square bass", 38, spectrum="pulse", pulse=0.5, decay=0.5, bright=1.8, floor=0.5, attack=0.004, release=0.08,
+                          presets={"Thin": dict(pulse=0.25), "Fat": dict(unison=[-6, 6]), "Pluck": dict(floor=0.1, decay=1.5)}),
+    "steel_drum": _voice("Mallets", "Steel drum", 114, ratios=[1, 2.0, 3.0, 4.2], spectrum=[1, .5, .25, .15], decay=1.6, bright=0.35, attack=0.002, release=0.3, floor=0.0,
+                         presets={"Bright": dict(spectrum=[1, .8, .5, .3]), "Soft": dict(decay=1.0), "Ring": dict(decay=2.6)}),
+    "tubular_bells": _voice("Mallets", "Tubular bells", 14, ratios=[1, 2.76, 5.4, 8.93], spectrum=[1, .55, .35, .2], decay=5.0, bright=0.25, attack=0.001, release=1.0, floor=0.0,
+                            presets={"Short": dict(decay=2.5), "Bright": dict(spectrum=[1, .8, .6, .4]), "Dark": dict(spectrum=[1, .3, .1, .05])}),
+    "glass_harmonica": _voice("Mallets", "Glass harmonica", 98, ratios=[1, 2.7, 5.1], spectrum=[1, .25, .08], decay=0.6, bright=0.4, floor=0.6, attack=0.12, release=1.1,
+                              presets={"Pure": dict(spectrum=[1, .05]), "Shimmer": dict(unison=[-4, 4]), "Quick": dict(attack=0.03, release=0.5)}),
 }
 
 # Sound groups, in the order the sound browser shows them.

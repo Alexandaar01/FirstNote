@@ -147,3 +147,25 @@ def test_drum_pattern_for_checker():
     p = song()
     pat = studio.drum_pattern(p)
     assert len(pat) == 16 and pat[0] == 0.5 and pat[4] == 1.0 and pat[1] == 0
+
+
+def test_comp_takes_the_chosen_bar_from_each_take_and_crossfades():
+    import numpy as np
+    p = studio.Project(120, 4, [])
+    bar = int(p.step_seconds * 16 * studio.SR)
+    studio.add_track(p, "audio", "Take 1", audio=np.full(4 * bar, 0.5, np.float32))
+    studio.add_track(p, "audio", "Take 2", audio=np.full(4 * bar, -0.5, np.float32))
+    out = studio.comp(p, [0, 1, None, 0])
+    assert len(out) == 4 * bar
+    assert out[bar // 2] == 0.5 and out[bar + bar // 2] == -0.5 and out[3 * bar + bar // 2] == 0.5
+    assert abs(out[2 * bar + bar // 2]) < 0.05                            # a bar with no pick is silent
+    assert np.abs(np.diff(out)).max() < 0.01                              # no click where the takes meet
+    t = studio.add_comp(p, [1, 1, 0, 0])
+    assert t is not None and t.kind == "audio" and t.name == "Comp" and len(t.audio) == 4 * bar
+
+
+def test_comp_refuses_a_take_that_is_not_a_recording():
+    import pytest
+    p = studio.Project(120, 2, [studio.Track("Melody 1", "melody")])
+    with pytest.raises(ValueError):
+        studio.comp(p, [0, 0])

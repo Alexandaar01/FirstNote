@@ -102,6 +102,42 @@ def add_track(p, kind="melody", name=None, audio=None):
     return t
 
 
+def comp(p, picks, sr=SR):
+    """Build one recording from several takes. `picks` has one entry per bar: the index of the audio track to use for that bar,
+    or None for silence. Where two neighbouring bars use different takes the takes are crossfaded over about 20 ms so there is no click."""
+    bar = int(round(p.step_seconds * 16 * sr))
+    n = len(picks)
+    out = np.zeros(n * bar, np.float32)
+    f = max(2, int(0.02 * sr))
+    for i, k in enumerate(picks):
+        if k is None:
+            continue
+        t = p.tracks[k]
+        if t.kind != "audio" or t.audio is None:
+            raise ValueError("A take must be an audio track with a recording in it.")
+        a = np.asarray(t.audio, np.float32)
+        lo, hi = i * bar, (i + 1) * bar
+        seg_lo, seg_hi = max(lo - f // 2, 0), min(hi + f // 2, n * bar)
+        seg = np.zeros(seg_hi - seg_lo, np.float32)
+        have = a[seg_lo:seg_hi]
+        seg[:len(have)] = have
+        w = np.ones(len(seg), np.float32)
+        if i > 0 and picks[i - 1] != k and lo - seg_lo > 0:
+            w[:f] = np.linspace(0, 1, f)
+        elif i > 0 and picks[i - 1] != k:
+            w[:f // 2] = np.linspace(0.5, 1, f // 2)
+        if i < n - 1 and picks[i + 1] != k and seg_hi > hi:
+            w[-f:] = np.minimum(w[-f:], np.linspace(1, 0, f))
+        out[seg_lo:seg_hi] += seg * w
+    return out
+
+
+def add_comp(p, picks, name="Comp"):
+    """Add the comped recording as a new audio track and return it (None when the song is full)."""
+    audio = comp(p, picks)
+    return add_track(p, "audio", name, audio=audio)
+
+
 def set_bars(p, bars):
     """Change the song length. Shorter songs lose notes past the end; longer ones get empty bars."""
     bars = int(bars)

@@ -942,3 +942,34 @@ def test_level_meter_lights_more_segments_when_louder(app):
     high = len([i for i in m.find_all() if m.itemcget(i, "fill") != app.c["entry"]])
     assert high > low
     m.destroy()
+
+
+def test_comp_window_picks_bars_and_makes_a_new_track(app, monkeypatch):
+    from firstnote import studio
+    import numpy as np
+    heard = []
+    monkeypatch.setattr("firstnote.notation.play_samples", lambda y, *a, **k: heard.append(len(y)))
+    app.show_page("studio")
+    app.root.update()
+    bar = int(app.project.step_seconds * 16 * studio.SR)
+    app.project.bars = 2
+    studio.add_track(app.project, "audio", "Take 1", audio=np.full(2 * bar, 0.4, np.float32))
+    studio.add_track(app.project, "audio", "Take 2", audio=np.full(2 * bar, -0.4, np.float32))
+    app.show_page("studio")
+    app.root.update()
+    assert "Comp takes..." in texts_on_screen(app.main)
+    app.studio.open_comp()
+    app.root.update()
+    w = app.studio.comp_window
+    assert len(w.takes) == 2 and w.picks == [w.takes[0]] * 2
+    from tkinter import Event
+    e = Event()
+    e.x, e.y = 120 + 70 * 1 + 10, 22 + 46 + 10                       # bar 2, second take
+    w.click(e)
+    assert w.picks == [w.takes[0], w.takes[1]]
+    w.hear()
+    assert heard
+    count = len(app.project.tracks)
+    w.make()
+    app.root.update()
+    assert len(app.project.tracks) == count + 1 and app.project.tracks[-1].name == "Comp" and app.studio.comp_window is None

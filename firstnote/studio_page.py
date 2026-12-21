@@ -82,7 +82,7 @@ class StudioPage:
         a, c, p = self.app, self.app.c, self.p
         # a slim bar on top: the way back, the song's name, and the files
         bar = tk.Frame(a.main, bg=c["bg"])
-        bar.pack(fill="x", pady=(0, 10), padx=(0, 6))
+        bar.pack(fill="x", pady=(0, 8), padx=(0, 6))
         FlatButton(bar, "< Back", a.leave_studio, a, kind="secondary").pack(side="left")
         try:
             from . import icon, settings
@@ -91,11 +91,9 @@ class StudioPage:
             tk.Label(bar, image=self.bar_icon, bg=c["bg"], bd=0).pack(side="left", padx=(14, 0))
         except Exception:                                               # no icon file: the title is enough
             self.bar_icon = None
-        title = tk.Frame(bar, bg=c["bg"])
-        title.pack(side="left", padx=(8, 14))
-        a.label(title, "FirstNote Studio", "h2").pack(anchor="w")
-        self.name_label = a.label(title, "", "small")
-        self.name_label.pack(anchor="w")
+        a.label(bar, "FirstNote Studio", "h2").pack(side="left", padx=(8, 12))
+        self.name_label = a.label(bar, "", "small")
+        self.name_label.pack(side="left")
         for text, fn in reversed([("New", self.new), ("Open...", self.open_song), ("Save", self.save_song)]):
             FlatButton(bar, text, fn, a, kind="secondary").pack(side="right", padx=(6, 0))
         tk.Frame(bar, bg=c["line"], width=1, height=26).pack(side="right", padx=(12, 6))
@@ -221,6 +219,8 @@ class StudioPage:
         n = len(rack.active(self.p.master))
         FlatButton(box, "Presets...", lambda: self.open_presets(), a, kind="secondary").pack(fill="x", pady=(10, 4))
         FlatButton(box, "Master effects" + (f" ({n})" if n else ""), lambda: self.open_rack("master"), a, kind="secondary").pack(fill="x", pady=(0, 4))
+        if sum(1 for t in self.p.tracks if t.kind == "audio" and t.audio is not None) >= 2:
+            FlatButton(box, "Comp takes...", self.open_comp, a, kind="secondary").pack(fill="x", pady=(0, 4))
         FlatButton(box, "Check my song", self.check_song, a).pack(fill="x", pady=(2, 2))
 
     def slider(self, parent, t):
@@ -491,6 +491,10 @@ class StudioPage:
     def open_rack(self, target):
         from .rack_page import RackWindow
         RackWindow(self, target)
+
+    def open_comp(self):
+        from .comp_page import CompWindow
+        CompWindow(self)
 
     def open_presets(self, kind=None):
         from .presets_page import PresetWindow

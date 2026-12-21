@@ -13,7 +13,6 @@ and fast, wide pitch jumps can sound rough. It is simple code, not a copy of any
 
 import numpy as np
 
-from . import editing
 
 SR = 22050
 FRAME = 1024

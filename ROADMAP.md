@@ -88,16 +88,15 @@ improvements) are in every version and are not repeated below.
 - **0.14.0 Vocal tuning, voice effects and comping.** *Held back (Mac check found two small look issues); shipped as 0.14.1.*
   **Auto-tune version 1** as a rack effect (key and scale with key finder, 10 genre presets, amount, retune speed, humanize, vibrato keep, note range, bypass and A/B,
   formants kept), harmonizer, robot voice, vocoder, 19 vocal chains, **comping** (pick the best bar from each take), 14 more instruments, tidier look.
-- **0.15.0 Channel rack, patterns and the mixer (the FL Studio-style core).**
-  **Alex's asks of 2026-12-21, all starting here (0.14.x is meant to look clearly dated next to 0.15.0 and later):**
-  **(1) A whole new look:** a new original pro-studio design (new colour system and depth, new type, new panels, buttons, knobs, meters and navigation) applied to every page, not a repaint of the old one; screenshots of old and new side by side in the notes.
-  **(2) A new logo and icon (version 4)** that matches the new look: a redesigned mark, not a small tweak.
-  **(3) Write notes becomes a real writing page:** it uses **every studio instrument and drum kit** (pick from the same sound browser, hear it as you write), not only the piano; more writing options (chords, scale lock, velocity, note lengths, several tracks, tempo, key, time signature); and **Save to the studio** so a written piece opens as tracks in the Studio (and still saves MIDI/WAV).
-  *Engine first:* 44.1 kHz **stereo** (pan, stereo effects) instead of 22 kHz mono, so the sound is studio-grade in the highs.
-  **Channel rack:** one row per instrument or drum sound with mute, solo, volume, pan, a 16-step sequencer on the row, a button for its piano roll and a selector for its mixer channel.
-  **Patterns:** Pattern 1, 2, 3... each holding the notes and steps of every channel; copy, rename, colour.
-  **Mixer view:** vertical channel strips (inserts) with fader, pan, mute, solo, level meter, 10 effect slots each (the same rack), sends, routing to buses and the master strip.
-- **0.16.0 Playlist (arrangement) and piano roll pro.**
+- **0.15.0 The new look, Write notes, the mixer view and a better originality check.** *Built and in the gate (see docs/RESUME.md).*
+  **Done in 0.15.0:** a whole new look (new colour system, side rail with drawn icons, new top bar, new panels, buttons, segmented switches, LCD clock, new piano-roll well); a new logo and icon (version 4, glass tile with a glowing F-note and level bars);
+  **Write notes rebuilt** (up to 6 parts, every Studio instrument per part, drums part with kits and patterns, chords written as `C4+E4+G4` or picked with one click, scale highlight and lock, Save to the Studio, From the Studio, Save piece, MIDI in and out);
+  **Mixer view** (a strip per track with fader, live meter, Rack, Mute, Solo, and a master strip); **Check this project** (each melody track and the whole song) and an **accuracy test** (`tools/accuracy.py`) with numbers in the notes; octave-jump matching;
+  the **Musipedia button** (opens their website on your click); 12 more instruments (130), 4 more effects (28: gater, octaver, auto-wah, resonator), 10 more effect chains and 10 more track setups (776 presets).
+  **Moved to 0.16.0 so they are done properly:** the 44.1 kHz stereo engine (pan, stereo effects), the channel rack and patterns (they need the stereo engine and the playlist to make sense).
+- **0.16.0 Stereo engine, channel rack, patterns, playlist (arrangement) and piano roll pro.**
+  *Engine first:* 44.1 kHz **stereo** (pan, stereo effects) instead of 22 kHz mono. **Channel rack:** one row per instrument or drum sound with mute, solo, volume, pan and a 16-step sequencer on the row.
+  **Patterns:** Pattern 1, 2, 3... each holding the notes and steps of every channel; copy, rename, colour. Mixer pan, sends and buses arrive here too.
   A timeline where patterns, audio recordings and automation clips are placed, moved, split and looped, with loop region, markers, tempo and time-signature changes, zoom and a chord track.
   Piano roll pro: select, move, resize, copy, velocity lane, snap, scale lock, chord stamps, quantize, humanize, ghost notes of other channels, MIDI import.
 - **0.17.0 Recording studio view, live playing, audio editing and automation (the BandLab-style side).**

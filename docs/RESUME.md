@@ -3,9 +3,10 @@
 **Not paused: work is running (Alex said "continue" on 2026-12-21).** If you are resuming from a pause, read this first.
 
 ## State
-- **Public latest: 0.14.1** (published 2026-12-21 after the gate; 0.14.0 never public). Older line follows for history: 0.13.1 (published through the gate on 2026-12-21: GitHub build green on 3 systems + Mac check passed).
-- **0.14.0 was NOT published** (Mac check passed but showed 2 look issues: pitch-graph legend over a note line, white scrollbar track in dark theme). **0.14.1 = same features + both fixes**; 0.14.1 is PUBLISHED (build green on 3 systems, Mac check passed) (open cosmetic: Presets list bar always visible, fix in 0.15.0). **Next: build 0.15.0 (new look, new logo, Write notes with all instruments, 44.1 kHz stereo, channel rack + mixer, Check this project).**. After it: 0.15.0 (see ROADMAP.md). Alex also asked: Musipedia only as an opt-in browser link (no scraping; API only with the owner's OK).
-- **The plan to 0.20.1 is in ROADMAP.md** (Alex asked for an FL Studio + BandLab style revamp: channel rack, patterns, mixer, playlist, recording view; 44.1 kHz stereo engine arrives in 0.15.0).
+- **Public latest: 0.14.1** (published 2026-12-21 after the gate; 0.14.0 was never public).
+- **0.15.0 is built and goes through the gate now** (new look, logo v4, Write notes rebuilt, mixer view, Check this project, accuracy harness, Musipedia button, 130 instruments, 28 effects, 776 presets). Steps: push (release.yml builds the pre-release) -> Mac check (reuse a download if the checksum matches; keep one test folder) -> decision card -> publish dispatch. 
+- **Moved to 0.16.0:** the stereo engine, channel rack and patterns (with the playlist). The plan to 0.20.1 is in ROADMAP.md.
+- Alex's standing asks: every version looks visibly different and better (before/after shots in notes); originality check improves every version with real numbers (`python tools/accuracy.py`); Musipedia only as a browser link (API only with its owner's OK).
 
 ## The gate (every version)
 Push -> GitHub builds 3 systems as a pre-release -> Mac check (Remote Control, env_01QmDKZrBsLpYgBxbvajYSuD; test copy closed after; Alex taps Allow) -> fix bugs first -> publish by dispatching the `publish` workflow:

@@ -98,6 +98,17 @@ CHAINS = {
     "FX - Jet": (["effect", "flanger", "sweep"], [fx("flanger", "Jet"), fx("phaser", "Slow swirl")]),
     "FX - Alien": (["effect", "alien", "weird"], [fx("ringmod", "Alien"), fx("echo", "Eighth notes")]),
     "FX - Helicopter": (["effect", "tremolo", "chop"], [fx("tremolo", "Helicopter")]),
+    # ---- added in 0.15.0 (with the gater, octaver, auto-wah and resonator)
+    "Synth - Trance gate": (["synth", "trance", "rhythm", "electronic"], [fx("gater", "Trance gate"), fx("filter", "Wah sweep", mix=0.4), fx("echo", "Eighth notes", mix=0.25), fx("reverb", "Bright plate", mix=0.2)]),
+    "Synth - Pumping pad": (["synth", "pad", "pumping", "edm"], [fx("gater", "Pumping"), fx("chorus", "Lush"), fx("reverb", "Concert hall", mix=0.3)]),
+    "Guitar - Funk wah": (["guitar", "funk", "wah"], [fx("autowah", "Funk guitar"), fx("compressor", "Punch"), fx("eq", "Bright")]),
+    "Guitar - Quack": (["guitar", "wah", "retro"], [fx("autowah", "Quack"), fx("tape", "Old cassette", mix=0.5), fx("reverb", "Spring", mix=0.18)]),
+    "Bass - Octave fat": (["bass", "fat", "octave"], [fx("octaver", "Fat bass"), fx("compressor", "Punch"), fx("eq", "Bass boost")]),
+    "Lead - Octave shimmer": (["lead", "octave", "bright"], [fx("octaver", "Shimmer"), fx("chorus", "Subtle"), fx("reverb", "Bright plate", mix=0.22)]),
+    "Space - Metal tube": (["effect", "metal", "resonant"], [fx("resonator", "Metal tube"), fx("eq", "Air"), fx("reverb", "Hall", mix=0.25)]),
+    "Space - Glass shimmer": (["effect", "glass", "ambient"], [fx("resonator", "Glass"), fx("chorus", "Lush"), fx("reverb", "Cathedral", mix=0.35)]),
+    "Drums - Stutter fill": (["drums", "effect", "stutter"], [fx("gater", "Stutter"), fx("compressor", "Squash")]),
+    "Vocal - Chopped": (["vocal", "effect", "rhythm", "electronic"], [fx("gater", "Syncopated"), fx("eq", "Air"), fx("compressor", "Vocal"), fx("reverb", "Vocal plate", mix=0.2)]),
 }
 
 # name: (tags, sound, tune, chain name)   -- a whole track in one click: the instrument, its tuning and its rack
@@ -138,6 +149,17 @@ SETUPS = {
     "Kalimba dream": (["mallets", "dream"], "kalimba/Soft", {}, "Keys - Dream pad"),
     "Sitar drone": (["world", "sitar"], "sitar/Mellow", {}, "FX - Space echo"),
     "Koto garden": (["world", "koto"], "koto/Soft", {}, "Winds - Open air"),
+    # ---- added in 0.15.0
+    "Trance supersaw": (["synth", "trance", "lead", "electronic"], "supersaw_lead", {}, "Synth - Trance gate"),
+    "Pumping pulse pad": (["synth", "pad", "pumping", "edm"], "pwm_pad", {}, "Synth - Pumping pad"),
+    "Film swell pad": (["pad", "cinematic", "film"], "cinematic_pad/Rise", {}, "Space - Glass shimmer"),
+    "Bubble sequence": (["synth", "arp", "electronic"], "bubble_arp", {}, "Synth - Trance gate"),
+    "Wobble bass drop": (["bass", "dubstep", "wobble"], "wobble_bass", {}, "Bass - Octave fat"),
+    "Pan flute breeze": (["winds", "airy", "world"], "pan_flute/Airy", {}, "Space - Glass shimmer"),
+    "Saloon piano": (["keys", "piano", "retro"], "honky_tonk/Saloon", {}, "Keys - Warm piano"),
+    "Drawbar jazz organ": (["keys", "organ", "jazz"], "church_organ_soft/Jazz", {}, "Keys - Organ wash"),
+    "Lute in a hall": (["plucked", "lute", "early music"], "nylon_lute", {}, "Guitar - Ambient swell"),
+    "Taiko thunder": (["world", "drum", "big"], "taiko_tone/Deep", {"octave": -1}, "Drums - Punchy"),
 }
 
 MASTER = {

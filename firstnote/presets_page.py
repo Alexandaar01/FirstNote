@@ -45,8 +45,14 @@ class PresetWindow:
         self.list.pack(side="left", fill="both", expand=True)
         from .gui import FlatScrollbar
         bar = FlatScrollbar(mid, self.list.yview, c)
-        bar.pack(side="left", fill="y")
-        self.list.config(yscrollcommand=bar.set)
+
+        def show_bar(lo, hi):                                       # the bar only shows when the list is longer than the window
+            if float(lo) <= 0.0 and float(hi) >= 1.0:
+                bar.pack_forget()
+            else:
+                bar.pack(side="left", fill="y")
+                bar.set(lo, hi)
+        self.list.config(yscrollcommand=show_bar)
         self.detail = a.label(body, "", "small", wraplength=640)
         self.detail.pack(anchor="w", pady=(6, 4))
         row = tk.Frame(body, bg=c["card"])

@@ -369,6 +369,68 @@ def _add(key, name, group, params, fn, presets=None):
     EFFECTS[key] = dict(name=name, group=group, params=params, fn=fn, presets={"Default": {}, **(presets or {})})
 
 
+def fx_gater(y, p, ctx):
+    """Chops the sound with a rhythm that follows the song's tempo (trance gate, stutter, offbeat pumping)."""
+    patterns = ("x.x.x.x.x.x.x.x.", ".x.x.x.x.x.x.x.x", "xxx.xx.xxx.xx.x", "xxxxxxxxxxxxxxxx", "x..x..x...x.x...")
+    pat = patterns[int(p["pattern"]) % len(patterns)]
+    step = ctx["step"] / (2 if int(p["speed"]) == 1 else 1)
+    pos = (np.arange(len(y)) / ctx["sr"] / step)
+    gate = np.array([1.0 if ch == "x" else 0.0 for ch in pat])[(np.floor(pos) % len(pat)).astype(int)]
+    smooth = max(2, int(p["smooth"] * 0.02 * ctx["sr"]))
+    kernel = np.hanning(smooth * 2 + 1)
+    gate = np.convolve(gate, kernel / kernel.sum(), mode="same")
+    return y * (1 - p["depth"] + p["depth"] * gate)
+
+
+def fx_octaver(y, p, ctx):
+    """Adds a note an octave below (and/or above) the sound. Works best on one note at a time (bass, lead, voice)."""
+    y = np.asarray(y, np.float64)
+    out = y * p["dry"]
+    if p["down"] > 0:
+        body = lowpass(y, 500, ctx["sr"])
+        sign = np.where(body >= 0, 1.0, -1.0)
+        edges = np.flatnonzero((sign[1:] > 0) & (sign[:-1] <= 0)) + 1          # each rising zero crossing
+        flip = np.zeros(len(y))
+        flip[edges[::2]] = 1.0                                                  # toggles every second crossing: half the frequency
+        square = np.where(np.cumsum(flip) % 2 == 0, 1.0, -1.0)
+        env = to_samples(follow(body, 0.005, 0.05, ctx["sr"]), len(y))
+        out = out + p["down"] * lowpass(square * env, 220, ctx["sr"])
+    if p["up"] > 0:
+        out = out + p["up"] * highpass(np.abs(y) - np.abs(y).mean(), 300, ctx["sr"])
+    return out
+
+
+def fx_autowah(y, p, ctx):
+    """A filter that opens when you play loudly and closes as the sound dies away."""
+    env = follow(y, 0.01, p["release"], ctx["sr"])
+    env = env / (env.max() + 1e-9)
+    q = 0.8 + 10 * p["resonance"] ** 2
+
+    def response(f, t):
+        e = np.interp(t * ctx["sr"], np.arange(len(env)) * BLOCK + BLOCK / 2, env)[:, None]
+        fc = p["low"] * (p["high"] / p["low"]) ** (e ** 0.8)
+        r = np.maximum(f[None, :], 1.0) / np.clip(fc, 40, ctx["sr"] * 0.45)
+        den = np.sqrt((1 - r ** 2) ** 2 + (r / q) ** 2)
+        shape = (r / q) / den
+        return (1 - p["mix"]) + p["mix"] * (0.2 + np.minimum(shape * 2.2, 5.0))
+    return stft_filter(y, response, sr=ctx["sr"])
+
+
+def fx_resonator(y, p, ctx):
+    """A ringing comb tuned to a note: sounds like a metal tube or plucked string (the sound rings at that pitch)."""
+    freq = 440 * 2 ** ((p["note"] - 69) / 12)
+    d = max(2, int(round(ctx["sr"] / freq)))
+    y = np.asarray(y, np.float64)
+    n = len(y) + int(ctx["sr"] * p["ring"])
+    x = np.concatenate([y, np.zeros(n - len(y))])
+    out = x.copy()
+    g = min(0.97, p["feedback"])
+    for k in range(d, n, d):
+        out[k:k + d] += g * out[max(0, k - d):max(0, k - d) + len(out[k:k + d])]
+    return (1 - p["mix"]) * x + p["mix"] * out * (1 - g * 0.5)
+
+
+
 _add("gain", "Gain", "Dynamics", [P("level", "Level", -24, 24, 0, "{:+.1f} dB")], fx_gain,
      {"Quieter": dict(level=-6), "Louder": dict(level=6)})
 _add("eq", "Equalizer", "Tone", [
@@ -443,6 +505,23 @@ _add("exciter", "Exciter", "Tone", [P("freq", "From", 1000, 10000, 4000, "{:.0f}
     "Sparkle": dict(freq=5000, amount=0.5), "Subtle air": dict(freq=7000, amount=0.25)})
 _add("transient", "Transient shaper", "Dynamics", [P("attack", "Attack", -12, 12, 4, "{:+.0f} dB"), P("sustain", "Sustain", -12, 12, 0, "{:+.0f} dB")], fx_transient, {
     "Punchier": dict(attack=7, sustain=-2), "Softer": dict(attack=-6, sustain=2), "Longer": dict(attack=0, sustain=7)})
+
+_add("gater", "Gater", "Movement", [
+    P("pattern", "Pattern", 0, 4, 0, whole=True, names=["Pump", "Offbeat", "Stutter", "Fast", "Syncopated"]), P("speed", "Speed", 0, 1, 0, whole=True, names=["Normal", "Double"]),
+    P("depth", "Depth", 0, 1, 1, "{:.0%}"), P("smooth", "Smooth", 0, 1, 0.3, "{:.0%}")], fx_gater, {
+        "Trance gate": dict(pattern=2, speed=1, depth=1.0), "Pumping": dict(pattern=0, depth=0.8, smooth=0.5), "Offbeat chop": dict(pattern=1, depth=0.9),
+        "Stutter": dict(pattern=3, speed=1, depth=1.0, smooth=0.1), "Syncopated": dict(pattern=4, depth=0.85)})
+_add("octaver", "Octaver", "Colour", [
+    P("down", "Octave down", 0, 1.5, 0.8, "{:.0%}"), P("up", "Octave up", 0, 1, 0, "{:.0%}"), P("dry", "Dry", 0, 1, 1, "{:.0%}")], fx_octaver, {
+        "Fat bass": dict(down=1.0, up=0.0), "Fat lead": dict(down=0.6, up=0.2), "Shimmer": dict(down=0.0, up=0.6, dry=0.8)})
+_add("autowah", "Auto-wah", "Movement", [
+    P("low", "Closed", 150, 1200, 350, "{:.0f} Hz"), P("high", "Open", 1500, 6000, 2800, "{:.0f} Hz"), P("resonance", "Resonance", 0, 1, 0.6, "{:.0%}"),
+    P("release", "Release", 0.05, 0.6, 0.18, "{:.2f} s"), P("mix", "Mix", 0, 1, 1, "{:.0%}")], fx_autowah, {
+        "Funk guitar": dict(resonance=0.7, release=0.12), "Quack": dict(low=250, high=3500, resonance=0.85, release=0.1), "Soft sweep": dict(resonance=0.35, release=0.35, mix=0.7)})
+_add("resonator", "Resonator", "Space", [
+    P("note", "Note", 24, 96, 60, "{:.0f}", whole=True), P("feedback", "Ring", 0, 0.97, 0.85, "{:.0%}"), P("ring", "Tail", 0.1, 3, 1.0, "{:.1f} s"),
+    P("mix", "Mix", 0, 1, 0.5, "{:.0%}")], fx_resonator, {
+        "Metal tube": dict(note=55, feedback=0.9, mix=0.6), "Plucked string": dict(note=64, feedback=0.93, mix=0.45), "Glass": dict(note=84, feedback=0.95, mix=0.5)})
 
 # ---- voice effects (the maths is in vocal.py)
 

@@ -39,8 +39,10 @@ Click **Record a melody...** to hum, sing or play a tune into your microphone an
 
 ## Write notes by hand
 
-Open **Write notes** to type a melody or click it in on the on-screen piano, add a beat on the
-16-step grid, then **Check this melody**, **Play** it, or **Save MIDI / Save WAV** for your DAW.
+Open **Write notes** to write a whole piece in **parts** (up to 6). Every part is a line of notes (type them, click the piano, or play your
+computer keyboard) in **any Studio instrument**, or a **drums** part on a 16-step pad grid with the Studio's kits and patterns. Write chords by joining notes with `+`
+(`C4+E4+G4:2`) or pick **Chords** (major, minor, 7th, ...) and click one key. Pick a **Scale** to dim the keys outside it. **Play** hears the whole piece,
+**Save to the Studio** sends it to the Studio as tracks (**From the Studio** brings a song back here), and **Save piece / Save MIDI / Save WAV** keep it. **Check this melody** compares the main line with the library.
 
 Play it with your computer keyboard too: **A S D F G H J** are the white keys and **W E T Y U** the black keys (click the Octave buttons to change range). Use **Tap** to set the tempo by tapping along, **Undo/Redo/Clear**, and **Octave up/down** or **Up 1/Down 1** to move the whole tune. A live line under the box tells you how many notes you have, and points out anything it can't read.
 
@@ -52,7 +54,7 @@ the length in beats, default 1; `R` is a rest; `|` bar lines are optional). From
 
 Open **FirstNote Studio** (it takes over the whole window; **< Back** returns) to build a song with up to 6 tracks. Click notes into the **piano roll** (pick a note length first), fill the
 **drum machine** (16 pads, 5 kits, accent and ghost hits, per-pad volume/pitch/chance, swing) by hand or with one of 10 presets (Four on the floor, Backbeat, Hip hop, Trap, House, Funk...), choose a sound for each melody
-track in the **sound browser** (118 instruments and 450+ presets in 12 groups, with a search box), press **Tune** for tuning knobs, **Rack** for the effects rack (24 effects including auto-tune, harmonizer, robot voice and vocoder, up to 10 per track, plus **Master effects** for the whole song), open **Presets...** for 697 factory presets with search and favourites, or press **Design a sound...** to shape your own (wave, fade, vibrato, width, noise, FM) and **Save to My sounds**, set each track's volume, and use **M**ute and **S**olo. Songs are 1, 2, 4 or 8 bars
+track in the **sound browser** (130 instruments and 500+ presets in 12 groups, with a search box), press **Tune** for tuning knobs, **Rack** for the effects rack (28 effects including auto-tune, harmonizer, robot voice and vocoder, up to 10 per track, plus **Master effects** for the whole song), open **Presets...** for 776 factory presets with search and favourites, or press **Design a sound...** to shape your own (wave, fade, vibrato, width, noise, FM) and **Save to My sounds**, set each track's volume, and use **M**ute and **S**olo. Songs are 1, 2, 4 or 8 bars
 at 40 to 300 BPM. **Play** shows a moving playhead, **Undo** steps back, and **Check my song** compares your melody with the
 library like the other pages do.
 

@@ -23,8 +23,8 @@ Where "Apps" shows initials: L = Logic Pro, F = FL Studio, G = GarageBand, B = B
 | Note length choice, grid snapping | LFGB | **Done 0.7.0** (1/16 to whole); more snaps in v0.12.0 |
 | Move, resize, copy, paste, select notes | LFGB | v0.15.0 |
 | Velocity (how hard each note is) | LFGB | v0.15.0 |
-| Scale highlighting and scale lock | LF | v0.15.0 |
-| Chord tools / chord progression generator | LF | v0.15.0 (stamps), v0.16.0 (chord track), v0.18.0 (chord trigger) |
+| Scale highlighting and scale lock | LF | **Done 0.15.0** (Write notes piano: dimmed keys, snap to scale) |
+| Chord tools / chord progression generator | LF | **Chord shapes done 0.15.0** (Write notes: 9 shapes, one click), v0.16.0 (chord track), v0.18.0 (chord trigger) |
 | Quantize, humanize, groove | LFG | v0.15.0 |
 | Note repeat, randomized steps, probability | LF | **Probability ("chance") and hit strength done 0.11.0**; note repeat later with the arpeggiator (v0.15.0) |
 | Undo / redo | LFGB | **Done 0.7.0** (Studio undo, 50 steps) |
@@ -111,7 +111,7 @@ Where "Apps" shows initials: L = Logic Pro, F = FL Studio, G = GarageBand, B = B
 
 | Feature | Apps | FirstNote |
 |---|---|---|
-| Mixer with volume and pan per track | LFGB | volume, mute, solo **Done 0.7.0**; pan and strips v0.14.0 |
+| Mixer with volume and pan per track | LFGB | volume, mute, solo **Done 0.7.0**; **mixer view with faders, live meters and master strip Done 0.15.0**; pan comes with the stereo engine (v0.16.0) |
 | Buses, sends, routing, groups | LF | v0.16.0 |
 | EQ | LFGB | **Done 0.13.0** (knob EQ with low, mid and high bands); a drawn curve view is planned |
 | Compressor, limiter, gate, de-esser | LFGB | **Done 0.13.0**; multiband compressor and sidechain v0.16.0 |

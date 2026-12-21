@@ -517,7 +517,7 @@ def test_sound_browser_picks_an_instrument_and_preset(app, monkeypatch):
     groups.selection_set(instruments.CATEGORIES.index("Mallets"))
     groups.event_generate("<<ListboxSelect>>")
     app.root.update()
-    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica"]
+    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica", "Tuned cowbell"]
     insts.selection_set(0)
     insts.event_generate("<<ListboxSelect>>")
     app.root.update()
@@ -1177,3 +1177,13 @@ def test_check_results_show_the_by_track_list_and_a_musipedia_button_that_opens_
     assert opened == []                                              # nothing opens until you click
     app.open_musipedia(r)
     assert opened and opened[0].startswith("https://www.musipedia.org/contour/")
+
+
+def test_a_closed_segment_switch_does_not_break_when_its_value_changes_later(app):
+    var = tk.StringVar(value="a")
+    box = app.segment(app.root, [("a", "A"), ("b", "B")], var)
+    box.pack()
+    app.root.update()
+    box.destroy()
+    var.set("b")                     # used to raise "invalid command name" from the stale repaint
+    app.root.update()

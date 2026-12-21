@@ -525,16 +525,22 @@ class App:
         chips = {}
 
         def paint(*_):
-            for val, chip in chips.items():
-                on = val == var.get()
-                chip.config(bg=c["accent"] if on else c["entry"], fg=c["on_accent"] if on else c["muted"])
+            try:
+                if not box.winfo_exists():
+                    return
+                for val, chip in chips.items():
+                    on = val == var.get()
+                    chip.config(bg=c["accent"] if on else c["entry"], fg=c["on_accent"] if on else c["muted"])
+            except tk.TclError:
+                pass                      # the switch was closed while the variable changed
 
         for val, label in options:
             chip = tk.Label(box, text=label, cursor="hand2", font=self.f_small, padx=9 if width is None else 0, width=width or 0, pady=3)
             chip.pack(side="left", padx=1)
             chip.bind("<Button-1>", lambda e, v=val: (var.set(v), command() if command else None))
             chips[val] = chip
-        var.trace_add("write", paint)
+        trace = var.trace_add("write", paint)
+        box.bind("<Destroy>", lambda e: var.trace_remove("write", trace) if e.widget is box else None, add="+")
         paint()
         return box
 
@@ -1849,8 +1855,8 @@ class App:
         ("Making a song in FirstNote Studio", [
             "FirstNote Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
             "grid (or pick a preset), and press Play.",
-            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 118 instruments, 450+ presets, with a search box. Press Design a sound... there to shape your own.",
-            "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (24 effects, including Auto-tune with a key finder and pitch graph, Harmonizer, Robot voice and Vocoder; up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Comp takes... (when you have two or more recordings) lets you pick the best bar from each take. Presets... opens the Preset menu: 697 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
+            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 130 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
+            "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (28 effects, including Auto-tune with a key finder and pitch graph, Harmonizer, Robot voice, Vocoder, Gater, Octaver, Auto-wah and Resonator; up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Comp takes... (when you have two or more recordings) lets you pick the best bar from each take. Presets... opens the Preset menu: 776 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
             "Record a take, then choose Use in FirstNote Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit).",
             "Save keeps the whole song in one .firstnote file. Export WAV or Export MIDI sends it to GarageBand, Logic, FL Studio or BandLab.",
             "Check this project looks at each melody track and at the whole song, and compares them with the library, the same as Check a song does.",
@@ -1871,7 +1877,7 @@ class App:
         ]),
         ("Shortcuts", [
             "Ctrl+O (Cmd+O on a Mac): open a file.   Ctrl+1 to 7: switch pages.   In FirstNote Studio: Space plays or stops, Ctrl+Z (Cmd+Z) undoes, Ctrl+S (Cmd+S) saves, arrow keys move between bars.",
-            "Write notes: A S D F G H J are the white keys, W E T Y U the black keys. Ctrl+Enter checks your melody.",
+            "Write notes: a piece has parts (up to 6). Each notes part has its own Studio sound; write chords as C4+E4+G4:2 or pick Chords above the piano; pick a Scale to dim keys outside it. A S D F G H J are the white keys, W E T Y U the black keys. Save to the Studio sends the piece to the Studio. Ctrl+Enter checks your melody.",
         ]),
         ("Your privacy", [
             "Your music never leaves your computer. The internet is only used when you click Add, Update, Search or "

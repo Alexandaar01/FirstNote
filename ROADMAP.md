@@ -96,22 +96,30 @@ improvements) are in every version and are not repeated below.
   Piano roll pro: select, move, resize, copy, velocity lane, snap, scale lock, chord stamps, quantize, humanize, ghost notes of other channels, MIDI import.
 - **0.17.0 Recording studio view, live playing, audio editing and automation (the BandLab-style side).**
   A recording view with input choice, big record button, input level meter, count-in and metronome, punch in/out, **mic monitoring**, takes list with the comping window, a live tuner and a vocal-chain picker.
+  **Multiple mic and input channels, switchable:** a toggle between *One mic* (simple) and *Multi-input* (every input of your audio interface recorded at the same time, each to its own track, with its own meter, monitor, arm button and vocal chain). Recording only starts when you press Record, with the red banner always visible; nothing records in the background.
   Low-latency live playing from the computer keyboard and USB MIDI keyboards. Waveform editing (trim, split, fade, normalize, time-stretch, pitch-shift) and automation clips for any knob.
 - **0.18.0 Browser, sampler, loops, session players and the synth workstation.**
   A side browser (sounds, presets, patterns, samples, loops) you can drag from. Sampler with chop and slice, **SoundFont (SF2) and SFZ** with a licence check, loops and beat packs written by us,
   rule-based drummer/bass/piano/guitar players that follow the chords, a clip-launch grid, and a tunable synth workstation (two oscillators, filter, envelopes, LFOs, unison, arpeggiator).
+  **Bigger libraries, within our rules:** original loops and beat packs written by us (grown every version: a first pack of 200 loops here, 500+ by 0.20.0), plus **optional, opt-in downloads** of open-licence sample sets (CC0 / CC-BY SoundFonts and SFZ, each shown with its licence and size before you choose it, never bundled, never automatic).
 - **0.19.0 Master, listen, more effects and the importers/exporters.**
   Auto-master, spectrum analyzer, loudness meter, reference compare; multiband compressor, sidechain, convolution-style reverb, stereo width, ping-pong echo, stutter and more effects.
   The **Preset Importer/Exporter** and the **Plugin Importer/Exporter** (see below), plus stems, MusicXML and DAWproject export.
+  **Open plugin hosting (CLAP):** load free CLAP plugins you own (CLAP is an open, MIT-licensed standard) as effects and instruments, run in a separate helper process so a bad plugin can't crash FirstNote Studio; you get a generic knob panel for each plugin's parameters (plugin windows come later).
+  **Collaboration by file, no server:** save versioned snapshots, send the `.firstnote` file by any means you like, and **merge** a friend's tracks into your song (their changes appear as new tracks to accept or drop); optional use of a shared folder you already have (iCloud, Dropbox, Syncthing) with safe save-as-new-version so nobody overwrites anyone.
 - **0.20.0 Learn, make it yours and polish.**
-  Lessons and ear training, custom layouts and key bindings, MIDI learn, accessibility; pitch correction version 2; a full feature audit against FEATURES.md and a
+  Lessons and ear training, custom layouts and key bindings, MIDI learn, accessibility; a **layout style switch** (a channel-rack-first layout like FL Studio, or a track-lane-first layout like BandLab; same features, you pick how they are arranged); a study of VST3 hosting; pitch correction version 2; a full feature audit against FEATURES.md and a
   final summary of what FirstNote Studio can and cannot do.
 - **0.20.1 Final fixes.** Anything the Mac check or users find in 0.20.0, then the last full summary to Alex (what exists, honest quality limits against the biggest commercial studios).
 
 **The revamp Alex asked for (2026-12-21): "a mix between FL Studio and BandLab, with every feature both have, recording that looks like those".**
 The look and workflow follow those apps' *ideas* (a channel rack, patterns, a playlist, a mixer with inserts, a recording view, a loop browser), but every screen, sound, icon and line of
-code is original to FirstNote Studio. Each version also gets a visible look upgrade and more effects and presets. Things that cannot be matched, said plainly: cloud collaboration and
-social features (local-only by design), the apps' own sound libraries and plugins (copyrighted), VST/AU plugin hosting, and the sheer size of a commercial sample library.
+code is original to FirstNote Studio. Each version also gets a visible look upgrade and more effects and presets. What is realistic, and what stays out, said plainly (Alex asked for all of it):
+- **Third-party plugins:** open CLAP plugin hosting is planned for 0.19.0 (offline, generic knob panel, helper process). VST3 hosting is only studied in 0.20.0, because it is a large C++ interface and plugin windows can't live inside our window. **Audio Units are Mac-only and stay out. Paid plugins from other companies cannot be shipped or copied, and plugins that are not open have to be bought by you; we only load ones you own.**
+- **Sound libraries:** we cannot match thousands of professionally recorded samples. We write original loops and packs every version, and offer opt-in downloads of open-licence sample sets with the licence shown first. The apps' own factory libraries are copyrighted and never copied.
+- **Collaboration:** real-time cloud collaboration needs a server, accounts and hosting, which breaks "your music never leaves your computer", so it **stays out**. File-based collaboration (versions, merge, shared folder you already own) is planned for 0.19.0.
+- **Social features** (profiles, feeds, community) stay out for the same reason.
+
 
 ### Preset Importer/Exporter and Plugin Importer/Exporter (0.19.0)
 

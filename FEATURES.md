@@ -179,3 +179,16 @@ Where "Apps" shows initials: L = Logic Pro, F = FL Studio, G = GarageBand, B = B
 - **The originality check** built into the studio: "Check my song" compares your melody with open-licensed songs on your computer.
 - **Fully local:** no account, no cloud, no subscription, nothing uploaded.
 - **Open source (MIT):** you can read, change and share all of it.
+
+## 12. Asked for by Alex on 2026-12-21 (plain status)
+
+| Feature | FirstNote |
+|---|---|
+| Multiple simultaneous mic/input channels, each to its own track, per-input meters and monitoring, switchable with a one-mic mode | v0.17.0 |
+| Layout style switch (channel-rack-first like FL Studio, or track-lane-first like BandLab) | v0.20.0 |
+| Open CLAP plugin hosting (offline, knob panel, helper process) | v0.19.0 |
+| VST3 hosting | Study only in v0.20.0 (large C++ interface, no plugin windows inside Tk) |
+| Audio Units / paid third-party plugins shipped by us | Out of reach (Mac-only, copyright). Plugins you own can be loaded if open (CLAP). |
+| Much larger original loop and sample libraries | Grows every version (200 loops in v0.18.0, 500+ by v0.20.0); opt-in open-licence sample downloads |
+| Collaboration by file (versions, merge tracks, shared folder you own) | v0.19.0 |
+| Real-time cloud collaboration, accounts, social features | Out: needs a server, breaks "your music never leaves your computer" |

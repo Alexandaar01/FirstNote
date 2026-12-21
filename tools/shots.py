@@ -39,7 +39,8 @@ lead = p.tracks[0]
 lead.name, lead.sound = "Guitar", "steel_guitar/Fingerpicked"
 for i, (pitch) in enumerate([60, 64, 67, 72, 71, 67, 64, 62, 60, 64, 67, 69, 67, 64, 62, 60]):
     studio.toggle_note(lead, i * 2, pitch, 2)
-lead.fx = {"reverb": 0.3, "room": 0.5}
+from firstnote import rack
+lead.rack = [rack.new_effect("compressor", "Gentle"), rack.new_effect("chorus", "Subtle"), rack.new_effect("reverb", "Warm room")]
 drums = p.tracks[1]
 studio.apply_drum_preset(drums, "Backbeat", p.steps)
 bass = studio.add_track(p, "melody", "Bass")
@@ -65,9 +66,9 @@ win.geometry("+60+40")
 root.update()
 subprocess.run(["import", "-window", "root", os.path.join(out, f"{version}-sounds.png")], check=True)
 win.destroy()
-app.studio.open_fx(lead)
+app.studio.open_rack(lead)
 root.update()
-app.studio.fx_window.win.geometry("+60+60")
+app.studio.rack_window.win.geometry("+60+60")
 root.update()
 subprocess.run(["import", "-window", "root", os.path.join(out, f"{version}-effects.png")], check=True)
 root.destroy()

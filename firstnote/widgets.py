@@ -56,10 +56,10 @@ class Knob(tk.Canvas):
 
     SIZE = 64
 
-    def __init__(self, parent, app, name, lo, hi, value, command, fmt="{:.0f}", default=None, whole=False, color=None, on_press=None):
+    def __init__(self, parent, app, name, lo, hi, value, command, fmt="{:.0f}", default=None, whole=False, color=None, on_press=None, show=None):
         super().__init__(parent, width=self.SIZE + 16, height=self.SIZE + 44, bg=parent["bg"], highlightthickness=0, cursor="sb_v_double_arrow")
         self.app, self.name, self.lo, self.hi, self.fmt, self.command = app, name, lo, hi, fmt, command
-        self.whole, self.color, self.on_press = whole, color, on_press
+        self.whole, self.color, self.on_press, self.show = whole, color, on_press, show
         self.default = value if default is None else default
         self.value = min(hi, max(lo, value))
         self._y0 = self._v0 = 0
@@ -98,7 +98,7 @@ class Knob(tk.Canvas):
         ang = math.radians(225 - 270 * frac)
         self.create_line(cx + math.cos(ang) * ri * 0.3, cy - math.sin(ang) * ri * 0.3, cx + math.cos(ang) * (ri - 2), cy - math.sin(ang) * (ri - 2),
                          fill=c["text"], width=3, capstyle="round")
-        self.create_text(cx, 6 + s + 10, text=self.fmt.format(self.value), font=self.app.f_small, fill=c["text"])
+        self.create_text(cx, 6 + s + 10, text=self.show(self.value) if self.show else self.fmt.format(self.value), font=self.app.f_small, fill=c["text"])
         self.create_text(cx, 6 + s + 27, text=self.name, font=self.app.f_small, fill=c["muted"])
 
     def _press(self, e):

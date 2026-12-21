@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .audio import SAMPLE_RATE, AudioError
-from . import drums, effects, instruments
+from . import drums, effects, instruments, rack
 from .notes import Note
 
 SR = SAMPLE_RATE
@@ -50,7 +50,7 @@ class Track:
     kit: str = "Classic"                            # drums: which kit of sounds
     pads: dict = field(default_factory=dict)        # drums: {"snare": {"vol": 1.0, "pitch": 0, "chance": 1.0}}
     tune: dict = field(default_factory=dict)        # melody: octave, semitones, cents, attack, release, tone (see effects.py)
-    fx: dict = field(default_factory=dict)          # melody and drums: drive, chorus, delay, reverb (see effects.py)
+    rack: list = field(default_factory=list)        # the plugin rack: effects that run in order (see rack.py)
 
 
 @dataclass
@@ -59,6 +59,7 @@ class Project:
     bars: int = 2
     tracks: list = field(default_factory=list)
     swing: float = 0.0              # 0..0.5: how late every second 16th note lands (0.33 is a triplet feel)
+    master: list = field(default_factory=list)      # effects on the whole song (a rack)
 
     @property
     def steps(self):
@@ -201,8 +202,12 @@ def copy_project(p):
     """A copy for undo: lists are copied, recordings are shared (they never change)."""
     return Project(p.bpm, p.bars, [Track(t.name, t.kind, t.sound, t.volume, t.mute, t.solo,
                                          [list(n) for n in t.notes], {k: list(v) for k, v in t.pattern.items()}, t.audio,
-                                         t.kit, {k: dict(v) for k, v in t.pads.items()}, dict(t.tune), dict(t.fx))
-                                   for t in p.tracks], p.swing)
+                                         t.kit, {k: dict(v) for k, v in t.pads.items()}, dict(t.tune), copy_rack(t.rack))
+                                   for t in p.tracks], p.swing, copy_rack(p.master))
+
+
+def copy_rack(r):
+    return [{"type": e["type"], "on": e["on"], "p": dict(e["p"])} for e in r]
 
 
 def toggle_drum(t, drum, step, value=1):
@@ -266,8 +271,8 @@ def render_track(p, t, sr=SR):
         if len(a) > len(y):
             y = np.pad(y, (0, len(a) - len(y)))
         y[:len(a)] += a
-    if effects.has_fx(t.fx) and t.kind != "audio":
-        y = effects.apply(y, t.fx, step, sr)
+    if rack.active(t.rack):
+        y = rack.apply(y, t.rack, step, sr)
     return y * float(t.volume)
 
 
@@ -278,6 +283,8 @@ def render_project(p, sr=SR, tail=0.5):
     y = np.zeros(n, np.float32)
     for x in parts:
         y[:len(x)] += x
+    if rack.active(p.master):
+        y = rack.apply(y, p.master, p.step_seconds, sr)
     peak = float(np.abs(y).max())
     return y / peak * 0.9 if peak > 0 else y
 
@@ -443,13 +450,15 @@ def save_project(p, path):
              "mute": t.mute, "solo": t.solo, "notes": t.notes, "pattern": t.pattern, "kit": t.kit, "pads": t.pads}
         if t.tune:
             d["tune"] = effects.clean_tune(t.tune)
-        if t.fx:
-            d["fx"] = effects.clean_fx(t.fx)
+        if t.rack:
+            d["rack"] = rack.clean_rack(t.rack)
         if t.kind == "audio" and t.audio is not None:
             d["audio"] = f"audio/{i}.wav"
             blobs[d["audio"]] = _wav_bytes(t.audio)
         tracks.append(d)
     doc = {"format": FORMAT, "app": "FirstNote", "bpm": p.bpm, "bars": p.bars, "swing": p.swing, "tracks": tracks}
+    if p.master:
+        doc["master"] = rack.clean_rack(p.master)
     tmp = path + ".tmp"
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("project.json", json.dumps(doc, indent=1))
@@ -464,8 +473,10 @@ def _clean_track(d, steps):
               min(1.0, max(0.0, float(d.get("volume", 0.8)))), bool(d.get("mute")), bool(d.get("solo")))
     if isinstance(d.get("tune"), dict) and kind == "melody":
         t.tune = effects.clean_tune(d["tune"])
-    if isinstance(d.get("fx"), dict) and kind != "audio":
-        t.fx = effects.clean_fx(d["fx"])
+    if isinstance(d.get("rack"), list):
+        t.rack = rack.clean_rack(d["rack"])
+    elif isinstance(d.get("fx"), dict):                 # a song from 0.12.0
+        t.rack = rack.rack_from_old_fx(d["fx"])
     if kind == "melody":
         for n in d.get("notes", []):
             s, pit, ln = float(n[0]), int(n[1]), float(n[2])
@@ -493,6 +504,7 @@ def load_project(path):
             bars = int(doc.get("bars", 2))
             p = Project(bpm=min(300.0, max(40.0, float(doc.get("bpm", 100)))), bars=bars if bars in BAR_CHOICES else 2,
                         swing=min(0.5, max(0.0, float(doc.get("swing", 0.0)))))
+            p.master = rack.clean_rack(doc.get("master"))
             for d in doc.get("tracks", [])[:MAX_TRACKS]:
                 t = _clean_track(d, p.steps)
                 if t.kind == "audio" and d.get("audio") in z.namelist():

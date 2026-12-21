@@ -763,36 +763,150 @@ def test_instrument_card_and_track_colours(app):
     app.show_page("studio")
     app.root.update()
     texts = texts_on_screen(app.main)
-    assert "Sounds..." in texts and "Tune and FX" in texts and "KEYS" in texts and "Piano" in texts
+    assert "Sounds..." in texts and "Tune" in texts and "Rack" in texts and "Presets..." in texts and "KEYS" in texts and "Piano" in texts
     assert len(set(studio_page.TRACK_COLORS)) == len(studio_page.TRACK_COLORS) >= 6
     assert studio_page.track_color(0) != studio_page.track_color(1) and studio_page.track_color(6) == studio_page.track_color(0)
 
 
-def test_tune_and_fx_window_knobs_change_the_track_and_can_be_undone(app, monkeypatch):
-    from firstnote import effects
+def test_tune_window_knobs_change_the_track_and_can_be_undone(app, monkeypatch):
     heard = []
     monkeypatch.setattr("firstnote.notation.play_samples", lambda y, *a, **k: heard.append(len(y)))
     app.show_page("studio")
     app.root.update()
     t = app.project.tracks[0]
-    app.studio.open_fx(t)
+    app.studio.open_tune(t)
     app.root.update()
-    w = app.studio.fx_window
-    assert ("tune", "octave") in w.knobs and ("fx", "reverb") in w.knobs
+    w = app.studio.tune_window
+    assert {"octave", "semitones", "cents", "attack", "release", "tone"} <= set(w.knobs)
     app.studio.edit()
-    w.knobs[("tune", "octave")].set(1, call=True)
-    w.knobs[("fx", "reverb")].set(0.4, call=True)
-    assert t.tune["octave"] == 1 and abs(t.fx["reverb"] - 0.4) < 1e-9
-    w.preset("Slap echo")
-    assert t.fx["delay"] == effects.FX_PRESETS["Slap echo"]["delay"] and t.fx["reverb"] == 0
-    assert heard, "choosing a preset plays it"
-    w.hear()
+    w.knobs["octave"].set(1, call=True)
+    w.knobs["tone"].set(0.5, call=True)
+    assert t.tune["octave"] == 1 and abs(t.tune["tone"] - 0.5) < 1e-9
+    w.page.hear_track(t)
+    assert heard
     w.reset()
-    assert t.tune == {} and t.fx == {}
-    w.destroy()
+    assert t.tune == {}
+    w.close()
     app.root.update()
-    app.studio.undo()                         # the knob moves were remembered for Undo
+    app.studio.undo()
     assert app.page_name == "studio"
+
+
+def test_rack_window_adds_tunes_reorders_bypasses_and_removes(app, monkeypatch):
+    from firstnote import rack
+    heard = []
+    monkeypatch.setattr("firstnote.notation.play_samples", lambda y, *a, **k: heard.append(len(y)))
+    app.show_page("studio")
+    app.root.update()
+    t = app.project.tracks[0]
+    app.studio.open_rack(t)
+    app.root.update()
+    w = app.studio.rack_window
+    w.add("eq")
+    w.add("compressor")
+    w.add("reverb")
+    assert [e["type"] for e in t.rack] == ["eq", "compressor", "reverb"] and w.index == 2
+    assert set(w.knobs) == {p.key for p in rack.EFFECTS["reverb"]["params"]}
+    w.knobs["mix"].set(0.6, call=True)
+    assert abs(t.rack[2]["p"]["mix"] - 0.6) < 1e-9
+    w.knobs["kind"].set(3, call=True)
+    assert t.rack[2]["p"]["kind"] == 3
+    w.preset("Cathedral")
+    assert t.rack[2]["p"]["kind"] == 1 and heard
+    w.move(2, -1)
+    assert [e["type"] for e in t.rack] == ["eq", "reverb", "compressor"] and w.index == 1
+    w.toggle(0)
+    assert t.rack[0]["on"] is False
+    w.remove(0)
+    assert [e["type"] for e in t.rack] == ["reverb", "compressor"]
+    for _ in range(12):
+        monkeypatch.setattr("tkinter.messagebox.showinfo", lambda *a, **k: None)
+        w.add("gain")
+    assert len(t.rack) == rack.MAX_SLOTS
+    app.studio.undo()                                   # every change was remembered
+    w.hear()
+    w.close()
+    app.root.update()
+    assert app.page_name == "studio"
+
+
+def test_master_rack_window_edits_the_whole_song(app, monkeypatch):
+    monkeypatch.setattr("firstnote.notation.play_samples", lambda y, *a, **k: None)
+    app.show_page("studio")
+    app.root.update()
+    app.studio.open_rack("master")
+    app.root.update()
+    w = app.studio.rack_window
+    w.add("limiter")
+    assert [e["type"] for e in app.project.master] == ["limiter"]
+    w.hear()
+    w.close()
+    assert "Master FX (1)" in texts_on_screen(app.main)
+
+
+def test_preset_window_searches_hears_uses_favourites_and_saves_mine(app, monkeypatch, tmp_path):
+    from tkinter import simpledialog
+    from firstnote import presets
+    heard = []
+    monkeypatch.setattr("firstnote.notation.play_samples", lambda y, *a, **k: heard.append(len(y)))
+    monkeypatch.setattr("firstnote.presets.store_path", lambda: str(tmp_path / "presets.json"))
+    app.show_page("studio")
+    app.root.update()
+    app.studio.open_presets()
+    app.root.update()
+    w = app.studio.preset_window
+    assert w.list.size() > 300
+    w.query.set("vocal telephone")
+    app.root.update()
+    assert w.list.size() >= 1 and "Telephone" in w.list.get(0)
+    w.list.selection_set(0)
+    w.describe()
+    w.hear()
+    assert heard
+    w.favourite()
+    assert w.store["favorites"] and (tmp_path / "presets.json").exists()
+    w.pick_kind("beat")
+    w.query.set("")
+    app.root.update()
+    assert w.list.size() == 10
+    w.pick_kind("setup")
+    app.root.update()
+    w.list.selection_set(0)
+    w.use()                                              # the preset goes onto the selected track and the window closes
+    app.root.update()
+    assert app.project.tracks[0].rack and app.studio.preset_window is None
+    assert app.project.tracks[0].sound != "piano"
+    app.studio.undo()
+    assert not app.project.tracks[0].rack
+    app.studio.open_presets("chain")
+    app.root.update()
+    w = app.studio.preset_window
+    monkeypatch.setattr(simpledialog, "askstring", lambda *a, **k: "My test chain")
+    app.project.tracks[0].rack = presets.factory()[500]["data"].get("rack", []) or []
+    w.save_mine("chain")
+    assert any(p["name"] == "My test chain" for p in w.store["mine"])
+    w.pick_kind("chain")
+    w.query.set("my test")
+    app.root.update()
+    assert w.list.size() == 1 and "[mine]" in w.list.get(0)
+    w.list.selection_set(0)
+    w.delete()
+    assert not any(p["name"] == "My test chain" for p in w.store["mine"])
+    w.close()
+
+
+def test_a_preset_that_does_not_fit_shows_a_plain_message(app, monkeypatch):
+    shown = []
+    monkeypatch.setattr("tkinter.messagebox.showinfo", lambda title, msg, **k: shown.append(msg))
+    app.show_page("studio")
+    app.root.update()
+    app.studio.open_presets("beat")
+    app.root.update()
+    w = app.studio.preset_window
+    w.list.selection_set(0)
+    w.use()                                              # a beat, but the melody track is selected
+    assert shown and "drums track" in shown[0] and app.studio.preset_window is w
+    w.close()
 
 
 def test_knob_drag_wheel_and_double_click(app):

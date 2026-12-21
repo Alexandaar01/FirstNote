@@ -8,7 +8,7 @@ import time
 import tkinter as tk
 from tkinter import filedialog, messagebox
 
-from . import drums, effects, instruments, studio
+from . import drums, effects, instruments, rack, studio
 
 ZOOMS = (1, 2, 4, 8)      # how many bars the editor can show at once
 ROWS = 28                 # two and a third octaves of piano-roll rows
@@ -192,7 +192,12 @@ class StudioPage:
                 pick.pack(side="left", padx=(0, 6))
                 pick.bind("<Button-1>", lambda e, tr=t: self.open_sounds(tr))
             self.slider(l2, t)
-        FlatButton(box, "Check my song", self.check_song, a).pack(fill="x", pady=(10, 2))
+        row = tk.Frame(box, bg=c["card"])
+        row.pack(fill="x", pady=(10, 4))
+        FlatButton(row, "Presets...", lambda: self.open_presets(), a, kind="secondary").pack(side="left")
+        n = len(rack.active(self.p.master))
+        FlatButton(row, "Master FX" + (f" ({n})" if n else ""), lambda: self.open_rack("master"), a, kind="secondary").pack(side="left", padx=6)
+        FlatButton(box, "Check my song", self.check_song, a).pack(fill="x", pady=(2, 2))
 
     def slider(self, parent, t):
         """A small volume slider for a track."""
@@ -218,7 +223,10 @@ class StudioPage:
             a.label(self.editor_card, f"A recording, {n:.0f} seconds long. It plays from the start of the song. "
                     "Use Turn into notes to change what you hummed into a melody track.", "small",
                     wraplength=600).pack(anchor="w", pady=(6, 8))
-            FlatButton(self.editor_card, "Turn into notes", self.audio_to_notes, a).pack(anchor="w")
+            row = tk.Frame(self.editor_card, bg=c["card"])
+            row.pack(anchor="w")
+            FlatButton(row, "Turn into notes", self.audio_to_notes, a).pack(side="left")
+            FlatButton(row, "Rack" + (f" ({len(rack.active(t.rack))})" if rack.active(t.rack) else ""), lambda: self.open_rack(t), a, kind="secondary").pack(side="left", padx=8)
             self.canvas = None
             return
         self.bar_label = a.label(head, "", "small")
@@ -422,21 +430,43 @@ class StudioPage:
             from .notation import play_samples
             play_samples(studio.synth_note(pitch, 0.35, sound, tune=self.track().tune) * 0.5, "firstnote_note.wav", stop_first=False)
 
-    def hear_track(self, t):
+    def hear_track(self, t, project=None):
         """A short phrase (or the drum pattern) played through the track's tuning and effects."""
         if self.play_started is not None:
             return
         from .notation import play_samples
+        p = project or self.p
         if t.kind == "melody":
-            demo = studio.Track(t.name, "melody", t.sound, 0.8, notes=[[0, 60, 2], [2, 64, 2], [4, 67, 2], [6, 72, 6]], tune=dict(t.tune), fx=dict(t.fx))
+            demo = studio.Track(t.name, "melody", t.sound, 0.8, notes=[[0, 60, 2], [2, 64, 2], [4, 67, 2], [6, 72, 6]], tune=dict(t.tune),
+                                rack=studio.copy_rack(t.rack))
+            song = studio.Project(p.bpm, 1, [demo], p.swing)
         else:
-            demo = studio.copy_project(studio.Project(self.p.bpm, 1, [t])).tracks[0]
-        demo_song = studio.Project(self.p.bpm, 1, [demo], self.p.swing)
-        play_samples(studio.render_project(demo_song, tail=1.0), "firstnote_note.wav")
+            demo = studio.copy_project(studio.Project(p.bpm, 1, [t])).tracks[0]
+            song = studio.Project(p.bpm, 1 if t.kind == "drums" else 2, [demo], p.swing)
+        play_samples(studio.render_project(song, tail=1.5), "firstnote_note.wav")
 
-    def open_fx(self, t):
-        from .fx_page import FxWindow
-        FxWindow(self, t)
+    def hear_song(self, project=None):
+        """The first seconds of the whole song (used to hear master effects)."""
+        if self.play_started is not None:
+            return
+        from .notation import play_samples
+        p = project or self.p
+        if studio.is_empty(p):
+            self.app.set_status("The song is empty. Click some notes or drum hits in first.")
+            return
+        play_samples(studio.render_project(p)[:int(8 * studio.SR)], "firstnote_note.wav")
+
+    def open_tune(self, t):
+        from .fx_page import TuneWindow
+        TuneWindow(self, t)
+
+    def open_rack(self, target):
+        from .rack_page import RackWindow
+        RackWindow(self, target)
+
+    def open_presets(self, kind=None):
+        from .presets_page import PresetWindow
+        PresetWindow(self, kind)
 
     def instrument_card(self, t):
         """The strip above the editor: which instrument this track plays, plus the buttons to change or tune it."""
@@ -461,9 +491,11 @@ class StudioPage:
             tk.Label(info, text=f"{t.kit} kit", font=a.f_button, bg=c["card2"], fg=c["text"]).pack(anchor="w")
         right = tk.Frame(card, bg=c["card2"], padx=8)
         right.pack(side="right")
-        fx_on = effects.has_fx(t.fx) or (t.kind == "melody" and effects.clean_tune(t.tune) != effects.TUNE_DEFAULTS)
-        FlatButton(right, "Tune and FX" + (" *" if fx_on else ""), lambda: self.open_fx(t), a, kind="secondary").pack(side="right", pady=6)
+        slots = len(rack.active(t.rack))
+        FlatButton(right, "Rack" + (f" ({slots})" if slots else ""), lambda: self.open_rack(t), a, kind="secondary").pack(side="right", pady=6)
         if t.kind == "melody":
+            tuned = effects.clean_tune(t.tune) != effects.TUNE_DEFAULTS
+            FlatButton(right, "Tune" + (" *" if tuned else ""), lambda: self.open_tune(t), a, kind="secondary").pack(side="right", padx=(0, 6), pady=6)
             FlatButton(right, "Sounds...", lambda: self.open_sounds(t), a).pack(side="right", padx=(0, 6), pady=6)
 
 

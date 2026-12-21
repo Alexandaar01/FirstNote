@@ -429,7 +429,7 @@ def test_check_my_song_uses_the_studio_melody(app, monkeypatch):
     monkeypatch.setattr(app, "_check_notes", lambda notes, bpm, beat, label: seen.update(n=len(notes), label=label))
     monkeypatch.setattr(app, "background", lambda fn, *a: fn(*a))
     app.studio.check_song()
-    assert seen == {"n": 8, "label": "Your Studio song"}
+    assert seen == {"n": 8, "label": "Your FirstNote Studio song"}
     app.project_dirty = False
 
 

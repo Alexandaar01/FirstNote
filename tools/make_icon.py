@@ -4,7 +4,7 @@
 
 Writes assets/icon-masks.npz (the shapes, so the app can recolour the icon), assets/icon.png (1024), icon-256.png, icon.ico (Windows, 16-256), icon.icns (Mac, 16-1024)
 and docs/icon.png for the website. The picture: a clean rounded square in the app's purple-to-teal
-gradient, with a white music note and two sound-wave arcs.
+gradient with a soft gloss and a lit edge (version 2, 0.12.0), with a white music note and two sound-wave arcs.
 """
 
 import io
@@ -51,13 +51,19 @@ def layers():
     for r, a in ((125, 235), (205, 150)):
         box = [p(560 - r + 120, 600 - r), p(560 + r + 120, 600 + r)]
         d.arc(box, -42, 42, fill=(255, 255, 255, a), width=int(30 * u))
+    # Version 2 polish (0.12.0): a soft gloss across the top and a thin lit edge, so the icon looks like glass.
+    top = Image.linear_gradient("L").rotate(180).resize((S, S))                          # white at the top, black at the bottom
+    top = top.point(lambda v: max(0, v - 120) * 0.55)                                    # only the top half glows
+    inner = mask.filter(ImageFilter.GaussianBlur(9 * u)).point(lambda v: 255 if v >= 252 else 0)     # the square, shrunk a little
+    rim = ImageChops.subtract(mask, inner).filter(ImageFilter.GaussianBlur(3 * u)).point(lambda v: v * 0.45)
+    gloss = ImageChops.lighter(ImageChops.multiply(top, mask), rim)
     small = lambda im: im.resize((1024, 1024), Image.LANCZOS)
-    return small(mask), small(shade), small(art.getchannel("A"))
+    return small(mask), small(shade), small(art.getchannel("A")), small(gloss)
 
 
 def draw(accent=ACCENT, accent2=ACCENT2):
     """The finished icon (1024 px, transparent corners) in the given gradient colours."""
-    mask, shade, art = layers()
+    mask, shade, art, gloss = layers()
     grad = Image.linear_gradient("L").rotate(45).resize((1024, 1024))
     bg = Image.composite(Image.new("RGB", (1024, 1024), accent2), Image.new("RGB", (1024, 1024), accent), grad)
     img = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
@@ -65,6 +71,9 @@ def draw(accent=ACCENT, accent2=ACCENT2):
     black.putalpha(shade)
     img.alpha_composite(black)
     img.paste(bg, (0, 0), mask)
+    shine = Image.new("RGBA", (1024, 1024), (255, 255, 255, 255))
+    shine.putalpha(gloss)
+    img.alpha_composite(shine)
     white = Image.new("RGBA", (1024, 1024), (255, 255, 255, 255))
     white.putalpha(art)
     img.alpha_composite(white)
@@ -74,8 +83,8 @@ def draw(accent=ACCENT, accent2=ACCENT2):
 def save_masks(path):
     """The icon's three shapes at 256 px, so the app can paint the icon in any colours at run time."""
     import numpy as np
-    mask, shade, art = (np.asarray(m.resize((256, 256), Image.LANCZOS)) for m in layers())
-    np.savez_compressed(path, body=mask, shade=shade, art=art)
+    mask, shade, art, gloss = (np.asarray(m.resize((256, 256), Image.LANCZOS)) for m in layers())
+    np.savez_compressed(path, body=mask, shade=shade, art=art, gloss=gloss)
 
 
 def png_bytes(img, size):

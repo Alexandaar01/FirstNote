@@ -1,6 +1,6 @@
-# FirstNote roadmap: from melody checker to a full, simple music studio
+# FirstNote Studio roadmap: from melody checker to a full, simple music studio
 
-FirstNote started as a tool that checks whether your melody sounds too close to an existing song.
+FirstNote Studio (called FirstNote until 0.11.0) started as a tool that checks whether your melody sounds too close to an existing song.
 It is now growing into a complete (but simple) place to **make** music too: write, record, beat-make,
 mix and export, on Mac, Windows and Linux, with everything staying on your computer.
 
@@ -19,8 +19,19 @@ is in [FEATURES.md](FEATURES.md).
 3. **Mac, Windows and Linux** for every version, with the same release files, checksums and first-open steps as before.
 4. **Simple code, small download.** Few dependencies, readable Python, tests for everything, sounds are made by
    maths (not bulky sample packs) unless an optional open pack is worth its size.
-5. **Every version is tested** (full test suite, diagnostic, built app launched) and checked on a real Mac and a real
-   Windows PC before it is announced, with short plain-language release notes.
+5. **Every version is tested** (full test suite, diagnostic, built app launched, a random-click stress test) and checked on a real
+   Mac (with the test copy closed afterwards). Windows is tested on GitHub's Windows computers only, and the release notes say so.
+   Release notes are short and in plain language.
+6. **Every version also brings, as standing items:** a visible look upgrade (cleaner, more advanced, original design), a refined
+   icon, a bigger catalogue (more instruments, more effects, more presets, with the counts in the release notes) and improvements to
+   what shipped before.
+
+## The target
+
+Alex's goal for FirstNote Studio: **all a producer needs is a microphone and this software.** That means a full vocal chain
+(mic recording, takes and comping, pitch correction, compression, EQ, de-essing, reverb), instruments, drum kits, loops and beat
+packs written by us, a big effects set, mastering, and export. FirstNote Studio will get a long way toward that, but it will not
+match the biggest commercial studios in sound quality or depth; each release's notes say honestly where it falls short.
 
 ## What "rival Logic Pro or FL Studio" can and cannot mean
 
@@ -57,59 +68,73 @@ Status key: **Done** (published), **Next**, **Planned**.
 
 ### Published
 
-- **0.7.0 Studio.** Up to 6 tracks, piano roll, drum grid, 5 sounds, volume/mute/solo, tempo, 1-8 bars, play/stop with playhead, undo, record a take into a track, hum to notes, export WAV and MIDI, save/open `.firstnote`, "Check my song". **Done**
-- **0.8.0 Studio workspace.** Full-window layout, tracks panel, transport bar with bar counter, zoom, keyboard shortcuts. **Done**
-- **0.9.0 Instruments.** 19 original synthesized instruments in 7 groups, 60+ presets, sound browser, equal loudness, GM program in MIDI. **Done**
-- **0.10.0 Sound designer.** Your own sounds (waves, envelope, vibrato, unison, noise, FM), My sounds, flat sliders. **Done**
-- **0.11.0 Beat maker.** 16 pads, 5 kits, accent/ghost hits, per-pad volume/pitch/chance, swing, 10 presets, error-box fix. **Done**
+- **0.7.0 Studio.** Up to 6 tracks, piano roll, drum grid, 5 sounds, tempo, record a take, hum to notes, WAV/MIDI export, `.firstnote` files, "Check my song". **Done**
+- **0.8.0 Workspace.** Full-window layout, transport bar, zoom, shortcuts. **Done**
+- **0.9.0 Instruments.** 19 instruments, 60+ presets, sound browser. **Done**
+- **0.10.0 Sound designer.** Your own sounds, My sounds, flat sliders. **Done**
+- **0.11.0 Beat maker.** 16 pads, 5 kits, accents and ghosts, per-pad settings, swing, 10 presets. **Done**
+- **0.11.1 New name.** The app is FirstNote Studio; new file names; copyable error box; random-click stress test fixes. **Done**
 
-### Coming (each with a theme and a bundle)
+### Coming (the plan up to 0.20.0)
 
-The Studio is now called **FirstNote Studio**.
+Each line is a theme plus the other things that ship with it. The standing items (look upgrade, icon, bigger catalogue,
+improvements) are in every version and are not repeated below.
 
-- **0.12.0 Instruments II.** *Next.*
-  A big instrument library (about 90 instruments in 12 groups: keys, acoustic/electric/nylon/12-string guitars, basses, violin/viola/cello/double bass and string ensembles, synth leads/pads/arps/plucks, brass, woodwinds, mallets, world instruments, voices); plucked and bowed string models; per-track tuning (octave, semitones, cents), attack, release and tone; per-track drive, chorus, delay and reverb; a sound browser with search; many original presets.
-  *Also:* error box with Copy error details and an error log, the random-click stress test, and bug fixes found by it.
-- **0.13.0 Synth workstation and piano roll pro.** *Planned.*
-  Two oscillators, pulse width, filter with cutoff, resonance and envelope, LFOs, tremolo, unison. Select, move, resize, copy, paste and delete notes; velocity lane; snap choices; scale lock; chord stamps; quantize and humanize.
-  *Also:* import a MIDI file into tracks; play notes in from the computer keyboard; metronome and count-in; tap tempo; a "give me an idea" melody generator.
-- **0.14.0 Arrangement.** *Planned.*
-  Timeline with clips and patterns, pattern bank, sections, loop region, markers, songs up to 64 bars, tempo changes and time signatures, chord track, song key.
-- **0.15.0 Mixer and effects (studio-grade plugin set).** *Planned.*
-  Stereo and pan, buses, sends and a master track, level meters. Built-in effects with presets: parametric EQ, compressor, limiter, gate, de-esser, reverb, delay, chorus, flanger, phaser, distortion/saturation, filter, stereo width, and a one-click mastering chain.
-- **0.16.0 Audio editing.** *Planned.* Waveform view, trim, split, fade, normalize, reverse, time-stretch, pitch-shift, multi-take comping, loop import.
-- **0.17.0 Play it live.** *Planned.* Low-latency keyboard and USB MIDI playing, record MIDI, punch-in, arpeggiator, note repeat, flashback capture.
-- **0.18.0 Automation and modulation.** *Planned.* Draw and record volume, pan and effect moves, macros, sidechain ducking.
-- **0.19.0 Session players and Live Loops.** *Planned.* Rule-based drummer, bass, piano and guitar players that follow the chords, a clip-launch grid, chord progression generator.
-- **0.20.0 Sampler and open sound formats.** *Planned.*
-  Load your own sounds as instruments, chop and slice, drum sampler, and read **SoundFont (SF2)** and **SFZ** sample sets with a licence check shown before use. Optional CC0/CC-BY sound packs.
-- **0.21.0 Master and listen.** *Planned.* Auto-master, spectrum analyzer, loudness meter, reference-track compare, peak finder.
-- **0.22.0 Presets and templates.** *Planned.* A large library of **original FirstNote presets** (genres, instrument types, drum kits, synth patches, vocal/guitar/bass effect chains), tags, favourites, search, project templates, autosave and crash recovery.
-- **0.23.0 FirstNote Studio importer/exporter.** *Planned.* See the section below.
-- **0.24.0 Vocals and effects II.** *Planned.* Offline pitch correction, tuner, vocal chains, amp and cabinet simulation, multiband compressor, bit-crusher, DJ-style effects.
-- **0.25.0 Learn and make it yours.** *Planned.* Lessons, ear training, practice mode, custom layouts, key bindings, MIDI learn, accessibility, and an **open plugin interface** study (see below).
-- **0.26.0 Polish and 1.0 candidate.** *Planned.* Speed, stability, full manual, complete test sweep on all three systems, final feature audit.
+- **0.12.0 Instruments II.** *Ready now.*
+  104 instruments in 12 groups (guitars, basses, bowed strings, synth leads/pads/plucks, brass, woodwinds, mallets, world, voices), 400+ presets,
+  plucked-string model, per-track tuning (octave, semitones, fine tune, attack, release, tone), first effects (drive, chorus, echo, reverb),
+  sound-browser search, colour-coded tracks, level meter, refined icon, clean close on quit signals.
+- **0.13.0 Plugin rack and Preset menu.**
+  A rack on every track and on the master with add, remove, reorder, bypass and tunable knobs. About 20 effects: parametric EQ, compressor,
+  limiter/maximizer, gate, de-esser, four reverbs (room, hall, plate, spring), echo, chorus, flanger, phaser, distortion, tape saturation, resonant
+  filter, tremolo, vibrato, bit-crusher, ring modulator, exciter, transient shaper. One **Preset menu** with categories, tags, search and
+  favourites for instruments, effect chains, drum kits and whole tracks, plus saving your own. First 100+ original rack presets (vocal, guitar, bass, drums, master).
+- **0.14.0 Vocal tuning and the mic chain.**
+  **Pitch correction ("auto-tune") version 1:** key and scale, genre presets (pop, hip hop/trap, R&B, rock, country, electronic, natural),
+  amount, retune speed (natural to hard snap), humanize, vibrato control, formant keeping, note range, bypass and A/B. Effects on recorded
+  audio tracks, takes and simple comping, a tuner, harmonizer, vocoder, vocal chain presets.
+- **0.15.0 Synth workstation and piano roll pro.**
+  Two oscillators, filter, envelopes, LFOs, unison, arpeggiator; a tunable instrument panel. Select/move/resize/copy notes, velocity lane, snap, scale lock,
+  chord stamps, quantize, humanize, MIDI import, metronome and count-in, tap tempo, idea generator.
+- **0.16.0 Arrangement and mixer.**
+  Timeline with clips and patterns, sections, loop, markers, tempo and time-signature changes, chord track; stereo and pan, channel strips, buses,
+  sends, master, per-channel meters, sidechain, stereo effects (ping-pong echo, auto-pan, stereo width), multiband compressor.
+- **0.17.0 Play live, audio editing and automation.**
+  Low-latency live playing from the computer keyboard and USB MIDI keyboards, **mic monitoring**, punch-in recording; waveform editing, trim, split, fade,
+  normalize, time-stretch and pitch-shift; draw and record automation for any knob.
+- **0.18.0 Session players, loops and the sampler.**
+  Rule-based drummer, bass, piano and guitar players that follow the chords; a clip-launch grid; loops and beat packs written by us; a sampler
+  (your own sounds, chop and slice) that also reads **SoundFont (SF2) and SFZ** sets with a licence check shown first.
+- **0.19.0 Master, listen, and the importers/exporters.**
+  Auto-master, spectrum analyzer, loudness meter, reference compare. The **Preset Importer/Exporter** and the **Plugin Importer/Exporter** (see below), plus stems, MusicXML and DAWproject export.
+- **0.20.0 Learn, make it yours and polish.**
+  Lessons and ear training, custom layouts and key bindings, MIDI learn, accessibility; pitch correction version 2; a full feature audit against FEATURES.md and a
+  final summary of what FirstNote Studio can and cannot do.
 
-### FirstNote Studio importer/exporter (0.23.0)
+### Preset Importer/Exporter and Plugin Importer/Exporter (0.19.0)
 
-Goal: bring in presets, setups and projects you already own from FL Studio, BandLab, Logic and similar apps, and convert them to the
+Goal: bring in presets, plugin setups and projects you already own from FL Studio, BandLab, Logic and similar apps, and convert them to the
 **closest FirstNote instruments and effects**, and send your FirstNote work back out. We ship none of those apps' sounds or presets;
-the tool only reads the user's own files.
+the tools only read the user's own files.
 
 1. **Open, documented formats first (exact):** MIDI, WAV/AIFF audio stems, MusicXML, SF2/SFZ sample sets, and the open DAWproject project format.
 2. **Proprietary formats (best effort):** FL Studio `.flp`/`.fst`, Logic projects and patches, BandLab exports. Only what can be read legally and
    reliably (usually tracks, notes, tempo, names). Licences and terms are checked before each is added, and the app says plainly what could not be read.
    Plugin preset files such as `.fxp/.fxb` hold values only that plugin understands, so they convert only for plugins we know.
-3. **Mapping step:** reads which instrument and effect a preset uses, picks the nearest FirstNote instrument or effect and settings, and shows a
-   **match report**: matched, approximated, or could not convert.
+3. **Mapping step:** reads which instrument and effect a preset or plugin chain uses, picks the nearest FirstNote instrument or effect and settings,
+   and shows a **match report**: matched, approximated, or could not convert.
 4. **Honest limit:** notes, timing and arrangement carry over exactly; the *sound* is a close approximation, not identical, because the
    sound engines differ. Only embedded samples or SoundFonts can give an identical sound.
 
-### Plugin interface (study in 0.25.0)
+### Plugin interface (study in 0.20.0)
 
 Loading outside plugins would use an open standard such as CLAP (MIT licence), only for open plugins the user owns. Realistic limits:
 hosting native plugins from Python is hard, VST and Audio Units are out of reach (licensing and host libraries), and any plugin host library must be
-MIT-compatible. This is a study first; FirstNote does not claim to load Logic, FL Studio or BandLab plugins or preset files.
+MIT-compatible. This is a study first; FirstNote Studio does not claim to load Logic, FL Studio or BandLab plugins or preset files.
+
+### After 0.20.0
+
+Anything in [FEATURES.md](FEATURES.md) that is realistic and still missing moves to 0.21.0 and later.
 
 The order may change if something turns out harder or matters more to you, and this page is updated whenever it does.
 If a version needs a new library, it is only added after its licence is checked and written down in the release notes.

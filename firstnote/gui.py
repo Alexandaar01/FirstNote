@@ -669,6 +669,46 @@ class App:
             self.rec_window = None
         self.draw_header()
 
+    def catch_stop_signals(self):
+        """Close politely when the system asks (kill, log out, Ctrl+C in a terminal) instead of ignoring it."""
+        import signal
+        self._stop_asked = False
+
+        def asked(signum, frame):
+            self._stop_asked = True
+
+        def check():
+            if self._stop_asked:
+                self.quit_quietly()
+            else:
+                self.root.after(250, check)       # (also wakes Python up so it notices the signal)
+
+        for name in ("SIGTERM", "SIGINT", "SIGHUP"):
+            sig = getattr(signal, name, None)
+            if sig is not None:
+                try:
+                    signal.signal(sig, asked)
+                except (ValueError, OSError):
+                    pass
+        self.root.after(250, check)
+
+    def quit_quietly(self):
+        """Close without asking. A song with unsaved changes is kept in a 'recovered song' file in the data folder."""
+        try:
+            from . import studio
+            if self.project is not None and getattr(self, "project_dirty", False) and not studio.is_empty(self.project):
+                from .library import data_dir
+                studio.save_project(self.project, os.path.join(data_dir(), "recovered-song.firstnote"))
+        except Exception as e:
+            log_problem(f"could not keep the unsaved song: {e}")
+        try:
+            if self.studio is not None:
+                self.studio.stop()
+            self.close_recorder()
+            self.root.destroy()
+        except tk.TclError:
+            pass
+
     def quit(self):
         try:
             self.root.after_cancel(self._anim_id)
@@ -1685,7 +1725,8 @@ class App:
         ("Making a song in FirstNote Studio", [
             "FirstNote Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
             "grid (or pick a preset), and press Play.",
-            "Click the sound name on a track to open the sound browser (19 instruments, 60+ presets), or press Design a sound... to shape your own.",
+            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 104 instruments, 400+ presets, with a search box. Press Design a sound... there to shape your own.",
+            "Tune and FX opens knobs for tuning (octave, semitones, fine tune, attack, release, tone) and effects (drive, chorus, echo, reverb). Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
             "Record a take, then choose Use in FirstNote Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit).",
             "Save keeps the whole song in one .firstnote file. Export WAV or Export MIDI sends it to GarageBand, Logic, FL Studio or BandLab.",
             "Check my song compares your melody with the library, the same as Check a song does.",
@@ -1930,5 +1971,6 @@ def run():
     app = App(root)
     root.report_callback_exception = app.show_error
     app.on_error = app.show_error
+    app.catch_stop_signals()
     root.mainloop()
     return 0

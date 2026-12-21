@@ -27,6 +27,16 @@ SR = 22050
 #   unison     detune (in cents) of each copy, for a wide sound
 #   noise, noise_decay   a burst of noise at the start
 #   fm         (ratio, index, index_decay): FM tone, used for electric piano and bells
+#   open       (start, end, seconds): brightness that opens or closes over time, as harmonic numbers (brass swells, synth plucks)
+#   res        resonance bump at that brightness edge (0 to 3)
+#   pulse      width of a pulse wave (0.05 to 0.5); use spectrum "pulse"
+#   tremolo    (rate in Hz, depth 0 to 1) wobble of loudness
+#   formants   [(Hz, width, strength)]: vowel-like peaks, for voices and wah sounds
+#   breath     steady air/bow noise (0 to 0.3)
+#   body       name of a body resonance in BODIES (guitar box, violin wood...), body_mix how much of it
+#   drive      0 to 1 soft clipping (amps, overdrive)
+#   engine     "ks" = plucked string model (Karplus-Strong): ring (seconds), soft (0.05 bright to 0.5 dull),
+#              pick (pick position 0 to 0.5), excite (smooth the pluck), courses [(cents, gain)] for double strings
 #   gain       (not used: every instrument is levelled to the same loudness automatically)
 #   gm         General MIDI program number used when exporting MIDI
 INSTRUMENTS = {
@@ -57,13 +67,13 @@ INSTRUMENTS = {
     "pluck_bass": dict(cat="Bass", name="Plucked bass", gm=33, spectrum=[1, .6, .35, .2, .1, .05], decay=2.2, bright=0.8, floor=0.0,
                        attack=0.003, release=0.08, noise=0.1, noise_decay=80.0, gain=1.0, presets={
                            "Default": {}, "Round": dict(spectrum=[1, .3, .1]), "Slap": dict(bright=1.8, noise=0.25), "Upright": dict(decay=1.5, attack=0.01)}),
-    "strings": dict(cat="Strings and pads", name="Strings", gm=48, spectrum="saw", decay=0.0, bright=0.12, floor=1.0, attack=0.22,
+    "strings": dict(cat="Strings", name="Strings", gm=48, spectrum="saw", decay=0.0, bright=0.12, floor=1.0, attack=0.22,
                     release=0.35, unison=[-9, 0, 9], vibrato=(5.2, 8, 0.25), gain=0.9, presets={
                         "Default": {}, "Slow": dict(attack=0.6, release=0.7), "Tight": dict(attack=0.05, release=0.15), "Wide": dict(unison=[-18, -6, 6, 18])}),
-    "warm_pad": dict(cat="Strings and pads", name="Warm pad", gm=89, spectrum="tri", decay=0.0, floor=1.0, attack=0.5, release=0.7,
+    "warm_pad": dict(cat="Strings", name="Warm pad", gm=89, spectrum="tri", decay=0.0, floor=1.0, attack=0.5, release=0.7,
                      unison=[-7, 7], vibrato=(0.35, 6, 0.0), gain=1.0, presets={
                          "Default": {}, "Airy": dict(spectrum=[1, .3, .1], attack=0.9, release=1.2), "Dark": dict(spectrum=[1, .12], attack=0.4)}),
-    "glass_pad": dict(cat="Strings and pads", name="Glass pad", gm=92, spectrum=[1, .0, .5, .0, .4, .0, .3], decay=0.0, floor=1.0, attack=0.35,
+    "glass_pad": dict(cat="Strings", name="Glass pad", gm=92, spectrum=[1, .0, .5, .0, .4, .0, .3], decay=0.0, floor=1.0, attack=0.35,
                       release=0.8, unison=[-11, 0, 11], vibrato=(4.0, 5, 0.3), gain=0.9, presets={
                           "Default": {}, "Shimmer": dict(spectrum=[1, .5, .4, .3, .25, .2, .15], unison=[-15, 15]), "Choir-ish": dict(spectrum=[1, .5, .1, .3, .05])}),
     "square_lead": dict(cat="Leads", name="Square lead", gm=80, spectrum="square", decay=0.2, bright=0.1, floor=0.9, attack=0.006,
@@ -92,10 +102,15 @@ INSTRUMENTS = {
 
 # The five names used by version 0.7.0 still work.
 ALIASES = {"soft": "soft_lead", "square": "square_lead", "saw": "saw_lead"}
-CATEGORIES = []
-for _k, _v in INSTRUMENTS.items():
-    if _v["cat"] not in CATEGORIES:
-        CATEGORIES.append(_v["cat"])
+from . import instrument_set as _set          # noqa: E402  (the big list added in 0.12.0)
+
+for _k, _g in _set.MOVED.items():
+    INSTRUMENTS[_k]["cat"] = _g
+for _k, _v in _set.NEW.items():
+    INSTRUMENTS[_k] = _v
+# The browser shows the groups in a fixed order; inside a group, instruments keep the order they are written in.
+CATEGORIES = [g for g in _set.GROUPS if any(v["cat"] == g for v in INSTRUMENTS.values())]
+INSTRUMENTS = {k: v for g in CATEGORIES for k, v in INSTRUMENTS.items() if v["cat"] == g}
 DEFAULT = "piano"
 
 
@@ -146,8 +161,10 @@ def _voice(sound):
     return v
 
 
-def _spectrum(spec, count):
+def _spectrum(spec, count, width=0.25):
     k = np.arange(1, count + 1)
+    if spec == "pulse":
+        return np.abs(np.sin(np.pi * k * width)) / k
     if isinstance(spec, (list, tuple)):
         a = np.zeros(count)
         a[:min(count, len(spec))] = spec[:count]
@@ -169,23 +186,109 @@ def _level(sound, sr):
     return min(0.2 / rms, 1.1 / (float(np.abs(y).max()) + 1e-9))
 
 
-@lru_cache(maxsize=384)
-def synth_note(pitch, seconds, sound="piano", sr=SR):
-    """One note as float32 samples (a little longer than `seconds`, for the release)."""
-    return (_render(pitch, seconds, sound, sr) * _level(sound, sr)).astype(np.float32)
+@lru_cache(maxsize=512)
+def synth_note(pitch, seconds, sound="piano", sr=SR, tune=()):
+    """One note as float32 samples (a little longer than `seconds`, for the release).
+
+    pitch can have decimals (60.25 = a quarter of a semitone sharp). tune is (attack x, release x, tone), all optional:
+    attack and release are multipliers (1 = the sound as designed) and tone runs from -1 (darker) to +1 (brighter).
+    """
+    attack, release, tone = (tuple(tune) + (1.0, 1.0, 0.0))[:3] if tune else (1.0, 1.0, 0.0)
+    y = _render(pitch, seconds, sound, sr, attack, release) * _level(sound, sr)
+    if tone:
+        y = tilt(y, tone, sr)
+    peak = float(np.abs(y).max())
+    if peak > 1.2:                                     # very high or low notes can come out hot: keep every note in range
+        y = y * (1.2 / peak)
+    return y.astype(np.float32)
 
 
-def _render(pitch, seconds, sound, sr):
+def tilt(y, tone, sr=SR):
+    """Make a sound darker (tone < 0) or brighter (tone > 0) by tilting its spectrum around 1 kHz."""
+    n = len(y)
+    f = np.fft.rfftfreq(n, 1 / sr)
+    gain = np.clip((np.maximum(f, 50.0) / 1000.0) ** (0.6 * float(tone)), 0.2, 5.0)
+    out = np.fft.irfft(np.fft.rfft(y) * gain, n)
+    peak_in, peak_out = float(np.abs(y).max()) + 1e-9, float(np.abs(out).max()) + 1e-9
+    return out * min(1.0, peak_in * 1.2 / peak_out)
+
+
+# Body resonances: (frequency Hz, strength, ring time s). They give a guitar its wooden box, a violin its voice.
+BODIES = {
+    "guitar": [(95, 1.0, 0.06), (200, 0.8, 0.05), (400, 0.5, 0.04), (900, 0.35, 0.03), (2200, 0.2, 0.02)],
+    "nylon": [(110, 1.0, 0.06), (220, 0.7, 0.05), (480, 0.4, 0.04), (1300, 0.25, 0.03)],
+    "electric": [(120, 0.5, 0.03), (900, 0.5, 0.02), (2800, 0.7, 0.015), (5000, 0.3, 0.01)],
+    "amp": [(100, 0.8, 0.02), (700, 0.5, 0.015), (2500, 1.0, 0.012), (4500, 0.6, 0.008)],
+    "violin": [(280, 0.9, 0.05), (450, 0.7, 0.04), (700, 0.8, 0.03), (1300, 0.6, 0.02), (3000, 0.9, 0.012)],
+    "cello": [(95, 0.9, 0.07), (190, 0.8, 0.05), (330, 0.7, 0.04), (700, 0.6, 0.03), (1500, 0.4, 0.02)],
+    "bass": [(60, 1.0, 0.08), (120, 0.8, 0.06), (250, 0.5, 0.04)],
+    "small": [(500, 0.8, 0.02), (1500, 0.9, 0.015), (3500, 0.6, 0.01)],
+    "wood": [(180, 0.8, 0.04), (600, 0.6, 0.03), (1800, 0.4, 0.02)],
+    "horn": [(350, 0.9, 0.03), (900, 0.8, 0.025), (2200, 0.5, 0.02)],
+    "reed": [(500, 0.8, 0.025), (1200, 0.7, 0.02), (2600, 0.4, 0.015)],
+    "sitar": [(150, 0.8, 0.05), (600, 0.6, 0.03), (2400, 0.8, 0.02), (4200, 0.7, 0.015)],
+}
+
+
+@lru_cache(maxsize=32)
+def _body_ir(name, sr):
+    t = np.arange(int(0.12 * sr)) / sr
+    ir = np.zeros(len(t))
+    for f, a, tau in BODIES[name]:
+        ir += a * np.exp(-t / tau) * np.sin(2 * np.pi * f * t)
+    ir[0] += 1.0                       # keep the original sound too
+    return ir / np.abs(ir).sum() * 3
+
+
+def _body(y, name, mix, sr):
+    if name not in BODIES or mix <= 0:
+        return y
+    n = len(y)
+    size = 1 << int(np.ceil(np.log2(n + int(0.12 * sr))))
+    wet = np.fft.irfft(np.fft.rfft(y, size) * np.fft.rfft(_body_ir(name, sr), size), size)[:n]
+    rms_y, rms_w = np.sqrt(np.mean(y ** 2)) + 1e-9, np.sqrt(np.mean(wet ** 2)) + 1e-9
+    return (1 - mix) * y + mix * wet * (rms_y / rms_w)
+
+
+def _ks_string(f, n, v, sr, rng):
+    """One plucked string (Karplus-Strong): a burst of noise that circles a loop, losing its highs a little each lap."""
+    base = max(4, int(round(sr / f)))                     # loop length in samples (a whole number)
+    ratio = f / (sr / base)                               # read the loop slightly faster or slower to hit the exact pitch
+    need = int(n * ratio) + 4
+    x = rng.uniform(-1, 1, base)
+    comb = max(1, int(base * v.get("pick", 0.3)))         # where the string is plucked (near the bridge is thin and twangy)
+    x = x - np.roll(x, comb)
+    for _ in range(int(v.get("excite", 0))):              # soften the pick
+        x = (x + np.roll(x, 1)) / 2
+    x -= x.mean()
+    soft = min(0.5, max(0.02, v.get("soft", 0.4)))
+    damp = 10 ** (-3 * (base / sr) / max(v.get("ring", 2.0), 0.05))      # 60 dB quieter after `ring` seconds
+    blocks, prev, total = [x], x, base
+    while total < need:
+        prev = damp * ((1 - soft) * prev + soft * np.roll(prev, 1))
+        blocks.append(prev)
+        total += base
+    y = np.concatenate(blocks)
+    return np.interp(np.arange(n) * ratio, np.arange(len(y)), y)
+
+
+def _render(pitch, seconds, sound, sr, attack_mult=1.0, release_mult=1.0):
     v = _voice(sound)
-    release = v.get("release", 0.05)
+    release = max(0.005, v.get("release", 0.05) * release_mult)
     n = max(1, int((seconds + release) * sr))
     t = np.arange(n) / sr
     f0 = 440.0 * 2 ** ((pitch - 69) / 12)
-    rng = np.random.RandomState(pitch * 131 + 7)
+    rng = np.random.RandomState(int(pitch * 131) % 100000 + 7)
     unison = v.get("unison") or [0]
     out = np.zeros(n)
     vib = v.get("vibrato")
-    if v.get("fm"):
+    if v.get("engine") == "ks":
+        courses = v.get("courses") or [(0, 1.0)]
+        for cents, g in courses:
+            out += g * _ks_string(f0 * 2 ** (cents / 1200), n, v, sr, rng)
+        out /= max(1e-9, float(np.abs(out[:max(1, min(n, sr // 10))]).max()))
+        norm = 1.0
+    elif v.get("fm"):
         ratio, index, idecay = v["fm"]
         decay, floor = v.get("decay", 1.0), v.get("floor", 0.0)
         env = floor + (1 - floor) * np.exp(-t * decay)
@@ -197,9 +300,14 @@ def _render(pitch, seconds, sound, sr):
     else:
         ratios = v.get("ratios")
         count = len(ratios) if ratios else 24
-        amps = _spectrum(v.get("spectrum", "sine"), count)
+        amps = _spectrum(v.get("spectrum", "sine"), count, v.get("pulse", 0.25))
         stretch, decay, bright, floor = v.get("stretch", 0.0), v.get("decay", 0.0), v.get("bright", 0.0), v.get("floor", 0.0)
         norm = max(float(amps.sum()), 1e-6) * len(unison)
+        opening = v.get("open")
+        if opening:
+            h = opening[1] - (opening[1] - opening[0]) * np.exp(-t / max(opening[2], 0.01))     # brightness edge, in harmonic numbers
+        res = v.get("res", 0.0)
+        forms = v.get("formants")
         for d in unison:
             fd = f0 * 2 ** (d / 1200)
             phase0 = rng.uniform(0, 6.28, count)
@@ -210,17 +318,38 @@ def _render(pitch, seconds, sound, sr):
                 fk = fd * (ratios[i] if ratios else k * (1 + stretch * k * k) ** 0.5)
                 if fk >= sr / 2 * 0.95:
                     continue
+                a = amps[i]
+                if forms:
+                    a = a * (0.05 + sum(g * np.exp(-((fk - fr) / bw) ** 2) for fr, bw, g in forms))
                 ph = 2 * np.pi * fk * t + phase0[i]
                 if vib:
                     rate, cents, delay = vib
                     depth = np.minimum(1.0, np.maximum(0.0, t - delay) / 0.25)
                     ph = ph + fk * cents * 0.000578 / rate * depth * np.sin(2 * np.pi * rate * t)   # 0.000578 = ln(2)/1200
                 fade = floor + (1 - floor) * np.exp(-t * (decay + (k - 1) * bright))
-                out += amps[i] * fade * np.sin(ph)
+                if opening:
+                    r = k / h
+                    fade = fade / np.sqrt(1 + r ** 4)
+                    if res:
+                        fade = fade * (1 + res * np.exp(-(np.log(r + 1e-9) / 0.3) ** 2))
+                out += a * fade * np.sin(ph)
     if v.get("noise"):
         out += norm * v["noise"] * rng.uniform(-1, 1, n) * np.exp(-t * v.get("noise_decay", 20.0))
+    if v.get("breath"):
+        air = np.convolve(rng.uniform(-1, 1, n), np.ones(3) / 3, "same")
+        out += norm * v["breath"] * air * np.minimum(1.0, t / 0.08)
+    if v.get("tremolo"):
+        rate, depth = v["tremolo"]
+        out *= 1 - depth * 0.5 * (1 - np.cos(2 * np.pi * rate * t))
     out = out / norm
-    attack = max(v.get("attack", 0.005), 0.001)
+    if v.get("body"):
+        out = _body(out, v["body"], v.get("body_mix", 0.6), sr)
+    if v.get("engine") == "ks":                     # plucked notes of every pitch start equally strong
+        out = out / (np.abs(out).max() + 1e-9) * 0.5
+    if v.get("drive"):
+        k = 1 + 9 * v["drive"]
+        out = np.tanh(k * out / (np.abs(out).max() + 1e-9)) / np.tanh(k)
+    attack = max(v.get("attack", 0.005) * attack_mult, 0.001)
     env = np.minimum(1.0, t / attack)
     env *= np.where(t <= seconds, 1.0, np.maximum(0.0, 1 - (t - seconds) / max(release, 1e-3)))
     return out * env

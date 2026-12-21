@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .audio import SAMPLE_RATE, AudioError
-from . import drums, instruments
+from . import drums, effects, instruments
 from .notes import Note
 
 SR = SAMPLE_RATE
@@ -49,6 +49,8 @@ class Track:
     audio: object = None                            # audio: numpy samples at SR
     kit: str = "Classic"                            # drums: which kit of sounds
     pads: dict = field(default_factory=dict)        # drums: {"snare": {"vol": 1.0, "pitch": 0, "chance": 1.0}}
+    tune: dict = field(default_factory=dict)        # melody: octave, semitones, cents, attack, release, tone (see effects.py)
+    fx: dict = field(default_factory=dict)          # melody and drums: drive, chorus, delay, reverb (see effects.py)
 
 
 @dataclass
@@ -199,7 +201,7 @@ def copy_project(p):
     """A copy for undo: lists are copied, recordings are shared (they never change)."""
     return Project(p.bpm, p.bars, [Track(t.name, t.kind, t.sound, t.volume, t.mute, t.solo,
                                          [list(n) for n in t.notes], {k: list(v) for k, v in t.pattern.items()}, t.audio,
-                                         t.kit, {k: dict(v) for k, v in t.pads.items()})
+                                         t.kit, {k: dict(v) for k, v in t.pads.items()}, dict(t.tune), dict(t.fx))
                                    for t in p.tracks], p.swing)
 
 
@@ -212,9 +214,10 @@ def toggle_drum(t, drum, step, value=1):
 
 # ---------------------------------------------------------------- sounds
 
-def synth_note(pitch, seconds, sound="piano", sr=SR):
-    """One note as float32 samples (see instruments.py)."""
-    return instruments.synth_note(int(pitch), round(float(seconds), 4), sound, sr)
+def synth_note(pitch, seconds, sound="piano", sr=SR, tune=None):
+    """One note as float32 samples (see instruments.py). `tune` is a track's tuning settings (effects.TUNE_DEFAULTS)."""
+    return instruments.synth_note(round(float(pitch) + effects.pitch_offset(tune), 3), round(float(seconds), 4), sound, sr,
+                                  effects.tune_key(tune))
 
 
 def synth_drum(name, kit="Classic", sr=SR):
@@ -241,7 +244,7 @@ def render_track(p, t, sr=SR):
         for n in t.notes:
             st, pitch, ln = n[0], n[1], n[2]
             start, end = swung(st, sw), swung(st + ln, sw)
-            snd = synth_note(pitch, max(0.25, end - start) * step, t.sound, sr)
+            snd = synth_note(pitch, max(0.25, end - start) * step, t.sound, sr, t.tune)
             i = int(start * step * sr)
             m = min(len(snd), len(y) - i)
             if m > 0:
@@ -263,6 +266,8 @@ def render_track(p, t, sr=SR):
         if len(a) > len(y):
             y = np.pad(y, (0, len(a) - len(y)))
         y[:len(a)] += a
+    if effects.has_fx(t.fx) and t.kind != "audio":
+        y = effects.apply(y, t.fx, step, sr)
     return y * float(t.volume)
 
 
@@ -275,6 +280,19 @@ def render_project(p, sr=SR, tail=0.5):
         y[:len(x)] += x
     peak = float(np.abs(y).max())
     return y / peak * 0.9 if peak > 0 else y
+
+
+LEVEL_HOP = 0.04      # seconds between meter readings
+
+
+def loudness_curve(y, sr=SR):
+    """How loud the mix is every 40 ms, from 0 (silent) to 1 (as loud as it gets), for the level meter."""
+    hop = int(LEVEL_HOP * sr)
+    n = len(y) // hop
+    if n == 0:
+        return np.zeros(1)
+    rms = np.sqrt(np.mean(y[:n * hop].reshape(n, hop) ** 2, axis=1)) + 1e-9
+    return np.clip((20 * np.log10(rms) + 48) / 42.0, 0.0, 1.0)       # -48 dB is empty, -6 dB is full
 
 
 def is_empty(p):
@@ -373,6 +391,7 @@ def to_midi(p, path):
             events = []
             for n in t.notes:
                 st, pitch, ln = n[0], n[1], n[2]
+                pitch = max(0, min(127, pitch + int(effects.clean_tune(t.tune)["octave"]) * 12 + int(effects.clean_tune(t.tune)["semitones"])))
                 events.append((round(swung(st, p.swing) * step), 1, pitch, max(1, min(127, round(note_velocity(n) * (0.55 + 0.45 * t.volume))))))
                 events.append((round(swung(st + ln, p.swing) * step), 0, pitch, 0))
             tr = mido.MidiTrack()
@@ -422,6 +441,10 @@ def save_project(p, path):
     for i, t in enumerate(p.tracks):
         d = {"name": t.name, "kind": t.kind, "sound": t.sound, "volume": t.volume,
              "mute": t.mute, "solo": t.solo, "notes": t.notes, "pattern": t.pattern, "kit": t.kit, "pads": t.pads}
+        if t.tune:
+            d["tune"] = effects.clean_tune(t.tune)
+        if t.fx:
+            d["fx"] = effects.clean_fx(t.fx)
         if t.kind == "audio" and t.audio is not None:
             d["audio"] = f"audio/{i}.wav"
             blobs[d["audio"]] = _wav_bytes(t.audio)
@@ -439,6 +462,10 @@ def _clean_track(d, steps):
     kind = d.get("kind") if d.get("kind") in ("melody", "drums", "audio") else "melody"
     t = Track(str(d.get("name", "Track"))[:40], kind, d.get("sound") if instruments.valid(d.get("sound")) else "piano",
               min(1.0, max(0.0, float(d.get("volume", 0.8)))), bool(d.get("mute")), bool(d.get("solo")))
+    if isinstance(d.get("tune"), dict) and kind == "melody":
+        t.tune = effects.clean_tune(d["tune"])
+    if isinstance(d.get("fx"), dict) and kind != "audio":
+        t.fx = effects.clean_fx(d["fx"])
     if kind == "melody":
         for n in d.get("notes", []):
             s, pit, ln = float(n[0]), int(n[1]), float(n[2])

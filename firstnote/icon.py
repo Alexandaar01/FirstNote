@@ -16,7 +16,8 @@ import numpy as np
 def _masks():
     base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     with np.load(os.path.join(base, "assets", "icon-masks.npz")) as z:
-        return z["body"].astype(float) / 255, z["shade"].astype(float) / 255, z["art"].astype(float) / 255
+        gloss = z["gloss"].astype(float) / 255 if "gloss" in z.files else np.zeros(z["body"].shape)
+        return z["body"].astype(float) / 255, z["shade"].astype(float) / 255, z["art"].astype(float) / 255, gloss
 
 
 def _rgb(colour):
@@ -25,14 +26,14 @@ def _rgb(colour):
 
 def render(accent, accent2):
     """The icon as a 256 x 256 RGBA array (uint8) with a diagonal gradient from accent to accent2."""
-    body, shade, art = _masks()
+    body, shade, art, gloss = _masks()
     n = body.shape[0]
     t = (np.add.outer(np.arange(n), np.arange(n)) / (2.0 * (n - 1)))[..., None]
     grad = (1 - t) * np.array(_rgb(accent), float) + t * np.array(_rgb(accent2), float)
     # Shadow (black) first, then the coloured square, then the white artwork on top.
     a = shade
     rgb = np.zeros((n, n, 3))
-    for layer_rgb, layer_a in ((grad, body), (np.full((n, n, 3), 255.0), art)):
+    for layer_rgb, layer_a in ((grad, body), (np.full((n, n, 3), 255.0), gloss), (np.full((n, n, 3), 255.0), art)):
         out_a = layer_a + a * (1 - layer_a)
         with np.errstate(invalid="ignore", divide="ignore"):
             rgb = np.where(out_a[..., None] > 0,

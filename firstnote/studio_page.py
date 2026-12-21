@@ -8,15 +8,21 @@ import time
 import tkinter as tk
 from tkinter import filedialog, messagebox
 
-from . import drums, instruments, studio
+from . import drums, effects, instruments, studio
 
 ZOOMS = (1, 2, 4, 8)      # how many bars the editor can show at once
-ROWS = 30                 # two and a half octaves of piano-roll rows
-ROW_H = 15
+ROWS = 28                 # two and a third octaves of piano-roll rows
+ROW_H = 14
 KEY_W = 54
 PAD_KEY_W = 82            # room for the pad names in the drum editor
 PAD_H = 19                # height of a drum row
 BLACK = {1, 3, 6, 8, 10}
+# Each track has its own colour (by its place in the list). They are our own picks, bright enough for dark and light themes.
+TRACK_COLORS = ("#7c6cff", "#22b8a7", "#f2709c", "#f0a500", "#5bc46b", "#4ea1f3")
+
+
+def track_color(i):
+    return TRACK_COLORS[i % len(TRACK_COLORS)]
 
 
 class StudioPage:
@@ -94,8 +100,11 @@ class StudioPage:
         self.play_btn.pack(side="left")
         FlatButton(row, "Stop", self.stop, a, kind="secondary").pack(side="left", padx=8)
         FlatButton(row, "Undo", self.undo, a, kind="secondary").pack(side="left")
-        self.clock = tk.Label(row, text="1 . 1", width=7, font=a.f_mono, bg=c["entry"], fg=c["accent2"], pady=6)
-        self.clock.pack(side="left", padx=14)
+        self.clock = tk.Label(row, text="1 . 1", width=6, font=a.f_mono, bg=c["entry"], fg=c["accent2"], pady=6)
+        self.clock.pack(side="left", padx=(14, 8))
+        from .widgets import LevelMeter
+        self.meter = LevelMeter(row, a, width=60)
+        self.meter.pack(side="left", padx=(0, 8))
         a.label(row, "Tempo", "small").pack(side="left")
         self.bpm = tk.StringVar(value=f"{p.bpm:g}")
         e = a.entry(row, self.bpm, width=5)
@@ -112,12 +121,12 @@ class StudioPage:
         a.label(row, "Swing", "small").pack(side="left", padx=(14, 0))
         from .widgets import FlatSlider
         self.swing_label = tk.Label(row, text=f"{p.swing * 100:.0f}%", width=4, font=a.f_small, bg=c["card"], fg=c["muted"])
-        FlatSlider(row, a, 0, 50, p.swing * 100, self.set_swing, width=80, on_press=self.edit).pack(side="left", padx=(4, 0))
+        FlatSlider(row, a, 0, 50, p.swing * 100, self.set_swing, width=70, on_press=self.edit).pack(side="left", padx=(4, 0))
         self.swing_label.pack(side="left")
 
         cols = tk.Frame(a.main, bg=c["bg"])
         cols.pack(fill="both", expand=True)
-        left = tk.Frame(cols, bg=c["bg"], width=292)
+        left = tk.Frame(cols, bg=c["bg"], width=280)
         left.pack(side="left", fill="y", padx=(0, 10))
         left.pack_propagate(False)
         right = tk.Frame(cols, bg=c["bg"])
@@ -149,8 +158,11 @@ class StudioPage:
             FlatButton(more, "+ Drums", lambda: self.add("drums"), a, kind="secondary").pack(side="left", padx=6)
         for i, t in enumerate(self.p.tracks):
             sel = i == a.studio_selected
-            strip = tk.Frame(box, bg=c["card2"] if sel else c["card"], padx=8, pady=6)
-            strip.pack(fill="x", pady=3)
+            outer = tk.Frame(box, bg=c["card2"] if sel else c["card"])
+            outer.pack(fill="x", pady=3)
+            tk.Frame(outer, bg=track_color(i), width=5).pack(side="left", fill="y")
+            strip = tk.Frame(outer, bg=outer["bg"], padx=8, pady=6)
+            strip.pack(side="left", fill="x", expand=True)
             l1 = tk.Frame(strip, bg=strip["bg"])
             l1.pack(fill="x")
             kind = {"melody": "notes", "drums": "drums", "audio": "audio"}[t.kind]
@@ -173,7 +185,9 @@ class StudioPage:
             l2 = tk.Frame(strip, bg=strip["bg"])
             l2.pack(fill="x", pady=(4, 0))
             if t.kind == "melody":
-                pick = tk.Label(l2, text=instruments.label(t.sound), width=11, anchor="w", padx=6, pady=3, cursor="hand2",
+                short = instruments.label(t.sound)
+                short = short if len(short) <= 13 else short[:12] + "…"
+                pick = tk.Label(l2, text=short, width=10, anchor="w", padx=6, pady=3, cursor="hand2",
                                 font=a.f_small, bg=c["entry"], fg=c["text"])
                 pick.pack(side="left", padx=(0, 6))
                 pick.bind("<Button-1>", lambda e, tr=t: self.open_sounds(tr))
@@ -183,7 +197,7 @@ class StudioPage:
     def slider(self, parent, t):
         """A small volume slider for a track."""
         from .widgets import FlatSlider
-        sl = FlatSlider(parent, self.app, 0, 100, t.volume * 100, lambda v: self.set_volume(t, v), width=96, on_press=self.edit)
+        sl = FlatSlider(parent, self.app, 0, 100, t.volume * 100, lambda v: self.set_volume(t, v), width=84, on_press=self.edit)
         sl.pack(side="left", padx=6)
 
     # ---- editor for the selected track ----
@@ -197,6 +211,8 @@ class StudioPage:
         head = tk.Frame(self.editor_card, bg=c["card"])
         head.pack(fill="x")
         a.label(head, t.name, "h2").pack(side="left")
+        if t.kind != "audio":
+            self.instrument_card(t)
         if t.kind == "audio":
             n = 0 if t.audio is None else len(t.audio) / studio.SR
             a.label(self.editor_card, f"A recording, {n:.0f} seconds long. It plays from the start of the song. "
@@ -219,8 +235,8 @@ class StudioPage:
                 tk.Radiobutton(opts, text=name, value=val, variable=a.studio_len, font=a.f_small, bg=c["card"],
                                fg=c["text"], selectcolor=c["card2"], activebackground=c["card"],
                                activeforeground=c["text"], highlightthickness=0).pack(side="left")
-            FlatButton(opts, "Octave +", lambda: self.shift(12), a, kind="secondary").pack(side="right")
-            FlatButton(opts, "Octave -", lambda: self.shift(-12), a, kind="secondary").pack(side="right", padx=6)
+            FlatButton(opts, "Oct +", lambda: self.shift(12), a, kind="secondary").pack(side="right")
+            FlatButton(opts, "Oct -", lambda: self.shift(-12), a, kind="secondary").pack(side="right", padx=6)
         else:
             a.label(opts, "Kit", "small").pack(side="left", padx=(0, 6))
             for kit in drums.KIT_NAMES:
@@ -284,6 +300,8 @@ class StudioPage:
             return
         cv.delete("all")
         t = self.track()
+        from .gui import mix
+        col = track_color(a.studio_selected)
         steps, x0, sw = self.geometry()
         base = a.studio_page_start * 16
         if t.kind == "melody":
@@ -304,10 +322,9 @@ class StudioPage:
                     s0, s1 = max(s, 0), min(s + ln, steps)
                     from .gui import rounded
                     rounded(cv, x0 + s0 * sw + 1, r * ROW_H + 1, x0 + s1 * sw - 1, r * ROW_H + ROW_H - 1, 4,
-                            fill=c["accent"], outline=c["accent2"])
+                            fill=col, outline=mix(col, "#ffffff", 0.45))
             height = ROWS * ROW_H
         else:
-            from .gui import mix
             for r, d in enumerate(studio.DRUMS):
                 y = r * PAD_H
                 picked = d == a.studio_pad
@@ -320,11 +337,11 @@ class StudioPage:
                     cv.create_rectangle(left, y + 1, right, y + PAD_H - 2, outline="",
                                         fill=c["card2"] if s // 4 % 2 == 0 else c["line"])
                     if on == 1:
-                        cv.create_rectangle(left, y + 1, right, y + PAD_H - 2, fill=c["accent"], outline="")
+                        cv.create_rectangle(left, y + 1, right, y + PAD_H - 2, fill=col, outline="")
                     elif on == 2:
-                        cv.create_rectangle(left, y + 1, right, y + PAD_H - 2, fill=mix(c["accent"], "#ffffff", 0.45), outline="")
+                        cv.create_rectangle(left, y + 1, right, y + PAD_H - 2, fill=mix(col, "#ffffff", 0.45), outline="")
                     elif on == 3:
-                        cv.create_rectangle(left, y + 6, right, y + PAD_H - 7, fill=mix(c["accent"], c["card"], 0.35), outline="")
+                        cv.create_rectangle(left, y + 6, right, y + PAD_H - 7, fill=mix(col, c["card"], 0.35), outline="")
             height = len(studio.DRUMS) * PAD_H
         for s in range(0, steps + 1, 4):   # a line for each beat, a stronger one for each bar
             strong = s % 16 == 0
@@ -403,7 +420,52 @@ class StudioPage:
     def hear(self, pitch, sound):
         if self.play_started is None:
             from .notation import play_samples
-            play_samples(studio.synth_note(pitch, 0.35, sound) * 0.5, "firstnote_note.wav", stop_first=False)
+            play_samples(studio.synth_note(pitch, 0.35, sound, tune=self.track().tune) * 0.5, "firstnote_note.wav", stop_first=False)
+
+    def hear_track(self, t):
+        """A short phrase (or the drum pattern) played through the track's tuning and effects."""
+        if self.play_started is not None:
+            return
+        from .notation import play_samples
+        if t.kind == "melody":
+            demo = studio.Track(t.name, "melody", t.sound, 0.8, notes=[[0, 60, 2], [2, 64, 2], [4, 67, 2], [6, 72, 6]], tune=dict(t.tune), fx=dict(t.fx))
+        else:
+            demo = studio.copy_project(studio.Project(self.p.bpm, 1, [t])).tracks[0]
+        demo_song = studio.Project(self.p.bpm, 1, [demo], self.p.swing)
+        play_samples(studio.render_project(demo_song, tail=1.0), "firstnote_note.wav")
+
+    def open_fx(self, t):
+        from .fx_page import FxWindow
+        FxWindow(self, t)
+
+    def instrument_card(self, t):
+        """The strip above the editor: which instrument this track plays, plus the buttons to change or tune it."""
+        from .gui import FlatButton
+        a, c = self.app, self.app.c
+        card = tk.Frame(self.editor_card, bg=c["card2"])
+        card.pack(fill="x", pady=(8, 0))
+        tk.Frame(card, bg=track_color(a.studio_selected), width=6).pack(side="left", fill="y")
+        info = tk.Frame(card, bg=c["card2"], padx=12, pady=7)
+        info.pack(side="left")
+        if t.kind == "melody":
+            if instruments.is_custom(t.sound):
+                group, name, preset = "My sounds", instruments.label(t.sound), ""
+            else:
+                inst, preset = instruments.split(t.sound)
+                group, name = instruments.INSTRUMENTS[inst]["cat"], instruments.INSTRUMENTS[inst]["name"]
+                preset = "" if preset == "Default" else preset
+            tk.Label(info, text=group.upper(), font=a.f_small, bg=c["card2"], fg=c["muted"]).pack(anchor="w")
+            tk.Label(info, text=name + (f"  -  {preset}" if preset else ""), font=a.f_button, bg=c["card2"], fg=c["text"]).pack(anchor="w")
+        else:
+            tk.Label(info, text="DRUM MACHINE", font=a.f_small, bg=c["card2"], fg=c["muted"]).pack(anchor="w")
+            tk.Label(info, text=f"{t.kit} kit", font=a.f_button, bg=c["card2"], fg=c["text"]).pack(anchor="w")
+        right = tk.Frame(card, bg=c["card2"], padx=8)
+        right.pack(side="right")
+        fx_on = effects.has_fx(t.fx) or (t.kind == "melody" and effects.clean_tune(t.tune) != effects.TUNE_DEFAULTS)
+        FlatButton(right, "Tune and FX" + (" *" if fx_on else ""), lambda: self.open_fx(t), a, kind="secondary").pack(side="right", pady=6)
+        if t.kind == "melody":
+            FlatButton(right, "Sounds...", lambda: self.open_sounds(t), a).pack(side="right", padx=(0, 6), pady=6)
+
 
     def hear_drum(self, name):
         if self.play_started is None:
@@ -460,14 +522,21 @@ class StudioPage:
         body.pack(fill="both", expand=True, padx=10, pady=10)
         a.label(body, "Choose a sound", "h2").pack(anchor="w")
         a.label(body, "Click a preset to hear it. Press Use this sound (or double-click) to keep it.", "small").pack(anchor="w", pady=(2, 10))
+        srow = tk.Frame(body, bg=c["card"])
+        srow.pack(fill="x", pady=(0, 8))
+        a.label(srow, "Search", "small").pack(side="left", padx=(0, 6))
+        self.browser_search = search = tk.StringVar()
+        a.entry(srow, search, width=26).pack(side="left", ipady=3)
+        self.browser_count = a.label(srow, "", "small")
+        self.browser_count.pack(side="left", padx=10)
         cols = tk.Frame(body, bg=c["card"])
         cols.pack(fill="both", expand=True)
         boxes = []
-        for title, width in (("Group", 18), ("Instrument", 18), ("Preset", 16)):
+        for title, width in (("Group", 20), ("Instrument", 26), ("Preset", 16)):
             col = tk.Frame(cols, bg=c["card"])
             col.pack(side="left", padx=(0, 10))
             a.label(col, title, "small").pack(anchor="w")
-            lb = tk.Listbox(col, width=width, height=12, exportselection=False, font=a.f_body, bg=c["entry"], fg=c["text"],
+            lb = tk.Listbox(col, width=width, height=14, exportselection=False, font=a.f_body, bg=c["entry"], fg=c["text"],
                             selectbackground=c["accent"], selectforeground="#ffffff", highlightthickness=0, relief="flat", activestyle="none")
             lb.pack()
             boxes.append(lb)
@@ -488,11 +557,29 @@ class StudioPage:
                 return [("Default", instruments.encode(mine[inst_id[3:]]))]
             return [(p, inst_id if p == "Default" else f"{inst_id}/{p}") for p in instruments.INSTRUMENTS[inst_id]["presets"]]
 
+        def matches(text):
+            """Every instrument whose name, or one of whose presets, contains the text."""
+            text = text.strip().lower()
+            found = []
+            for k, v in instruments.INSTRUMENTS.items():
+                if text in v["name"].lower() or text in v["cat"].lower() or any(text in p.lower() for p in v["presets"]):
+                    found.append((k, f"{v['name']}  ({v['cat']})"))
+            for n in mine:
+                if text in n.lower():
+                    found.append((f"my:{n}", f"{n}  (My sounds)"))
+            return found
+
         def fill_instruments(_=None):
             sel = groups.curselection()
-            if not sel:
-                return
-            state["ids"] = ids_in(group_names[sel[0]])
+            query = search.get().strip()
+            if query:
+                state["ids"] = matches(query)
+                self.browser_count.config(text=f"{len(state['ids'])} found")
+            else:
+                self.browser_count.config(text=f"{sum(len(v['presets']) for v in instruments.INSTRUMENTS.values())} presets in {len(instruments.INSTRUMENTS)} instruments")
+                if not sel:
+                    return
+                state["ids"] = ids_in(group_names[sel[0]])
             insts.delete(0, "end")
             for _id, label in state["ids"]:
                 insts.insert("end", label)
@@ -513,7 +600,7 @@ class StudioPage:
             sel = presets.curselection()
             if sel:
                 state["sound"] = state["presets"][sel[0]][1]
-                self.hear_phrase(state["sound"])
+                self.hear_phrase(state["sound"], t.tune)
 
         def use(_=None):
             self.set_sound_silently(t, state["sound"])
@@ -526,6 +613,7 @@ class StudioPage:
             SoundDesigner(self, t)
 
         groups.bind("<<ListboxSelect>>", fill_instruments)
+        search.trace_add("write", lambda *_: fill_instruments())
         insts.bind("<<ListboxSelect>>", fill_presets)
         presets.bind("<<ListboxSelect>>", choose)
         presets.bind("<Double-Button-1>", use)
@@ -533,7 +621,7 @@ class StudioPage:
         row = tk.Frame(body, bg=c["card"])
         row.pack(fill="x", pady=(12, 0))
         FlatButton(row, "Use this sound", use, a).pack(side="left")
-        FlatButton(row, "Hear it again", lambda: self.hear_phrase(state["sound"]), a, kind="secondary").pack(side="left", padx=8)
+        FlatButton(row, "Hear it again", lambda: self.hear_phrase(state["sound"], t.tune), a, kind="secondary").pack(side="left", padx=8)
         FlatButton(row, "Design a sound...", design, a, kind="secondary").pack(side="left")
         FlatButton(row, "Cancel", win.destroy, a, kind="secondary").pack(side="right")
         # start on the sound the track has now
@@ -561,7 +649,7 @@ class StudioPage:
         self.edit()
         t.sound = value
 
-    def hear_phrase(self, sound):
+    def hear_phrase(self, sound, tune=None):
         """A short arpeggio so you can judge a sound."""
         if self.play_started is not None:
             return
@@ -570,7 +658,7 @@ class StudioPage:
         notes = [60, 64, 67, 72]
         y = np.zeros(int(1.6 * studio.SR), np.float32)
         for i, pitch in enumerate(notes):
-            snd = studio.synth_note(pitch, 0.5, sound)
+            snd = studio.synth_note(pitch, 0.5, sound, tune=tune)
             at = int(i * 0.28 * studio.SR)
             m = min(len(snd), len(y) - at)
             y[at:at + m] += 0.45 * snd[:m]
@@ -660,6 +748,7 @@ class StudioPage:
         self.set_tempo()
         y = studio.render_project(self.p)
         play_samples(y)
+        self.levels = studio.loudness_curve(y)
         self.play_started = time.time()
         self.play_len = len(y) / studio.SR
         self.tick()
@@ -676,6 +765,7 @@ class StudioPage:
         self.play_started = None
         try:
             self.clock.config(text="1 . 1")
+            self.meter.set(0)
         except (AttributeError, tk.TclError):
             pass
         if self.canvas is not None and getattr(self, "playhead", None):
@@ -697,6 +787,9 @@ class StudioPage:
             self.stop()
             return
         whole = now / self.p.step_seconds
+        lv = getattr(self, "levels", None)
+        if lv is not None and len(lv):
+            self.meter.set(float(lv[min(len(lv) - 1, int(now / studio.LEVEL_HOP))]))
         self.clock.config(text=f"{int(whole // 16) + 1} . {int(whole % 16 // 4) + 1}")
         if self.canvas is not None:
             steps, x0, sw = self.geometry()

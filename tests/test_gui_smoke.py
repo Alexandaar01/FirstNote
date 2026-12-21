@@ -493,7 +493,7 @@ def test_space_bar_in_the_tempo_box_does_not_play(app, monkeypatch):
 def test_sound_browser_picks_an_instrument_and_preset(app, monkeypatch):
     from firstnote import instruments
     heard = []
-    monkeypatch.setattr("firstnote.studio_page.StudioPage.hear_phrase", lambda self, s: heard.append(s))
+    monkeypatch.setattr("firstnote.studio_page.StudioPage.hear_phrase", lambda self, s, tune=None: heard.append(s))
     app.show_page("studio")
     app.root.update()
     t = app.project.tracks[0]
@@ -514,7 +514,7 @@ def test_sound_browser_picks_an_instrument_and_preset(app, monkeypatch):
     groups.selection_set(instruments.CATEGORIES.index("Mallets"))
     groups.event_generate("<<ListboxSelect>>")
     app.root.update()
-    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box"]
+    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells"]
     insts.selection_set(0)
     insts.event_generate("<<ListboxSelect>>")
     app.root.update()
@@ -537,7 +537,7 @@ def test_sound_designer_shapes_a_sound_and_saves_it(app, monkeypatch, tmp_path):
     from firstnote import instruments
     from firstnote.designer_page import SoundDesigner
     heard = []
-    monkeypatch.setattr("firstnote.studio_page.StudioPage.hear_phrase", lambda self, s: heard.append(s))
+    monkeypatch.setattr("firstnote.studio_page.StudioPage.hear_phrase", lambda self, s, tune=None: heard.append(s))
     app.show_page("studio")
     app.root.update()
     t = app.project.tracks[0]
@@ -700,3 +700,124 @@ def test_changing_the_look_keeps_open_windows_and_reopening_the_recorder_works(a
     app.open_recorder()                             # must make a new one instead of failing
     assert app.rec_window is not win and app.rec_window.winfo_exists()
     app.close_recorder()
+
+
+def test_a_stop_signal_closes_the_app_and_keeps_an_unsaved_song(app, tmp_path, monkeypatch):
+    from firstnote import studio
+    monkeypatch.setattr("firstnote.library.data_dir", lambda: str(tmp_path))
+    app.show_page("studio")
+    app.root.update()
+    t = app.project.tracks[0]
+    studio.toggle_note(t, 0, 60, 2)
+    app.project_dirty = True
+    app.root.destroy = lambda: None                       # the test fixture closes the window itself
+    app.quit_quietly()
+    assert (tmp_path / "recovered-song.firstnote").exists()
+    assert studio.load_project(str(tmp_path / "recovered-song.firstnote")).tracks[0].notes
+
+
+def test_signal_handler_is_installed_and_asks_for_a_close(app):
+    import signal
+    before = {n: signal.getsignal(n) for n in (signal.SIGTERM, signal.SIGINT)}
+    try:
+        app.catch_stop_signals()
+        assert signal.getsignal(signal.SIGTERM) is not signal.SIG_DFL
+        signal.getsignal(signal.SIGTERM)(signal.SIGTERM, None)
+        assert app._stop_asked
+    finally:
+        for n, h in before.items():
+            signal.signal(n, h)
+
+
+def test_sound_browser_search_finds_instruments_in_every_group(app, monkeypatch):
+    monkeypatch.setattr("firstnote.studio_page.StudioPage.hear_phrase", lambda self, s, tune=None: None)
+    app.show_page("studio")
+    app.root.update()
+    app.studio.open_sounds(app.project.tracks[0])
+    app.root.update()
+    lbs = []
+
+    def find(w):
+        for ch in w.winfo_children():
+            if ch.winfo_class() == "Listbox":
+                lbs.append(ch)
+            find(ch)
+    find(app.studio.browser)
+    groups, insts, presets = lbs
+    app.studio.browser_search.set("guitar")
+    app.root.update()
+    found = [insts.get(i) for i in range(insts.size())]
+    assert len(found) >= 8 and any("Electric guitar (muted)" in f for f in found) and any("(Guitars and plucked)" in f for f in found)
+    insts.selection_set(found.index(next(f for f in found if f.startswith("Ukulele")) if any(f.startswith("Ukulele") for f in found) else found[0]))
+    insts.event_generate("<<ListboxSelect>>")
+    app.root.update()
+    assert presets.size() >= 2
+    app.studio.browser_search.set("zzzz-nothing")
+    app.root.update()
+    assert insts.size() == 0
+    app.studio.browser.destroy()
+
+
+def test_instrument_card_and_track_colours(app):
+    from firstnote import studio_page
+    app.show_page("studio")
+    app.root.update()
+    texts = texts_on_screen(app.main)
+    assert "Sounds..." in texts and "Tune and FX" in texts and "KEYS" in texts and "Piano" in texts
+    assert len(set(studio_page.TRACK_COLORS)) == len(studio_page.TRACK_COLORS) >= 6
+    assert studio_page.track_color(0) != studio_page.track_color(1) and studio_page.track_color(6) == studio_page.track_color(0)
+
+
+def test_tune_and_fx_window_knobs_change_the_track_and_can_be_undone(app, monkeypatch):
+    from firstnote import effects
+    heard = []
+    monkeypatch.setattr("firstnote.notation.play_samples", lambda y, *a, **k: heard.append(len(y)))
+    app.show_page("studio")
+    app.root.update()
+    t = app.project.tracks[0]
+    app.studio.open_fx(t)
+    app.root.update()
+    w = app.studio.fx_window
+    assert ("tune", "octave") in w.knobs and ("fx", "reverb") in w.knobs
+    app.studio.edit()
+    w.knobs[("tune", "octave")].set(1, call=True)
+    w.knobs[("fx", "reverb")].set(0.4, call=True)
+    assert t.tune["octave"] == 1 and abs(t.fx["reverb"] - 0.4) < 1e-9
+    w.preset("Slap echo")
+    assert t.fx["delay"] == effects.FX_PRESETS["Slap echo"]["delay"] and t.fx["reverb"] == 0
+    assert heard, "choosing a preset plays it"
+    w.hear()
+    w.reset()
+    assert t.tune == {} and t.fx == {}
+    w.destroy()
+    app.root.update()
+    app.studio.undo()                         # the knob moves were remembered for Undo
+    assert app.page_name == "studio"
+
+
+def test_knob_drag_wheel_and_double_click(app):
+    from firstnote.widgets import Knob
+    got = []
+    k = Knob(app.main, app, "Test", 0, 10, 5, got.append, default=2)
+    k.pack()
+    app.root.update()
+    k._press(type("E", (), {"y": 100})())
+    k._drag(type("E", (), {"y": 20})())              # drag up 80 px = half the range
+    assert abs(k.get() - 10) < 1e-6 or k.get() > 5
+    k._reset(None)
+    assert k.get() == 2 and got[-1] == 2
+    k._nudge(-1)
+    assert k.get() < 2
+    k.destroy()
+
+
+def test_level_meter_lights_more_segments_when_louder(app):
+    from firstnote.widgets import LevelMeter
+    m = LevelMeter(app.main, app)
+    m.pack()
+    m.set(0.2)
+    low = len([i for i in m.find_all() if m.itemcget(i, "fill") != app.c["entry"]])
+    m.set(1.0)
+    high = len([i for i in m.find_all() if m.itemcget(i, "fill") != app.c["entry"]])
+    assert high > low
+    m.destroy()

@@ -138,3 +138,72 @@ def test_custom_sounds_survive_saving_a_song_and_midi(tmp_path):
     assert studio.load_project(path).tracks[0].sound == sound
     studio.to_midi(p, str(tmp_path / "c.mid"))
     assert any(m.type == "program_change" for tr in mido.MidiFile(str(tmp_path / "c.mid")).tracks for m in tr)
+
+
+# ---------------------------------------------------------------- 0.12.0: the big instrument list, tuning and effects
+
+def test_the_library_is_big_and_organised():
+    assert len(instruments.INSTRUMENTS) >= 100 and len(instruments.all_sounds()) >= 400
+    assert instruments.CATEGORIES == ["Keys", "Guitars and plucked", "Bass", "Strings", "Synth leads", "Synth pads", "Synth plucks and arps",
+                                      "Brass", "Woodwinds", "Mallets", "World", "Voices"]
+    for key, v in instruments.INSTRUMENTS.items():
+        assert v["cat"] in instruments.CATEGORIES and v["name"] and 0 <= v["gm"] <= 127, key
+        assert "Default" in v["presets"] and len(v["presets"]) >= 2, key
+
+
+def test_old_songs_still_find_their_sounds():
+    for old in ("piano", "pluck/Guitar", "strings/Slow", "warm_pad", "bell/Church", "brass/Stab", "flute/Pan", "square", "soft"):
+        assert instruments.valid(old)
+        assert np.isfinite(instruments.synth_note(60, 0.4, old)).all()
+
+
+def _periodic(y, f0, sr=instruments.SR):
+    seg = y[int(0.1 * sr):int(0.4 * sr)]
+    seg = seg - seg.mean()
+    ac = np.correlate(seg, seg, "full")[len(seg) - 1:]
+    lag = int(round(sr / f0))
+    w = max(2, int(lag * 0.03))
+    return ac[lag - w:lag + w + 1].max() / ac[0]
+
+
+NOT_PITCHED_SIMPLY = {"bell", "glockenspiel", "kalimba", "toy_piano", "metal_pad", "tubular_bell", "steel_drum", "celesta", "vibraphone",
+                      "xylophone", "marimba", "music_box", "drone"}
+
+
+def test_every_instrument_repeats_at_the_note_it_was_asked_for():
+    for key in instruments.INSTRUMENTS:
+        if key in NOT_PITCHED_SIMPLY:
+            continue
+        for pitch in (48, 60, 72):
+            y = instruments.synth_note(pitch, 0.6, key)
+            assert _periodic(y, 440 * 2 ** ((pitch - 69) / 12)) > 0.5, (key, pitch)
+
+
+def test_plucked_strings_ring_and_fade():
+    y = instruments.synth_note(55, 2.0, "steel_guitar")
+    sr = instruments.SR
+    early, late = np.abs(y[:sr // 4]).max(), np.abs(y[int(1.5 * sr):int(1.7 * sr)]).max()
+    assert early > 0.05 and 0.005 < late < 0.5 * early
+    muted = instruments.synth_note(55, 2.0, "electric_muted")
+    assert np.abs(muted[int(1.0 * sr):int(1.2 * sr)]).max() < 0.1 * np.abs(muted[:sr // 4]).max()
+
+
+def test_quarter_tone_pitches_work():
+    y = instruments.synth_note(60.5, 0.6, "piano")
+    f0 = 440 * 2 ** ((60.5 - 69) / 12)
+    assert _periodic(y, f0) > 0.5
+
+
+def test_tone_attack_and_release_change_the_sound():
+    base = instruments.synth_note(60, 0.5, "saw_lead")
+    dark = instruments.synth_note(60, 0.5, "saw_lead", tune=(1.0, 1.0, -1.0))
+    bright = instruments.synth_note(60, 0.5, "saw_lead", tune=(1.0, 1.0, 1.0))
+
+    def centroid(y):
+        f = np.abs(np.fft.rfft(y))
+        return float((f * np.arange(len(f))).sum() / f.sum())
+    assert centroid(dark) < centroid(base) < centroid(bright)
+    slow = instruments.synth_note(60, 0.5, "saw_lead", tune=(5.0, 1.0, 0.0))
+    assert np.abs(slow[:200]).max() < np.abs(base[:200]).max()
+    long_tail = instruments.synth_note(60, 0.5, "saw_lead", tune=(1.0, 5.0, 0.0))
+    assert len(long_tail) > len(base)

@@ -4,6 +4,21 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.12.0: instruments, tuning and effects
+
+**104 instruments, 404 presets, 4 effects (plus 8 effect presets).** This is the big instrument release.
+
+![FirstNote Studio with colour-coded tracks, the instrument card and the level meter](https://raw.githubusercontent.com/Alexandaar01/FirstNote/main/docs/shots/0.12.0-studio.png)
+
+**What's new**
+- **104 instruments in 12 groups:** Keys, Guitars and plucked, Bass, Strings, Synth leads, Synth pads, Synth plucks and arps, Brass, Woodwinds, Mallets, World and Voices. That includes acoustic steel, nylon, 12-string, clean, jazz, muted, overdrive and distortion guitars, ukulele, mandolin, banjo and harp; finger, pick, upright, fretless, acid, reese and FM basses; violin, viola, cello, double bass, pizzicato, fiddle and a string quartet; super saw, pulse, FM, sync and pluck leads; pads, arps and stabs; trumpet, trombone, horn, tuba and a brass section; clarinet, oboe, bassoon, saxes and recorder; vibraphone, xylophone, kalimba and bells; sitar, koto, oud, bagpipes, harmonica and more; choirs and solo voices. Every instrument has several presets (404 in all).
+- **How they are made:** every sound is built by FirstNote's own maths: a plucked-string model for guitars and harps, a bowed or blown attack with a body resonance for violins and horns, vowel peaks for voices. Nothing is a recording and nothing is copied from another program. **Honest note:** these are synthesized, so a guitar or violin sounds like a good synth version of the real thing, not like a recording of a player. Sampled sound sets (SoundFont/SFZ, with a licence check) are planned for 0.18.0.
+- **Tune and FX window** with round, drawn knobs: octave, semitones, fine tune (cents), attack, release and tone, plus drive, chorus, echo (with time and repeats), reverb and room size. Eight effect presets: Clean, Warm room, Big hall, Slap echo, Dreamy, Crunch, Lo-fi and Wide. Double-click a knob to reset it. It works on melody tracks, and the effects work on drum tracks too. Tuning and effects are saved in your song file, and the octave and semitone changes go into the MIDI export (fine tune can't be sent in MIDI).
+- **Sound browser search:** type a word ("guitar", "bell", "warm") and see every matching instrument and preset. The tall lists show all 12 groups at once.
+- **New look:** each track has its own colour (stripe in the track list, colour in the piano roll and drum grid); a new instrument card above the editor shows group, instrument and preset with two buttons (Sounds... and Tune and FX); a **level meter** next to the clock moves with the song while it plays; knobs are drawn in code.
+- **Refined icon (version 2):** a soft gloss across the top and a lit edge, so it looks like glass. Same note and sound waves.
+- **Closes cleanly:** if the system asks FirstNote Studio to quit (a Quit from the Dock, logging out, `kill`), it now closes properly. If your song had unsaved changes, a copy is kept as `recovered-song.firstnote` in the data folder. (Found by the Mac test of 0.11.1.)
+
 ## 0.11.1: the new name, FirstNote Studio
 
 The app is now called **FirstNote Studio**.

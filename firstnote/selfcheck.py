@@ -4,7 +4,8 @@ Runs a quick built-in test on start-up (and on demand with `firstnote selfcheck`
   1. Makes a test tune, listens to it, and checks the notes come back right.
   2. Checks the comparison finds a copied tune and ignores a different one.
   3. Checks the library database, and rebuilds it if it is damaged.
-  4. Checks ffmpeg is available for MP3/M4A files.
+  4. Checks the Studio can render, save and export a small song.
+  5. Checks ffmpeg is available for MP3/M4A files.
 Each problem found is reported with what was done about it.
 """
 
@@ -44,6 +45,22 @@ def run(library_path=None):
         report.append((ok, "Comparing: copies caught, different tunes ignored" if ok else "Comparing: scores out of range"))
     except Exception as e:
         report.append((False, f"Comparing failed: {e}"))
+
+    try:
+        import tempfile
+        from . import studio
+        song = studio.new_project()
+        for i, pitch in enumerate(tune[:8]):
+            studio.toggle_note(song.tracks[0], i * 2, pitch, 2)
+        studio.toggle_drum(song.tracks[1], "kick", 0)
+        with tempfile.TemporaryDirectory() as tmp:
+            studio.save_project(song, os.path.join(tmp, "t.firstnote"))
+            back = studio.load_project(os.path.join(tmp, "t.firstnote"))
+            studio.to_midi(back, os.path.join(tmp, "t.mid"))
+        ok = back.tracks[0].notes == song.tracks[0].notes and np.abs(studio.render_project(back)).max() > 0.1
+        report.append((ok, "Studio: a song plays, saves and exports correctly" if ok else "Studio: the test song came back different"))
+    except Exception as e:
+        report.append((False, f"Studio failed: {e}"))
 
     path = library_path or os.path.join(data_dir(), "library.sqlite")
     try:

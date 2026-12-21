@@ -162,10 +162,12 @@ class App:
         self.recorder = None
         self.rec_window = None
         self.page_name = "check"
+        self.project = None            # the Studio song (made when the Studio page first opens)
+        self.studio = None
         root.title(f"FirstNote {__version__}")
         set_window_icon(root, *settings.palette_colors(self.prefs))
         root.geometry("1060x760")
-        root.minsize(900, 740)
+        root.minsize(1040, 740)
         root.protocol("WM_DELETE_WINDOW", self.quit)
 
         base = tkfont.nametofont("TkDefaultFont").actual("family")
@@ -208,7 +210,7 @@ class App:
         self.sidebar.pack_propagate(False)
         self.nav, self.nav_strip = {}, {}
         for key, label in [("check", "Check a song"), ("write", "Write notes"),
-                           ("library", "Song library"), ("history", "History"),
+                           ("studio", "Studio"), ("library", "Song library"), ("history", "History"),
                            ("help", "Help"), ("settings", "Settings")]:
             row = tk.Frame(self.sidebar, bg=c["bg"])
             row.pack(fill="x", pady=2)
@@ -533,6 +535,10 @@ class App:
     def _rec_clear_buttons(self):
         for w in self.rec_buttons.winfo_children():
             w.destroy()
+        more = getattr(self, "_rec_more", None)
+        if more is not None:
+            more.destroy()
+            self._rec_more = None
 
     def _rec_show_ready(self):
         self._rec_clear_buttons()
@@ -587,7 +593,12 @@ class App:
         FlatButton(self.rec_buttons, "Check it", self.rec_check, self).pack(side="left")
         FlatButton(self.rec_buttons, "Play", self.rec_play, self, kind="secondary").pack(side="left", padx=8)
         FlatButton(self.rec_buttons, "Save WAV...", self.rec_save, self, kind="secondary").pack(side="left")
-        FlatButton(self.rec_buttons, "Record again", self._rec_show_ready, self, kind="secondary").pack(side="left", padx=8)
+        more = tk.Frame(self.rec_buttons.master, bg=self.c["card"])
+        more.pack(fill="x", pady=(10, 0))
+        self._rec_more = more
+        FlatButton(more, "Use in Studio", lambda: self.rec_to_studio(False), self, kind="secondary").pack(side="left")
+        FlatButton(more, "Turn into notes", lambda: self.rec_to_studio(True), self, kind="secondary").pack(side="left", padx=8)
+        FlatButton(more, "Record again", self._rec_show_ready, self, kind="secondary").pack(side="left")
         self.set_status("Microphone off. Your recording is only in this app's memory.")
 
     def rec_play(self):
@@ -636,8 +647,80 @@ class App:
             self.root.after_cancel(self._anim_id)
         except (AttributeError, tk.TclError, ValueError):
             pass
+        if self.studio is not None and self.project is not None and not self.studio.ok_to_leave("close FirstNote"):
+            return
+        if self.studio is not None:
+            self.studio.stop()
         self.close_recorder()
         self.root.destroy()
+
+    # ---------- page: studio ----------
+
+    def page_studio(self):
+        from .studio_page import StudioPage
+        if self.studio is None:
+            self.studio = StudioPage(self)
+        self.studio.build()
+
+    def _studio(self):
+        from .studio_page import StudioPage
+        if self.studio is None:
+            self.studio = StudioPage(self)
+        return self.studio
+
+    def rec_to_studio(self, as_notes):
+        """Put the recording into the Studio, as an audio track or turned into notes."""
+        y = self.rec_samples
+        self.close_recorder(keep=True)
+        st = self._studio()
+        if as_notes:
+            self.set_status("Listening to your recording...")
+            self.background(self._hum_to_notes, y)
+            return
+        st.edit()
+        from . import studio
+        if studio.add_track(self.project, "audio", "Recording", y) is None:
+            self.studio_undo.pop()
+            messagebox.showinfo("Studio", f"A song can have up to {studio.MAX_TRACKS} tracks. Remove one first.")
+            return
+        self.studio_selected = len(self.project.tracks) - 1
+        self.show_page("studio")
+        self.set_status("Your recording is now a track in the Studio. It stays on this computer.")
+
+    def audio_track_to_notes(self, track):
+        self.set_status("Listening to your recording...")
+        self.background(self._hum_to_notes, track.audio, track.name)
+
+    def _hum_to_notes(self, y, name="Hummed melody"):
+        from . import studio
+        from .analyze import extract_melody
+        st = self._studio()
+        heard = extract_melody(y, studio.SR)
+
+        def done():
+            if len(heard) < 2:
+                self.show_page("studio")
+                messagebox.showinfo("Turn into notes", "No clear melody was heard. Try a louder, steadier hum or whistle.")
+                return
+            shift = heard[0].start
+            from .notes import Note
+            heard2 = [Note(n.pitch, n.start - shift, n.duration) for n in heard]
+            span = heard2[-1].start + heard2[-1].duration
+            bars = next((b for b in studio.BAR_CHOICES if b * 16 * self.project.step_seconds >= span), studio.BAR_CHOICES[-1])
+            st.edit()
+            if bars > self.project.bars:
+                studio.set_bars(self.project, bars)
+            t = studio.add_track(self.project, "melody", "Hummed melody")
+            if t is None:
+                self.studio_undo.pop()
+                messagebox.showinfo("Studio", f"A song can have up to {studio.MAX_TRACKS} tracks. Remove one first.")
+                return
+            t.notes = studio.quantize_notes(heard2, self.project.bpm, self.project.bars)
+            self.studio_selected = len(self.project.tracks) - 1
+            self.studio_page_start = 0
+            self.show_page("studio")
+            self.set_status(f"Turned what you hummed into {len(t.notes)} notes. Change anything that isn't right.")
+        self.ui(done)
 
     # ---------- page: write notes ----------
 
@@ -886,12 +969,12 @@ class App:
         self.set_status("Comparing your melody with the library...")
         self.background(self._check_notes, notes, bpm, beat)
 
-    def _check_notes(self, notes, bpm, beat):
+    def _check_notes(self, notes, bpm, beat, label="Your written melody"):
         from .checker import check_notes
         from .library import Library
         lib = Library(self.lib_path)
         try:
-            r = check_notes(notes, beat, bpm, lib, "Your written melody")
+            r = check_notes(notes, beat, bpm, lib, label)
         finally:
             lib.close()
         self._finish_check(r)
@@ -1351,6 +1434,10 @@ class App:
     def open_paths(self, paths):
         """A file dropped on the app icon: MIDI opens in the editor too, and every file gets checked."""
         for p in paths:
+            if os.path.isfile(p) and p.lower().endswith(".firstnote"):
+                self.show_page("studio")
+                self._studio().open_path(p)
+                break
             if os.path.isfile(p):
                 self.show_page("check")
                 self.start_check(p)
@@ -1360,7 +1447,7 @@ class App:
         """Ctrl (Cmd on a Mac) + O opens a file, 1-4 switch pages, Enter checks the melody you are writing."""
         mod = "Command" if sys.platform == "darwin" else "Control"
         self.root.bind(f"<{mod}-o>", lambda e: self.pick_and_check())
-        for n, page in enumerate(("check", "write", "library", "history", "help", "settings"), 1):
+        for n, page in enumerate(("check", "write", "studio", "library", "history", "help", "settings"), 1):
             self.root.bind(f"<{mod}-Key-{n}>", lambda e, k=page: self.show_page(k))
         self.root.bind(f"<{mod}-Return>", lambda e: self.page_name == "write" and self.check_typed())
 
@@ -1492,6 +1579,13 @@ class App:
             "3. Read the colour badge and the plain-words note under it. Click Hear what FirstNote heard to make sure "
             "it listened to the right part.",
         ]),
+        ("Making a song in the Studio", [
+            "Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
+            "grid (or pick a preset), and press Play.",
+            "Record a take, then choose Use in Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit).",
+            "Save keeps the whole song in one .firstnote file. Export WAV or Export MIDI sends it to GarageBand, Logic, FL Studio or BandLab.",
+            "Check my song compares your melody with the library, the same as Check a song does.",
+        ]),
         ("What the results mean", [
             "VERY CLOSE (80% and up): a stretch of your tune is almost the same as an existing song. Change it.",
             "CLOSE (60 to 79%): clearly similar. Worth changing a few notes or the rhythm.",
@@ -1507,7 +1601,7 @@ class App:
             "No luck with MP3 or M4A? Install the free ffmpeg tool, or export a WAV from your DAW.",
         ]),
         ("Shortcuts", [
-            "Ctrl+O (Cmd+O on a Mac): open a file.   Ctrl+1 to 6: switch pages.",
+            "Ctrl+O (Cmd+O on a Mac): open a file.   Ctrl+1 to 7: switch pages.",
             "Write notes: A S D F G H J are the white keys, W E T Y U the black keys. Ctrl+Enter checks your melody.",
         ]),
         ("Your privacy", [

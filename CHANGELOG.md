@@ -4,6 +4,30 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.7.0: the Studio. Make a whole song, not just check one
+
+This is the first step of FirstNote becoming a music-making app as well as a melody checker. Everything you could do before still works.
+
+**What's new**
+- **A new Studio page** (fourth in the list, shortcut Ctrl+3 / Cmd+3). Build a song with up to 6 tracks.
+- **Piano roll.** Click to add a note, click it again to remove it. Pick the note length (1/16 up to a whole note), page through up to 8 bars, and shift the range up or down by octaves. Each click lets you hear the note.
+- **Drum grid** with four drums (kick, snare, hat, clap) and four one-click presets: Four on the floor, Backbeat, Hip hop and Half time.
+- **Five built-in sounds** for melody tracks: piano, soft, square, saw and pluck. They are all made by FirstNote itself, so there is nothing to download and nothing borrowed.
+- **A small mixer:** volume slider, Mute and Solo for every track, tempo (40 to 300 BPM), and 1, 2, 4 or 8 bars.
+- **Play and Stop** with a moving playhead, and **Undo** (the last 50 changes).
+- **Record a take** and then **Use in Studio** (your recording becomes an audio track) or **Turn into notes** (what you hummed becomes a melody track you can fix). Recording still only starts when you click Start, shows a red banner, and stays on your computer.
+- **Save and open songs** as one `.firstnote` file. Drop one on the FirstNote icon (or use Open) to open it. FirstNote asks before you lose unsaved work.
+- **Export WAV** (the whole mix) and **Export MIDI** (every track, drums on channel 10) to take your song to GarageBand, Logic, FL Studio or BandLab.
+- **Check my song:** compares your melody and drum pattern with your library, just like the other pages, and the result is saved in History.
+- **ROADMAP.md and FEATURES.md** in the project: the plan for the next versions, and an honest list of what the big music apps have and what FirstNote will (and won't) do about each one.
+
+**Small changes**
+- The smallest the window can get is now a bit wider (1040 pixels) so nothing is ever cut off.
+- The built-in self-check also tests the Studio.
+
+**Still true**
+- Your music never leaves your computer. The internet is only used when you click Add, Update, Search or Check for updates. Nothing records unless you click Start.
+
 ## 0.6.2: easier to open on a Mac, and the keyboard piano works
 
 **What's new**

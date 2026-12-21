@@ -189,24 +189,48 @@ def play(notes, bpm=120, beat=None):
     play_samples(render(notes, bpm, beat))
 
 
-def play_samples(y):
+_player = None   # the sound player this app started (so Stop only stops our own)
+
+
+def play_samples(y, name="firstnote_preview.wav", stop_first=True):
     """Play sound samples through the speakers using the computer's built-in player."""
     import os
     import subprocess
     import sys
     import tempfile
     from .audio import save_wav
-    path = os.path.join(tempfile.gettempdir(), "firstnote_preview.wav")
+    global _player
+    if stop_first:
+        stop_playing()
+    path = os.path.join(tempfile.gettempdir(), name)
     save_wav(path, y)
     if sys.platform == "darwin":
-        subprocess.Popen(["afplay", path])
+        _player = subprocess.Popen(["afplay", path])
     elif os.name == "nt":
         import winsound
         winsound.PlaySound(path, winsound.SND_FILENAME | winsound.SND_ASYNC)
     else:
         for player in (["paplay", path], ["aplay", "-q", path], ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", path]):
             try:
-                subprocess.Popen(player, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                _player = subprocess.Popen(player, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 break
             except OSError:
                 continue
+
+
+def stop_playing():
+    """Stop the sound this app is playing (only the player it started itself)."""
+    import os
+    global _player
+    if os.name == "nt":
+        try:
+            import winsound
+            winsound.PlaySound(None, winsound.SND_PURGE)
+        except (ImportError, RuntimeError):
+            pass
+    if _player is not None:
+        try:
+            _player.terminate()
+        except OSError:
+            pass
+        _player = None

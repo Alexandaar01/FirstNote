@@ -35,7 +35,7 @@ Click **Record a melody...** to hum, sing or play a tune into your microphone an
 
 ## Shortcuts
 
-**Ctrl+O** (Cmd+O on a Mac) open a file, **Ctrl+1 to 6** switch pages, **Ctrl+Enter** check the melody you are writing. After a check you can **Hear what FirstNote heard** and **Save report**, and your **Recent files** are listed on the first page. **Check a folder** checks up to 50 files at once, and the **History** page keeps the results (on your computer only; save them as a spreadsheet). The **Help** page explains every result.
+**Ctrl+O** (Cmd+O on a Mac) open a file, **Ctrl+1 to 7** switch pages, **Ctrl+Enter** check the melody you are writing. After a check you can **Hear what FirstNote heard** and **Save report**, and your **Recent files** are listed on the first page. **Check a folder** checks up to 50 files at once, and the **History** page keeps the results (on your computer only; save them as a spreadsheet). The **Help** page explains every result.
 
 ## Write notes by hand
 
@@ -47,6 +47,23 @@ Play it with your computer keyboard too: **A S D F G H J** are the white keys an
 Text format: `C4 D4 E4:0.5 F#4:0.5 G4:2 R Bb3` (note + octave, middle C is C4; the number after `:` is
 the length in beats, default 1; `R` is a rest; `|` bar lines are optional). From the command line:
 `firstnote check-notes "C4 D4 E4 F4 G4" --beat "x...x...x...x..." --save idea.mid`
+
+## Studio: make a song
+
+Open **Studio** to build a song with up to 6 tracks. Click notes into the **piano roll** (pick a note length first), fill the
+**drum grid** by hand or with a preset (Four on the floor, Backbeat, Hip hop, Half time), choose a sound for each melody
+track (piano, soft, square, saw, pluck), set each track's volume, and use **M**ute and **S**olo. Songs are 1, 2, 4 or 8 bars
+at 40 to 300 BPM. **Play** shows a moving playhead, **Undo** steps back, and **Check my song** compares your melody with the
+library like the other pages do.
+
+- **Record a take** opens the same Record window as before (nothing records until you click Start). Afterwards choose
+  **Use in Studio** (it becomes an audio track) or **Turn into notes** (what you hummed becomes a melody track you can edit).
+- **Save** keeps the whole song in one `.firstnote` file (a zip with a JSON description and your recordings). Drop one
+  on the app icon, or use Open, to open it. **WAV...** exports the mix and **MIDI...** exports every track (drums on channel 10) for your DAW.
+- All sounds are made by FirstNote's own code. No samples, nothing to download, nothing copied from any other program.
+
+The plan for the next versions (more instruments, mixer and effects, arrangement, automation, sampler, lessons...) is in
+[ROADMAP.md](ROADMAP.md), and [FEATURES.md](FEATURES.md) lists what the big music apps have and what FirstNote does about each.
 
 ## Works with your music software
 

@@ -120,6 +120,27 @@ def toggle_note(t, step, pitch, length=1):
     return True
 
 
+DRUM_PRESETS = {
+    "Four on the floor": {"kick": "x...x...x...x...", "hat": "..x...x...x...x.", "clap": "....x.......x..."},
+    "Backbeat": {"kick": "x.......x.x.....", "snare": "....x.......x...", "hat": "x.x.x.x.x.x.x.x."},
+    "Hip hop": {"kick": "x..x..x.....x...", "snare": "....x.......x...", "hat": "x.x.x.x.x.x.x.xx"},
+    "Half time": {"kick": "x...............", "snare": "........x.......", "hat": "x.x.x.x.x.x.x.x."},
+}
+
+
+def apply_drum_preset(t, name, steps):
+    """Fill the drums track with a ready-made pattern, repeated for every bar."""
+    rows = DRUM_PRESETS[name]
+    t.pattern = {d: [1 if rows.get(d, "." * 16)[i % 16] == "x" else 0 for i in range(steps)] for d in DRUMS}
+
+
+def copy_project(p):
+    """A copy for undo: lists are copied, recordings are shared (they never change)."""
+    return Project(p.bpm, p.bars, [Track(t.name, t.kind, t.sound, t.volume, t.mute, t.solo,
+                                         [list(n) for n in t.notes], {k: list(v) for k, v in t.pattern.items()}, t.audio)
+                                   for t in p.tracks])
+
+
 def toggle_drum(t, drum, step):
     row = t.pattern[drum]
     row[step] = 0 if row[step] else 1

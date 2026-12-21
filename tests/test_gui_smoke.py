@@ -40,7 +40,7 @@ def app(tmp_path, monkeypatch):
 def test_every_page_and_both_themes_open(app):
     for theme in ("dark", "light"):
         app.set_theme(theme)
-        for page in ("check", "write", "library", "history", "help", "settings"):
+        for page in ("check", "write", "studio", "library", "history", "help", "settings"):
             app.show_page(page)
             app.root.update()
     assert app.page_name == "settings"
@@ -137,10 +137,17 @@ def test_undo_brings_back_a_cleared_melody(app):
 def test_no_page_is_wider_than_the_window(app):
     """A page that asks for more width than the window has gets its right edge (and buttons) cut off."""
     app.root.update()
-    for page in ("check", "write", "library", "history", "help", "settings"):
+    for page in ("check", "write", "studio", "library", "history", "help", "settings"):
         app.show_page(page)
         app.root.update()
         assert app.main.winfo_reqwidth() <= app.scroll.winfo_width(), page
+    app.root.geometry("1040x740")                      # and at the smallest window the app allows
+    app.show_page("studio")
+    app.studio.select(1)                               # the drums editor
+    for page in ("check", "write", "studio", "library", "history", "help", "settings"):
+        app.show_page(page)
+        app.root.update()
+        assert app.main.winfo_reqwidth() <= app.scroll.winfo_width(), (page, app.main.winfo_reqwidth(), app.scroll.winfo_width())
 
 
 def test_problem_details_are_saved_on_this_computer(app, monkeypatch, tmp_path):
@@ -186,6 +193,9 @@ def test_shortcuts_switch_pages(app):
     assert app.page_name == "write"
     app.root.event_generate(f"<{mod}-Key-3>")
     app.root.update()
+    assert app.page_name == "studio"
+    app.root.event_generate(f"<{mod}-Key-4>")
+    app.root.update()
     assert app.page_name == "library"
 
 
@@ -213,7 +223,7 @@ def test_every_tall_page_scrolls_with_the_wheel_both_ways(app):
     """The same check runs on Mac, Windows and Linux in CI: a wheel notch moves the page, and back."""
     app.root.update()
     tall = 0
-    for page in ("check", "write", "library", "history", "help", "settings"):
+    for page in ("check", "write", "studio", "library", "history", "help", "settings"):
         app.show_page(page)
         app.root.update()
         if app.main.winfo_reqheight() <= app.scroll.winfo_height():
@@ -274,7 +284,7 @@ def test_colour_schemes_apply_live_and_are_remembered(app):
     assert app.c["accent"] == "#112233"
     app.set_theme("light")                                   # light mode keeps the chosen colours (slightly deeper)
     assert app.c["bg"] == gui_themes()["light"]["bg"] and app.c["accent"] != gui_themes()["light"]["accent"]
-    for page in ("check", "write", "library", "history", "help", "settings"):
+    for page in ("check", "write", "studio", "library", "history", "help", "settings"):
         app.show_page(page)
         app.root.update()
     assert "Pick my own colours..." in texts_on_screen(app.main)
@@ -302,3 +312,121 @@ def test_clicking_the_page_takes_the_cursor_out_of_the_notes_box(app, monkeypatc
     box.focus_force()
     app._release_focus(types.SimpleNamespace(widget=box))                # clicking the box keeps typing there
     assert app.root.focus_get() is box
+
+
+def click(app, x, y):
+    cv = app.studio.canvas
+    cv.event_generate("<Button-1>", x=x, y=y)
+    app.root.update()
+
+
+def test_studio_clicks_notes_and_drums_and_saves(app, monkeypatch, tmp_path):
+    from firstnote import studio
+    from firstnote import studio_page
+    monkeypatch.setattr("firstnote.studio_page.StudioPage.hear", lambda *a: None)
+    monkeypatch.setattr("firstnote.studio_page.StudioPage.hear_drum", lambda *a: None)
+    app.show_page("studio")
+    app.root.update()
+    assert app.studio.canvas is not None
+    steps, x0, sw = app.studio.geometry()
+    for i in range(6):
+        click(app, x0 + (i * 2 + 0.5) * sw, studio_page.ROW_H * (3 + i % 3) + 3)
+    t = app.project.tracks[0]
+    assert len(t.notes) == 6
+    click(app, x0 + 0.5 * sw, studio_page.ROW_H * 3 + 3)       # clicking a note again removes it
+    assert len(t.notes) == 5
+    app.studio.undo()
+    app.root.update()
+    assert len(app.project.tracks[0].notes) == 6
+    app.studio.select(1)
+    app.root.update()
+    click(app, x0 + 0.5 * sw, 5)
+    assert app.project.tracks[1].pattern["kick"][0] == 1
+    app.studio.drum_preset("Backbeat")
+    assert sum(app.project.tracks[1].pattern["snare"]) == 4
+    # save, new, open
+    path = str(tmp_path / "t.firstnote")
+    monkeypatch.setattr(studio_page.filedialog, "asksaveasfilename", lambda **k: path)
+    assert app.studio.save_song() is True
+    assert not app.project_dirty
+    app.project_dirty = False
+    app.studio.new()
+    assert studio.is_empty(app.project)
+    app.studio.open_path(path)
+    assert len(app.project.tracks[0].notes) == 6 and app.project_path == path
+
+
+def test_studio_tracks_mixer_and_checking(app, monkeypatch):
+    from firstnote import studio
+    monkeypatch.setattr("firstnote.studio_page.StudioPage.hear", lambda *a: None)
+    app.show_page("studio")
+    st = app.studio
+    st.add("melody")
+    app.root.update()
+    assert len(app.project.tracks) == 3 and app.studio_selected == 2
+    st.flip(app.project.tracks[1], "mute")
+    assert app.project.tracks[1].mute
+    st.remove(2)
+    assert len(app.project.tracks) == 2
+    shown = []
+    monkeypatch.setattr("firstnote.studio_page.messagebox.showinfo", lambda *a: shown.append(a))
+    st.check_song()                                   # nothing to check yet
+    assert shown and app.page_name == "studio"
+    texts = texts_on_screen(app.main)
+    assert "Check my song" in texts and "WAV..." in texts and "Record a take" in texts
+
+
+def test_unsaved_studio_song_asks_before_closing(app, monkeypatch):
+    from firstnote import studio
+    app.show_page("studio")
+    studio.toggle_note(app.project.tracks[0], 0, 60)
+    app.project_dirty = True
+    asked = []
+    monkeypatch.setattr("firstnote.studio_page.messagebox.askyesnocancel", lambda *a: asked.append(a) or None)
+    app.quit()                                        # answer "cancel": the window must stay open
+    assert asked and app.root.winfo_exists()
+    app.project_dirty = False
+
+
+def pump(app, seconds=2.0):
+    import time
+    end = time.time() + seconds
+    while time.time() < end:
+        app.root.update()
+        time.sleep(0.02)
+
+
+def test_hummed_recording_becomes_notes_and_audio_track(app, monkeypatch):
+    import numpy as np
+    sys.path.insert(0, os.path.dirname(__file__))
+    from helpers import ODE_TO_JOY, synth
+    from firstnote import studio
+    app.show_page("studio")
+    y = np.concatenate([np.zeros(11025, np.float32), synth(ODE_TO_JOY[:12], beat=0.4)])
+    app.rec_samples, app.recorder = y, None
+    app.rec_window = None
+    app.rec_to_studio(True)
+    pump(app)
+    t = app.project.tracks[-1]
+    assert t.name == "Hummed melody" and len(t.notes) >= 8
+    assert t.notes[0][0] == 0                                   # starts at the beginning of the song
+    assert app.project.bars >= 2 and app.studio_selected == len(app.project.tracks) - 1
+    app.rec_samples = y
+    app.rec_to_studio(False)
+    assert app.project.tracks[-1].kind == "audio" and len(app.project.tracks[-1].audio) == len(y)
+    assert not studio.is_empty(app.project)
+    app.project_dirty = False
+
+
+def test_check_my_song_uses_the_studio_melody(app, monkeypatch):
+    from firstnote import studio
+    app.show_page("studio")
+    t = app.project.tracks[0]
+    for i, pit in enumerate([64, 64, 65, 67, 67, 65, 64, 62]):
+        studio.toggle_note(t, i * 2, pit, 2)
+    seen = {}
+    monkeypatch.setattr(app, "_check_notes", lambda notes, bpm, beat, label: seen.update(n=len(notes), label=label))
+    monkeypatch.setattr(app, "background", lambda fn, *a: fn(*a))
+    app.studio.check_song()
+    assert seen == {"n": 8, "label": "Your Studio song"}
+    app.project_dirty = False

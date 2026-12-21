@@ -121,6 +121,25 @@ code is original to FirstNote Studio. Each version also gets a visible look upgr
 - **Social features** (profiles, feeds, community) stay out for the same reason.
 
 
+### The headline feature: Check my song (originality), better in every version
+
+Alex's words (2026-12-21): the originality check is the biggest selling point, together with being a premium studio. So **every version improves it**, and every release's notes
+say what changed and show **honest accuracy numbers from our own tests** (for example "found 37 of 40 changed copies"; the test copies are made by moving, speeding up, and changing notes of known tunes).
+
+**What it is, plainly (written in the app and the notes every time):** it finds *musical similarity* (melody, rhythm and chords) between your song and the **open-licence reference library on your computer**.
+It is an early warning, **not a legal ruling**, and it can only find similarity to songs that are in that open library (it does not know every song in the world and it ignores lyrics).
+Only small fingerprints of open-licence songs are stored, never the songs themselves, and nothing is sent anywhere.
+
+Standing items for every version: better matching accuracy; a bigger open reference library (open licences only, fingerprints only, each source credited); clearer match reports; check from inside the studio on the current project; and the accuracy numbers.
+
+Planned steps:
+- **0.15.0:** a **Check this project** button inside the Studio that checks each track and the whole mix, with a per-track result; an **accuracy test harness** (`tools/accuracy.py`) that makes changed copies of known tunes and prints how many are found, reported in the notes from now on.
+- **0.16.0:** **chord-progression similarity** (the harmony as a fingerprint, key-independent), and **rhythm-only similarity** shown beside the melody result; a bars-by-bars **match timeline** showing where in your song each match sits.
+- **0.17.0:** a bigger open library (more open-licence collections such as public-domain folk, hymn and classical sets, each with its licence shown), and similarity that survives a different instrument, tempo change and swing.
+- **0.18.0:** **side-by-side listening**: hear your passage and the matching passage one after the other, with the notes shown together, and a **what to change** hint (which notes or beats drive the match).
+- **0.19.0:** a saved **originality report** (text and web page) for your records, scores calibrated against the test numbers, and checking of exported stems.
+- **0.20.0 / 0.20.1:** a full accuracy audit with published numbers and the limits written down plainly.
+
 ### Preset Importer/Exporter and Plugin Importer/Exporter (0.19.0)
 
 Goal: bring in presets, plugin setups and projects you already own from FL Studio, BandLab, Logic and similar apps, and convert them to the

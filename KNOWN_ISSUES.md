@@ -6,6 +6,7 @@ Newest and still-open items first. This file is made from `docs/known-issues.jso
 
 | Version | System | What went wrong | Status | Fixed in |
 |---|---|---|---|---|
+| 0.14.1 | Mac | In the Presets window the list's slim scrollbar stays visible at full height when there is nothing to scroll (for example under Favourites). Only the look is affected. Seen on a Mac (not checked on Windows or Linux). | Open, cosmetic | Planned for 0.15.0 |
 | 0.14.0 (test version, never made public) | Mac | In the Auto-tune pitch graph the "grey: as sung" label can sit on top of the highest note line. Only the look is affected. Found by the Mac check before release. | Fixed before release | 0.14.1 |
 | 0.14.0 (test version, never made public) | Mac | In the dark theme the page scrollbar has a bright white track that stands out. Only the look is affected. Found by the Mac check before release. | Fixed before release | 0.14.1 |
 | 0.13.1 | Mac | At the default window size the drum view needs a small scroll, and the top bar moves partly off the screen when you scroll down (the new top bar was a little taller). Seen on a Mac; nothing is broken. | Fixed | 0.14.0 |

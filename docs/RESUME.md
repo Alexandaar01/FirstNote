@@ -4,7 +4,7 @@
 
 ## State
 - **Public latest: 0.13.1** (published through the gate on 2026-12-21: GitHub build green on 3 systems + Mac check passed).
-- **0.14.0 was NOT published** (Mac check passed but showed 2 look issues: pitch-graph legend over a note line, white scrollbar track in dark theme). **0.14.1 = same features + both fixes**; next: push, 3-system build, Mac check, decision card, publish dispatch. After it: 0.15.0 (see ROADMAP.md). Alex also asked: Musipedia only as an opt-in browser link (no scraping; API only with the owner's OK).
+- **0.14.0 was NOT published** (Mac check passed but showed 2 look issues: pitch-graph legend over a note line, white scrollbar track in dark theme). **0.14.1 = same features + both fixes**; 0.14.1 built green on 3 systems and PASSED the Mac check; next: decision card, then publish dispatch (cosmetic: Presets list bar always visible, fix in 0.15.0). After it: 0.15.0 (see ROADMAP.md). Alex also asked: Musipedia only as an opt-in browser link (no scraping; API only with the owner's OK).
 - **The plan to 0.20.1 is in ROADMAP.md** (Alex asked for an FL Studio + BandLab style revamp: channel rack, patterns, mixer, playlist, recording view; 44.1 kHz stereo engine arrives in 0.15.0).
 
 ## The gate (every version)

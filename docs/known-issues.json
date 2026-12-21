@@ -231,5 +231,17 @@
   "problem": "In the dark theme the page scrollbar has a bright white track that stands out. Only the look is affected. Found by the Mac check before release.",
   "status": "Fixed before release",
   "fixed_in": "0.14.1"
+ },
+ {
+  "id": "v0141-presets-bar",
+  "versions": "0.14.1",
+  "from": "0.14.1",
+  "to": "0.14.1",
+  "systems": [
+   "Mac"
+  ],
+  "problem": "In the Presets window the list's slim scrollbar stays visible at full height when there is nothing to scroll (for example under Favourites). Only the look is affected. Seen on a Mac (not checked on Windows or Linux).",
+  "status": "Open, cosmetic",
+  "fixed_in": "Planned for 0.15.0"
  }
 ]

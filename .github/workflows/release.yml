@@ -61,7 +61,20 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libportaudio2
       - run: pip install -r requirements.txt pytest pyinstaller
       - run: python -m pytest -q
+      - name: Studio smoke test (Windows)
+        if: runner.os == 'Windows'
+        run: python tools/studio_smoke.py
       - run: python build.py
+      # The built Windows app is started for real on GitHub's Windows computer. It must still be running after 12 seconds.
+      - name: Start the built app (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist/FirstNote.exe -PassThru
+          Start-Sleep -Seconds 12
+          if ($p.HasExited) { throw "FirstNote.exe closed by itself (exit code $($p.ExitCode))" }
+          Write-Host "FirstNote.exe is running after 12 seconds"
+          Stop-Process -Id $p.Id
       - name: Package (Mac)
         if: runner.os == 'macOS'
         run: |

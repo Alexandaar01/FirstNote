@@ -28,6 +28,8 @@ This is the first step of FirstNote becoming a music-making app as well as a mel
 **Still true**
 - Your music never leaves your computer. The internet is only used when you click Add, Update, Search or Check for updates. Nothing records unless you click Start.
 
+**Windows testing:** Windows was tested on GitHub's Windows computers only (a Windows Server machine, the closest GitHub offers to Windows 11), not on a personal PC. There the full test suite runs, a Studio smoke test clicks notes and drums into the real window, plays, saves, opens and exports, and the built FirstNote.exe is started and must still be running after 12 seconds. This does not cover how it looks on a real Windows 11 screen, sound from real speakers, or the microphone. The Mac version is checked on a real Mac right after it is built.
+
 ## 0.6.2: easier to open on a Mac, and the keyboard piano works
 
 **What's new**

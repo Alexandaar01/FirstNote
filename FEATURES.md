@@ -17,17 +17,17 @@ Where "Apps" shows initials: L = Logic Pro, F = FL Studio, G = GarageBand, B = B
 |---|---|---|
 | Multi-track projects | LFGB | **Done 0.7.0** (up to 6 tracks), more later |
 | Piano roll (click in notes) | LFGB | **Done 0.7.0**, zoom and bigger range **0.8.0**; upgrades in v0.12.0 |
-| Step sequencer / pattern grid for drums | LFG | **Done 0.7.0** (4 drum rows), expanded in v0.11.0 |
+| Step sequencer / pattern grid for drums | LFG | **Done 0.7.0**, 16 pads **0.11.0** |
 | Note length choice, grid snapping | LFGB | **Done 0.7.0** (1/16 to whole); more snaps in v0.12.0 |
 | Move, resize, copy, paste, select notes | LFGB | v0.12.0 |
 | Velocity (how hard each note is) | LFGB | v0.12.0 |
 | Scale highlighting and scale lock | LF | v0.12.0 |
 | Chord tools / chord progression generator | LF | v0.12.0 (stamps), v0.18.0 (chord track), v0.23.0 (chord trigger) |
 | Quantize, humanize, groove | LFG | v0.12.0 |
-| Note repeat, randomized steps, probability | LF | v0.11.0 |
+| Note repeat, randomized steps, probability | LF | **Probability ("chance") and hit strength done 0.11.0**; note repeat later with the arpeggiator (v0.23.0) |
 | Undo / redo | LFGB | **Done 0.7.0** (Studio undo, 50 steps) |
 | Arpeggiator | LFG | v0.23.0 |
-| Swing | LF | v0.11.0 |
+| Swing | LF | **Done 0.11.0** |
 | Time signature and tempo changes | LFGB | v0.13.0 |
 | Smart/tap tempo | LG | **Done** (Tap on Write page); tempo detection v0.20.0 |
 | Score / notation view | L | v0.22.0 (basic view) |
@@ -57,8 +57,8 @@ Where "Apps" shows initials: L = Logic Pro, F = FL Studio, G = GarageBand, B = B
 | Presets for every instrument, categorised | LFGB | **Done 0.9.0** (60+ presets, sound browser); search, tags and favourites v0.21.0 |
 | Synthesizer you can shape (oscillators, filters, envelopes, LFOs) | LF | **Done 0.10.0** (original sound designer: waves, envelope, vibrato, unison, noise, FM; save to My sounds). A true filter and LFO routing may follow in later versions. |
 | FM / wavetable / resynthesis engines | LF | **FM done 0.10.0**; wavetable only if tests show it is fast enough |
-| Drum machine with kits and per-pad control | LFG | v0.11.0 (original synthesized kits) |
-| Drum synthesizer | L | v0.11.0 |
+| Drum machine with kits and per-pad control | LFG | **Done 0.11.0** (16 pads, 5 original synthesized kits, per-pad volume/pitch/chance) |
+| Drum synthesizer | L | **Done 0.11.0** (all drums are synthesized) |
 | Sampler (chop, slice, play recordings as instruments) | LFB | v0.19.0 |
 | Sample-based realistic pianos/bass with mic positions, pedal noise | L | Out of reach as sampled libraries (size); improved modelled piano in v0.9.0 |
 | Smart/touch instruments (strumming, chord strips) | G | v0.23.0 (on-screen chord strips, strum) |

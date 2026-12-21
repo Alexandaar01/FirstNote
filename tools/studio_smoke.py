@@ -39,6 +39,7 @@ for i, row in enumerate([5, 5, 4, 3, 3, 4, 5, 6]):
 assert len(app.project.tracks[0].notes) == 8, "clicking the piano roll did not add notes"
 st.select(1)
 root.update()
+steps, x0, sw = st.geometry()
 for s in (0, 4, 8, 12):
     st.canvas.event_generate("<Button-1>", x=x0 + (s + 0.5) * sw, y=5)
     root.update()

@@ -340,6 +340,7 @@ def test_studio_clicks_notes_and_drums_and_saves(app, monkeypatch, tmp_path):
     assert len(app.project.tracks[0].notes) == 6
     app.studio.select(1)
     app.root.update()
+    steps, x0, sw = app.studio.geometry()                      # the drums editor has wider name labels
     click(app, x0 + 0.5 * sw, 5)
     assert app.project.tracks[1].pattern["kick"][0] == 1
     app.studio.drum_preset("Backbeat")
@@ -571,3 +572,40 @@ def test_sound_designer_shapes_a_sound_and_saves_it(app, monkeypatch, tmp_path):
     assert lbs[0].get(lbs[0].size() - 1) == "My sounds" and lbs[1].get(0) == "Buzzer"
     app.studio.browser.destroy()
     app.project_dirty = False
+
+
+def test_drum_editor_kits_brush_pads_and_swing(app, monkeypatch):
+    from firstnote import studio
+    monkeypatch.setattr("firstnote.studio_page.StudioPage.hear_drum", lambda *a: None)
+    app.show_page("studio")
+    app.studio.select(1)
+    app.root.update()
+    steps, x0, sw = app.studio.geometry()
+    assert x0 == 82 and app.studio.canvas.winfo_height() >= 16 * 19
+    t = app.project.tracks[1]
+    app.studio_brush.set(2)
+    click(app, x0 + 2.5 * sw, 19 * 2 + 4)                       # an accented snare (third row)
+    assert t.pattern["snare"][2] == 2 and app.studio_pad == "snare"
+    app.studio_brush.set(3)
+    click(app, x0 + 3.5 * sw, 19 * 5 + 4)                       # a ghost hat (sixth row)
+    assert t.pattern["hat"][3] == 3
+    click(app, 20, 19 * 12 + 4)                                  # a click on the pad name picks the pad
+    assert app.studio_pad == "ride" and sum(map(sum, t.pattern.values())) == 5
+    app.studio.set_kit("808")
+    app.root.update()
+    assert t.kit == "808"
+    app.studio.set_swing(30)
+    assert app.project.swing == 0.3
+    app.studio.drum_preset("Trap")
+    assert sum(t.pattern["openhat"]) > 0
+    app.studio.undo()
+    app.project_dirty = False
+
+
+def test_a_click_on_a_widget_that_is_already_gone_does_not_raise(app):
+    app._release_focus(types.SimpleNamespace(widget=".!frame.!canvas99"))       # Tk passes a destroyed widget as plain text
+    app._release_focus(types.SimpleNamespace(widget=app.root))
+    app.show_page("studio")
+    app.root.update()
+    app.root.event_generate("<Button-1>", x=5, y=5)
+    app.root.update()

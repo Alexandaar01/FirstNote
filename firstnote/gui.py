@@ -283,7 +283,7 @@ class App:
         try:
             if event.widget.winfo_toplevel() is self.root and event.widget.winfo_class() not in ("Entry", "Text", "Listbox"):
                 self.root.focus_set()
-        except tk.TclError:
+        except (tk.TclError, AttributeError):    # the clicked widget was already gone (Tk then passes its name as text)
             pass
 
     def _ignore_sideways(self, event):

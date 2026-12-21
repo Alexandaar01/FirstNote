@@ -20,15 +20,18 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .audio import SAMPLE_RATE, AudioError
-from . import instruments
+from . import drums, instruments
 from .notes import Note
 
 SR = SAMPLE_RATE
 MAX_TRACKS = 6
 BAR_CHOICES = (1, 2, 4, 8)
 SOUNDS = tuple(instruments.INSTRUMENTS)
-DRUMS = ("kick", "snare", "hat", "clap")
-GM_DRUM = {"kick": 36, "snare": 38, "hat": 42, "clap": 39}
+DRUMS = drums.DRUMS
+GM_DRUM = drums.GM_DRUM
+VEL_GAIN = {0: 0.0, 1: 1.0, 2: 1.35, 3: 0.45}     # how loud a step is: off, normal, accent, ghost
+VEL_MIDI = {1: 100, 2: 127, 3: 50}
+PAD_DEFAULT = {"vol": 1.0, "pitch": 0, "chance": 1.0}
 EXTENSION = ".firstnote"
 FORMAT = 1
 
@@ -44,6 +47,8 @@ class Track:
     notes: list = field(default_factory=list)      # melody: [step, pitch, length_in_steps]
     pattern: dict = field(default_factory=dict)    # drums: {"kick": [0/1 per step], ...}
     audio: object = None                            # audio: numpy samples at SR
+    kit: str = "Classic"                            # drums: which kit of sounds
+    pads: dict = field(default_factory=dict)        # drums: {"snare": {"vol": 1.0, "pitch": 0, "chance": 1.0}}
 
 
 @dataclass
@@ -51,6 +56,7 @@ class Project:
     bpm: float = 100.0
     bars: int = 2
     tracks: list = field(default_factory=list)
+    swing: float = 0.0              # 0..0.5: how late every second 16th note lands (0.33 is a triplet feel)
 
     @property
     def steps(self):
@@ -120,30 +126,76 @@ def toggle_note(t, step, pitch, length=1):
     return True
 
 
+# One bar per pad: x = normal hit, X = accent (louder), o = ghost note (soft), . = silence.
 DRUM_PRESETS = {
     "Four on the floor": {"kick": "x...x...x...x...", "hat": "..x...x...x...x.", "clap": "....x.......x..."},
     "Backbeat": {"kick": "x.......x.x.....", "snare": "....x.......x...", "hat": "x.x.x.x.x.x.x.x."},
-    "Hip hop": {"kick": "x..x..x.....x...", "snare": "....x.......x...", "hat": "x.x.x.x.x.x.x.xx"},
+    "Hip hop": {"kick": "X..x..x.....x...", "snare": "....X.......X...", "hat": "x.o.x.o.x.o.x.xo"},
     "Half time": {"kick": "x...............", "snare": "........x.......", "hat": "x.x.x.x.x.x.x.x."},
+    "Trap": {"kick": "x.....x...x.....", "snare": "........x.......", "clap": "........x.......",
+             "hat": "xoxoxoxoxoxxxoxo", "openhat": "..............x."},
+    "House": {"kick": "x...x...x...x...", "clap": "....x.......x...", "openhat": "..x...x...x...x.", "hat": "x.x.x.x.x.x.x.x.",
+              "shaker": "oxoxoxoxoxoxoxox"},
+    "Breakbeat": {"kick": "x.....x...x....x", "snare": "....x..o.o..x...", "hat": "x.x.x.x.x.x.x.x.", "ride": "..............x."},
+    "Funk": {"kick": "x..x..x...x...x.", "snare": "....X..o.o..X..o", "hat": "xxoxxxoxxxoxxxox", "openhat": "......x.......x."},
+    "Disco": {"kick": "x...x...x...x...", "snare": "....x.......x...", "openhat": "..x...x...x...x.", "hat": "x.x.x.x.x.x.x.x.",
+              "cowbell": "x..x..x..x..x..."},
+    "Dembow": {"kick": "x..x..x.x..x..x.", "snare": "...x..x....x..x.", "hat": "x.x.x.x.x.x.x.x.", "rim": "...x..x....x..x."},
 }
+_STEP_CHAR = {"x": 1, "X": 2, "o": 3}
 
 
 def apply_drum_preset(t, name, steps):
     """Fill the drums track with a ready-made pattern, repeated for every bar."""
     rows = DRUM_PRESETS[name]
-    t.pattern = {d: [1 if rows.get(d, "." * 16)[i % 16] == "x" else 0 for i in range(steps)] for d in DRUMS}
+    t.pattern = {d: [_STEP_CHAR.get(rows.get(d, "." * 16)[i % 16], 0) for i in range(steps)] for d in DRUMS}
+
+
+def pad_setting(t, pad, key):
+    return t.pads.get(pad, {}).get(key, PAD_DEFAULT[key])
+
+
+def set_pad(t, pad, **values):
+    """Change a pad's volume (0..1.5), pitch (-12..12 semitones) or chance (0..1). Defaults are not stored."""
+    limits = {"vol": (0.0, 1.5), "pitch": (-12, 12), "chance": (0.0, 1.0)}
+    cur = dict(t.pads.get(pad, {}))
+    for k, v in values.items():
+        lo, hi = limits[k]
+        v = min(hi, max(lo, v))
+        cur[k] = int(round(v)) if k == "pitch" else round(float(v), 3)
+        if cur[k] == PAD_DEFAULT[k]:
+            cur.pop(k)
+    if cur:
+        t.pads[pad] = cur
+    else:
+        t.pads.pop(pad, None)
+
+
+def fires(pad, step, chance):
+    """Whether a hit with this 'chance' plays. It is the same every time you play or export, never random on the day."""
+    if chance >= 1.0:
+        return True
+    import zlib
+    return zlib.crc32(f"{pad}:{step}".encode()) % 1000 < chance * 1000
+
+
+def swung(step, swing):
+    """Where a grid position really lands: every second 16th note is pushed later by the swing amount."""
+    return step + swing if step % 2 == 1 else step
 
 
 def copy_project(p):
     """A copy for undo: lists are copied, recordings are shared (they never change)."""
     return Project(p.bpm, p.bars, [Track(t.name, t.kind, t.sound, t.volume, t.mute, t.solo,
-                                         [list(n) for n in t.notes], {k: list(v) for k, v in t.pattern.items()}, t.audio)
-                                   for t in p.tracks])
+                                         [list(n) for n in t.notes], {k: list(v) for k, v in t.pattern.items()}, t.audio,
+                                         t.kit, {k: dict(v) for k, v in t.pads.items()})
+                                   for t in p.tracks], p.swing)
 
 
-def toggle_drum(t, drum, step):
+def toggle_drum(t, drum, step, value=1):
+    """Click a step: put `value` there (1 normal, 2 accent, 3 ghost), or clear it if it already has that value."""
     row = t.pattern[drum]
-    row[step] = 0 if row[step] else 1
+    row[step] = 0 if row[step] == value else value
     return bool(row[step])
 
 
@@ -154,34 +206,9 @@ def synth_note(pitch, seconds, sound="piano", sr=SR):
     return instruments.synth_note(int(pitch), round(float(seconds), 4), sound, sr)
 
 
-_drum_cache = {}
-
-
-def synth_drum(name, sr=SR):
-    """One drum hit as float32 samples (made once, then reused)."""
-    key = (name, sr)
-    if key in _drum_cache:
-        return _drum_cache[key]
-    rng = np.random.RandomState(7)
-    if name == "kick":
-        k = np.arange(int(0.3 * sr))
-        y = np.sin(2 * np.pi * 50 * k / sr * (1 + 2 * np.exp(-k / 400))) * np.exp(-k / 3000)
-    elif name == "snare":
-        k = np.arange(int(0.2 * sr))
-        y = 0.6 * rng.uniform(-1, 1, len(k)) * np.exp(-k / 1800) + 0.4 * np.sin(2 * np.pi * 190 * k / sr) * np.exp(-k / 1200)
-    elif name == "hat":
-        k = np.arange(int(0.07 * sr))
-        noise = rng.uniform(-1, 1, len(k))
-        y = 0.5 * np.diff(noise, prepend=0) * np.exp(-k / 500)  # differencing keeps the bright part
-    else:  # clap: a few quick noise bursts
-        k = np.arange(int(0.18 * sr))
-        y = rng.uniform(-1, 1, len(k)) * np.exp(-k / 1500)
-        for off in (0, 330, 660):
-            y[off:off + 120] *= 2.0
-        y *= 0.5
-    y = y.astype(np.float32)
-    _drum_cache[key] = y
-    return y
+def synth_drum(name, kit="Classic", sr=SR):
+    """One drum hit as float32 samples (see drums.py)."""
+    return drums.synth(name, kit, sr)
 
 
 # ---------------------------------------------------------------- mixing
@@ -198,24 +225,27 @@ def render_track(p, t, sr=SR):
     total = int(p.seconds * sr)
     y = np.zeros(total, np.float32)
     step = p.step_seconds
+    sw = p.swing
     if t.kind == "melody":
-        for s, pitch, ln in t.notes:
-            snd = synth_note(pitch, ln * step, t.sound, sr)
-            i = int(s * step * sr)
+        for st, pitch, ln in t.notes:
+            start, end = swung(st, sw), swung(st + ln, sw)
+            snd = synth_note(pitch, max(1, end - start) * step, t.sound, sr)
+            i = int(start * step * sr)
             m = min(len(snd), len(y) - i)
             if m > 0:
                 y[i:i + m] += 0.3 * snd[:m]
     elif t.kind == "drums":
         for d, row in t.pattern.items():
-            if d not in DRUMS:
+            if d not in DRUMS or not any(row):
                 continue
-            hit = synth_drum(d, sr)
-            for s, on in enumerate(row[:p.steps]):
-                if on:
-                    i = int(s * step * sr)
+            vol, semis, chance = (pad_setting(t, d, k) for k in ("vol", "pitch", "chance"))
+            hit = drums.pitched(d, t.kit, semis, sr)
+            for st, on in enumerate(row[:p.steps]):
+                if on and fires(d, st, chance):
+                    i = int(swung(st, sw) * step * sr)
                     m = min(len(hit), len(y) - i)
                     if m > 0:
-                        y[i:i + m] += 0.5 * hit[:m]
+                        y[i:i + m] += 0.5 * vol * VEL_GAIN.get(int(on), 1.0) * hit[:m]
     elif t.kind == "audio" and t.audio is not None:
         a = np.asarray(t.audio, np.float32)
         if len(a) > len(y):
@@ -329,9 +359,9 @@ def to_midi(p, path):
             ch = min(channel, 15)
             channel += 1
             events = []
-            for s, pitch, ln in t.notes:
-                events.append((s * step, 1, pitch))
-                events.append(((s + ln) * step, 0, pitch))
+            for st, pitch, ln in t.notes:
+                events.append((round(swung(st, p.swing) * step), 1, pitch))
+                events.append((round(swung(st + ln, p.swing) * step), 0, pitch))
             tr = mido.MidiTrack()
             tr.append(mido.MetaMessage("track_name", name=t.name[:40]))
             tr.append(mido.Message("program_change", channel=ch, program=instruments.program(t.sound), time=0))
@@ -344,16 +374,19 @@ def to_midi(p, path):
         elif t.kind == "drums" and any(any(r) for r in t.pattern.values()):
             events = []
             for d, row in t.pattern.items():
-                for s, on in enumerate(row[:p.steps]):
-                    if on and d in GM_DRUM:
-                        events.append((s * step, 1, GM_DRUM[d]))
-                        events.append((s * step + step // 2, 0, GM_DRUM[d]))
+                vol, chance = pad_setting(t, d, "vol"), pad_setting(t, d, "chance")
+                for st, on in enumerate(row[:p.steps]):
+                    if on and d in GM_DRUM and fires(d, st, chance):
+                        at = round(swung(st, p.swing) * step)
+                        vel = max(1, min(127, int(VEL_MIDI.get(int(on), 100) * min(vol, 1.27))))
+                        events.append((at, 1, GM_DRUM[d], vel))
+                        events.append((at + step // 2, 0, GM_DRUM[d], 0))
             tr = mido.MidiTrack()
             tr.append(mido.MetaMessage("track_name", name="Drums"))
             last = 0
-            for tick, on, pitch in sorted(events):
+            for tick, on, pitch, vel in sorted(events):
                 tr.append(mido.Message("note_on" if on else "note_off", channel=9, note=pitch,
-                                       velocity=100 if on else 0, time=tick - last))
+                                       velocity=vel, time=tick - last))
                 last = tick
             mid.tracks.append(tr)
     mid.save(path)
@@ -376,12 +409,12 @@ def save_project(p, path):
     tracks, blobs = [], {}
     for i, t in enumerate(p.tracks):
         d = {"name": t.name, "kind": t.kind, "sound": t.sound, "volume": t.volume,
-             "mute": t.mute, "solo": t.solo, "notes": t.notes, "pattern": t.pattern}
+             "mute": t.mute, "solo": t.solo, "notes": t.notes, "pattern": t.pattern, "kit": t.kit, "pads": t.pads}
         if t.kind == "audio" and t.audio is not None:
             d["audio"] = f"audio/{i}.wav"
             blobs[d["audio"]] = _wav_bytes(t.audio)
         tracks.append(d)
-    doc = {"format": FORMAT, "app": "FirstNote", "bpm": p.bpm, "bars": p.bars, "tracks": tracks}
+    doc = {"format": FORMAT, "app": "FirstNote", "bpm": p.bpm, "bars": p.bars, "swing": p.swing, "tracks": tracks}
     tmp = path + ".tmp"
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("project.json", json.dumps(doc, indent=1))
@@ -401,7 +434,11 @@ def _clean_track(d, steps):
                 t.notes.append([s, pit, min(ln, steps - s)])
     elif kind == "drums":
         pat = d.get("pattern", {})
-        t.pattern = {k: ([1 if x else 0 for x in pat.get(k, [])] + [0] * steps)[:steps] for k in DRUMS}
+        t.pattern = {k: ([min(3, max(0, int(x))) for x in pat.get(k, [])] + [0] * steps)[:steps] for k in DRUMS}
+        t.kit = d.get("kit") if d.get("kit") in drums.KITS else "Classic"
+        for pad, vals in (d.get("pads") or {}).items():
+            if pad in DRUMS and isinstance(vals, dict):
+                set_pad(t, pad, **{k: float(v) for k, v in vals.items() if k in PAD_DEFAULT})
     return t
 
 
@@ -412,7 +449,8 @@ def load_project(path):
         with zipfile.ZipFile(path) as z:
             doc = json.loads(z.read("project.json").decode("utf-8"))
             bars = int(doc.get("bars", 2))
-            p = Project(bpm=min(300.0, max(40.0, float(doc.get("bpm", 100)))), bars=bars if bars in BAR_CHOICES else 2)
+            p = Project(bpm=min(300.0, max(40.0, float(doc.get("bpm", 100)))), bars=bars if bars in BAR_CHOICES else 2,
+                        swing=min(0.5, max(0.0, float(doc.get("swing", 0.0)))))
             for d in doc.get("tracks", [])[:MAX_TRACKS]:
                 t = _clean_track(d, p.steps)
                 if t.kind == "audio" and d.get("audio") in z.namelist():

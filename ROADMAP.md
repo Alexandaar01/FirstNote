@@ -57,9 +57,9 @@ Status key: **Done** (published), **Next**, **Planned**.
 | 0.8.0 | **A new home: the Studio workspace** | Dedicated full-window Studio layout (transport bar, track lanes, editor panel, browser panel) with space-bar play, keyboard shortcuts, zoom, scrolling timeline, better theme for the workspace | **Done** (0.8.0: workspace, tracks panel, transport, zoom, shortcuts; timeline lanes arrive with the arrangement in 0.13.0) |
 | 0.9.0 | **Instruments I** | Instrument browser; 12+ original synthesized instruments (electric piano, organ, strings, pads, bass, bell, mallet, brass-style, lead) in categories, each with several presets | **Done** (19 instruments, 60+ presets, sound browser) |
 | 0.10.0 | **Sound designer** | Own synth: oscillators, envelope (ADSR), filter, LFO, unison, noise; save your own presets | **Done** (sound designer, My sounds) |
-| 0.11.0 | **Beat maker** | Drum machine with 16 pads, several original synthesized kits, per-pad volume/pitch/pan, velocity, swing, probability, pattern bank | Next |
-| 0.12.0 | **Piano roll pro** | Select/move/resize/copy/paste notes, velocity lane, snap choices, scale highlight and lock, chord stamps, quantize, humanize, transpose | Planned |
-| 0.13.0 | **Arrangement** | Timeline with clips/patterns, sections, loop region, markers, duplicate/split, tempo and time-signature changes | Planned |
+| 0.11.0 | **Beat maker** | Drum machine with 16 pads, several original synthesized kits, per-pad volume/pitch/pan, velocity, swing, probability (as "chance"); the pattern bank moves to 0.13.0 | **Done** |
+| 0.12.0 | **Piano roll pro** | Select/move/resize/copy/paste notes, velocity lane, snap choices, scale highlight and lock, chord stamps, quantize, humanize, transpose | Next |
+| 0.13.0 | **Arrangement** | Timeline with clips/patterns, pattern bank (chain several drum patterns), sections, loop region, markers, duplicate/split, tempo and time-signature changes | Planned |
 | 0.14.0 | **Mixer and effects I** | Channel strips (volume, pan), buses and sends, EQ, compressor, reverb, delay, chorus, distortion, filter, effect chains and presets | Planned |
 | 0.15.0 | **Audio editing** | Waveform view, trim/split/fade/gain, normalize, reverse, time-stretch and pitch-shift, loop import, multi-take recording and comping | Planned |
 | 0.16.0 | **Play it live** | Low-latency playing (computer keyboard and USB/MIDI keyboards), metronome and count-in, record MIDI, punch-in | Planned (depends on audio library tests on each system) |

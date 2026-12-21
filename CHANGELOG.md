@@ -4,6 +4,34 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.11.0: the beat maker
+
+The drum track is now a proper drum machine.
+
+**What's new**
+- **16 drum pads** instead of 4: Kick, Kick 2, Snare, Rim, Clap, Hat, Open hat, Pedal hat, Low tom, Mid tom, High tom, Crash, Ride, Cowbell, Shaker and Clave. Click a pad's name to hear it and pick it.
+- **5 drum kits**, all made by FirstNote itself: **Classic**, **808** (long, deep and round), **Punchy** (short and hard), **Lo-fi** (crunchy) and **Electro** (sharp and bright). Switch kits with one click and your pattern stays.
+- **Hit strength.** Choose normal, accent (louder) or ghost (soft) before you click a step, so beats can groove instead of sounding flat. Accents are drawn brighter and ghost notes smaller.
+- **Per-pad settings** for the pad you picked: volume, pitch (up or down an octave) and chance (how often a hit actually plays, for beats that breathe). Chance is not random on the day: it plays the same every time, in the song and in your exports.
+- **10 beat presets:** Four on the floor, Backbeat, Hip hop, Half time, Trap, House, Breakbeat, Funk, Disco and Dembow. They use accents and ghost notes.
+- **Swing.** A slider in the transport bar (0 to 50%) pushes every second 16th note later, for shuffles and a human feel. It applies to the drums and the melody tracks, and to your exported WAV and MIDI.
+- **Export to your DAW keeps the details:** each pad goes out on its standard General MIDI drum note, accents and ghosts become loud and soft MIDI velocities, and swing is built into the note times.
+- Songs from earlier versions open exactly as before (they have four pads, and the rest are empty).
+- "Check my song" moved to the Tracks panel on the left to make room.
+
+**Fixed**
+- An error box ("Sorry, something went wrong... winfo_toplevel") could pop up after you chose a sound, started a New song or pressed Check my song in the Studio. It was harmless but annoying, and it could stop keyboard shortcuts (like Cmd+3) from working until you clicked the page. Found by the test on a real Mac.
+
+**Not yet**
+- A pattern bank (several patterns to chain) is moving to the arrangement version (0.13.0), where it makes more sense.
+
+**Still true**
+- Your music never leaves your computer. The internet is only used when you click Add, Update, Search or Check for updates. Nothing records unless you click Start.
+
+**Checked before release:** a full check was run before publishing, with 215 automated tests passing. New tests check every pad in every kit is clean sound, that kits differ (an 808 kick is longer than a Classic one), that accents are louder than normal hits and ghosts softer, that chance is repeatable, that swing really moves the sound and the MIDI notes, that MIDI uses the right drum notes and velocities, that older four-pad songs still open, and clicking through the new drum editor in the real window.
+
+**Windows testing:** Windows was tested on GitHub's Windows computers only (full tests, the Studio click-through, and starting the built FirstNote.exe), not on a personal PC. The Mac version is checked on a real Mac right after it is built.
+
 ## 0.10.0: design your own sounds
 
 You are no longer limited to the built-in instruments. The new sound designer lets you shape an instrument yourself, hear it, and keep it.

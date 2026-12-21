@@ -1,26 +1,20 @@
-# Resume here (paused by Alex, 2026-12-21)
+# Resume here
 
-Alex said "pause for now". Nothing is half-done. When he says **continue**, pick up exactly here and carry on, version by version, up to **0.20.1**, following ROADMAP.md.
+**Not paused: work is running (Alex said "continue" on 2026-12-21).** If you are resuming from a pause, read this first.
 
-## Where things stand
-- **Public (latest): 0.12.1.** Mac check passed. (0.12.0 failed on Windows and Linux builds, listed in KNOWN_ISSUES.md.)
-- **0.13.0 is a test version (pre-release) and will never be public.** Its Mac check passed except the Presets window cut off the "Mine" tag. It stays a hidden pre-release on GitHub; the fix went into 0.13.1.
-- **0.13.1 is pushed and is being built by GitHub as a test version (pre-release).** It has everything from 0.13.0 (20-effect rack on every track and the master, 597 factory presets, Preset menu with Mine/Favourites, simpler Tune window) plus the Mine fix and a cleaner look (icon in the Studio bar, grouped file buttons, segmented Bars control, tidier track strips, real piano keys, glossy notes, coloured rack effects). Checked so far: 286 tests, self-check, diagnose, studio smoke, random-click seeds 51-53 and 61-63, local build + launch (0.13.0 build). **Not yet done: the Mac check of 0.13.1 and the publish.**
+## State
+- **Public latest: 0.13.1** (published through the gate on 2026-12-21: GitHub build green on 3 systems + Mac check passed).
+- **In progress: 0.14.0**: vocal tuning and voice effects. Done so far (committed on main): `firstnote/vocal.py` (pitch tracking, PSOLA correction, harmonizer, robot, vocoder, key finder),
+  4 new rack effects (autotune with 10 genre presets, harmonizer, robot, vocoder), 19 vocal chains, comping window (`comp_page.py`, `studio.comp`), 14 more instruments, tests (`tests/test_vocal.py` etc.).
+  Still to do: A/B and "Find key" buttons in the rack window, icon v3, look upgrade, release notes v0.14.0 + CHANGELOG + FEATURES + README/Help, shots, full checks, then the gate.
+- **The plan to 0.20.1 is in ROADMAP.md** (Alex asked for an FL Studio + BandLab style revamp: channel rack, patterns, mixer, playlist, recording view; 44.1 kHz stereo engine arrives in 0.15.0).
 
-## First steps on "continue"
-1. Check the `release` run for v0.13.1 on GitHub: all three builds, checksums and SHA256SUMS.txt must be green and the release must be a pre-release. If a build failed, fix and push a new commit touching release-notes/ (an unfinished pre-release without SHA256SUMS.txt is rebuilt automatically).
-2. Mac check on Alex's Mac (Remote Control, env_01QmDKZrBsLpYgBxbvajYSuD): download `FirstNote-Studio-macos.zip` and `SHA256SUMS.txt` from the v0.13.1 pre-release into `~/Documents/FirstNote-test-0.13.1`, verify checksum and signature, `--version` 0.13.1, selfcheck, click through Studio (Sounds search, Tune, Rack, Master effects, Presets incl. the **Mine** button after saving a setup, save/open), all pages at about 1040x765, quit with Cmd+Q, close the test copy. Alex needs to tap Allow.
-3. If it passes: run the **publish** workflow (GitHub Actions > publish > Run workflow, version 0.13.1). If it finds a bug: fix first, ship the fix as the next patch version through the same gate, and add the bug to `docs/known-issues.json` (by system) and run `python tools/known_issues.py`.
-4. Tell Alex briefly that 0.13.1 is public, with the plain feature list (counts: 104 instruments, 20 effects, 597 presets), then start the next version.
+## The gate (every version)
+Push -> GitHub builds 3 systems as a pre-release -> Mac check (Remote Control, env_01QmDKZrBsLpYgBxbvajYSuD; test copy closed after; Alex taps Allow) -> fix bugs first -> publish by dispatching the `publish` workflow:
+`gh api -X POST repos/Alexandaar01/FirstNote/actions/workflows/publish.yml/dispatches -f ref=main -f 'inputs[version]=X.Y.Z'`
+(auto mode asks for Alex's yes first: post a decision card "Publish X.Y.Z?" and wait). Known issues: `docs/known-issues.json` then `python tools/known_issues.py`; the sync workflow updates release notes.
 
-## The next version: 0.14.0 (see ROADMAP.md)
-Vocal tuning (auto-tune v1: key/scale, genre presets, amount, retune speed, humanize, vibrato, formant keeping, note range, bypass, A/B), mic chain, takes and comping, tuner, harmonizer, vocoder, vocal chain presets, plus **icon version 3** and another look upgrade, and a bigger catalogue (more instruments, effects and presets, with counts in the release notes). Original DSP only (YIN/pYIN + PSOLA or phase vocoder); be honest in the notes about quality; test on recorded and generated voices.
-
-## Rules that apply to every version
-- **Release gate:** push, GitHub builds all 3 systems (tests, random-click test, built app started) as a pre-release; Mac check on Alex's Mac (test copy closed after); fix bugs first; then the `publish` workflow. Never delete or replace a published release; fixes ship as new versions.
-- Several features per version, a visible UI upgrade, a refined icon, a bigger catalogue with counts, screenshots in the release notes, plain-language notes with "Checked before release" and the Windows line ("tested on GitHub's Windows computers only, not on a personal PC").
-- **Known issues:** every bug, by system, in `docs/known-issues.json` (KNOWN_ISSUES.md, the website table and the release notes follow from it).
-- Local-only, opt-in internet, open/free licences only (never copy BandLab/FL/Logic presets or sounds), simple code, storage-light.
-- Short status to Alex after every 2-3 versions. Commit and push often.
-- Sandbox tips: `/usr/bin/python3.12`; Xvfb `:9` (start with `Xvfb :9 -screen 0 1400x1000x24 &` if tests skip with "no display"); never pipe pytest output into `| tail`, redirect to a file.
-- Repo stays named `FirstNote` (do not rename). Data folder stays "FirstNote".
+## Rules for every version
+Several features, a visible UI upgrade, a refined icon, a bigger catalogue with counts, screenshots in the notes, plain-language notes with "Checked before release" and the Windows line (GitHub's Windows computers only),
+original code only, local-only, open licences only, short status to Alex every 2-3 versions, commit and push often. Sandbox: `/usr/bin/python3.12`; start Xvfb with `nohup Xvfb :9 -screen 0 1400x1000x24 &` if GUI tests skip;
+never pipe pytest into `| tail` (redirect to a file). RC sessions: never leave a test running; tell them exactly what to do (a vague message can be misread).

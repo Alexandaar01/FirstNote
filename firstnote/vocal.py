@@ -400,3 +400,29 @@ def vocoder(y, p, ctx):
     ref = np.sqrt(np.mean(y ** 2)) + 1e-9
     wet *= ref / (np.sqrt(np.mean(wet ** 2)) + 1e-9)
     return (1 - p["mix"]) * y + p["mix"] * wet
+
+
+# ---------------------------------------------------------------- finding the key of a recording
+
+_MAJOR = np.array([6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88])      # how much each note of a major key is used (Krumhansl)
+_MINOR = np.array([6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17])
+
+
+def detect_key(y, sr=SR):
+    """Guess the key of a melody or vocal. Returns (key 0-11, scale 0 = major / 1 = minor, how sure 0-1), or None when there is no pitch.
+    A song in C major and one in A minor use the same notes, so the guess can land on the relative key: check it by ear."""
+    _t, f0, _h = track_f0(y, sr)
+    ok = ~np.isnan(f0)
+    if ok.sum() < 20:
+        return None
+    midi = np.round(69 + 12 * np.log2(f0[ok] / 440.0)).astype(int) % 12
+    hist = np.bincount(midi, minlength=12).astype(float)
+    best, second = (-2.0, 0, 0), -2.0
+    for mode, profile in ((0, _MAJOR), (1, _MINOR)):
+        for key in range(12):
+            r = float(np.corrcoef(hist, np.roll(profile, key))[0, 1])
+            if r > best[0]:
+                best, second = (r, key, mode), best[0]
+            elif r > second:
+                second = r
+    return best[1], best[2], float(np.clip((best[0] - second) * 4 + 0.3, 0, 1))

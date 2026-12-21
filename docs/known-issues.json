@@ -195,5 +195,17 @@
     "problem": "In the Presets window the tag row was cut off, so the Mine tag that the app pointed to was not visible after saving your own preset (the preset was saved and showed in the All list). Found by the Mac check before release.",
     "status": "Fixed before release",
     "fixed_in": "0.13.1"
+  },
+  {
+    "id": "v0131-drum-scroll",
+    "versions": "0.13.1",
+    "from": "0.13.1",
+    "to": "0.13.1",
+    "systems": [
+      "Mac"
+    ],
+    "problem": "At the default window size the drum view needs a small scroll, and the top bar moves partly off the screen when you scroll down (the new top bar was a little taller). Seen on a Mac; nothing is broken.",
+    "status": "Fixed",
+    "fixed_in": "0.14.0"
   }
 ]

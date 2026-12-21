@@ -75,7 +75,7 @@ Status key: **Done** (published), **Next**, **Planned**.
 - **0.11.0 Beat maker.** 16 pads, 5 kits, accents and ghosts, per-pad settings, swing, 10 presets. **Done**
 - **0.11.1 New name.** The app is FirstNote Studio; new file names; copyable error box; random-click stress test fixes. **Done**
 - **0.12.0 / 0.12.1 Instruments II.** 104 instruments, 404 presets, tuning knobs, sound search, colour-coded tracks, level meter, icon v2, clean quit. 0.12.0 failed to build on Windows (our test mistake), 0.12.1 is the fixed release. **Done**
-- **0.13.0 / 0.13.1 Plugin rack and Preset menu.** 20 effects, rack per track and master, 597 factory presets, Preset menu, cleaner look. 0.13.0 was a test version (never public); 0.13.1 is the release: **pushed as a test version, Mac check and publish still to do** (see docs/RESUME.md).
+- **0.13.0 / 0.13.1 Plugin rack and Preset menu.** 20 effects, rack per track and master, 597 factory presets, Preset menu, cleaner look. 0.13.0 was a test version (never public); 0.13.1 is the release. **Done (public)**
 
 ### Coming (the plan up to 0.20.1)
 
@@ -83,28 +83,35 @@ Each line is a theme plus the other things that ship with it. The standing items
 improvements) are in every version and are not repeated below.
 
 - **0.13.1 Polish and fixes.** Fixes for anything found by the Mac check of 0.13.0, icon v3, cleaner Studio look, more presets and effect presets. *Then pause until Alex says continue.*
-- **0.14.0 Vocal tuning and the mic chain.**
-  **Pitch correction ("auto-tune") version 1:** key and scale, genre presets (pop, hip hop/trap, R&B, rock, country, electronic, natural),
-  amount, retune speed (natural to hard snap), humanize, vibrato control, formant keeping, note range, bypass and A/B. Effects on recorded
-  audio tracks, takes and simple comping, a tuner, harmonizer, vocoder, vocal chain presets.
-- **0.15.0 Synth workstation and piano roll pro.**
-  Two oscillators, filter, envelopes, LFOs, unison, arpeggiator; a tunable instrument panel. Select/move/resize/copy notes, velocity lane, snap, scale lock,
-  chord stamps, quantize, humanize, MIDI import, metronome and count-in, tap tempo, idea generator.
-- **0.16.0 Arrangement and mixer.**
-  Timeline with clips and patterns, sections, loop, markers, tempo and time-signature changes, chord track; stereo and pan, channel strips, buses,
-  sends, master, per-channel meters, sidechain, stereo effects (ping-pong echo, auto-pan, stereo width), multiband compressor.
-- **0.17.0 Play live, audio editing and automation.**
-  Low-latency live playing from the computer keyboard and USB MIDI keyboards, **mic monitoring**, punch-in recording; waveform editing, trim, split, fade,
-  normalize, time-stretch and pitch-shift; draw and record automation for any knob.
-- **0.18.0 Session players, loops and the sampler.**
-  Rule-based drummer, bass, piano and guitar players that follow the chords; a clip-launch grid; loops and beat packs written by us; a sampler
-  (your own sounds, chop and slice) that also reads **SoundFont (SF2) and SFZ** sets with a licence check shown first.
-- **0.19.0 Master, listen, and the importers/exporters.**
-  Auto-master, spectrum analyzer, loudness meter, reference compare. The **Preset Importer/Exporter** and the **Plugin Importer/Exporter** (see below), plus stems, MusicXML and DAWproject export.
+- **0.14.0 Vocal tuning, voice effects and comping.** *In progress.*
+  **Auto-tune version 1** as a rack effect (key and scale with key finder, 10 genre presets, amount, retune speed, humanize, vibrato keep, note range, bypass and A/B,
+  formants kept), harmonizer, robot voice, vocoder, 19 vocal chains, **comping** (pick the best bar from each take), 14 more instruments, tidier look.
+- **0.15.0 Channel rack, patterns and the mixer (the FL Studio-style core).**
+  *Engine first:* 44.1 kHz **stereo** (pan, stereo effects) instead of 22 kHz mono, so the sound is studio-grade in the highs.
+  **Channel rack:** one row per instrument or drum sound with mute, solo, volume, pan, a 16-step sequencer on the row, a button for its piano roll and a selector for its mixer channel.
+  **Patterns:** Pattern 1, 2, 3... each holding the notes and steps of every channel; copy, rename, colour.
+  **Mixer view:** vertical channel strips (inserts) with fader, pan, mute, solo, level meter, 10 effect slots each (the same rack), sends, routing to buses and the master strip.
+- **0.16.0 Playlist (arrangement) and piano roll pro.**
+  A timeline where patterns, audio recordings and automation clips are placed, moved, split and looped, with loop region, markers, tempo and time-signature changes, zoom and a chord track.
+  Piano roll pro: select, move, resize, copy, velocity lane, snap, scale lock, chord stamps, quantize, humanize, ghost notes of other channels, MIDI import.
+- **0.17.0 Recording studio view, live playing, audio editing and automation (the BandLab-style side).**
+  A recording view with input choice, big record button, input level meter, count-in and metronome, punch in/out, **mic monitoring**, takes list with the comping window, a live tuner and a vocal-chain picker.
+  Low-latency live playing from the computer keyboard and USB MIDI keyboards. Waveform editing (trim, split, fade, normalize, time-stretch, pitch-shift) and automation clips for any knob.
+- **0.18.0 Browser, sampler, loops, session players and the synth workstation.**
+  A side browser (sounds, presets, patterns, samples, loops) you can drag from. Sampler with chop and slice, **SoundFont (SF2) and SFZ** with a licence check, loops and beat packs written by us,
+  rule-based drummer/bass/piano/guitar players that follow the chords, a clip-launch grid, and a tunable synth workstation (two oscillators, filter, envelopes, LFOs, unison, arpeggiator).
+- **0.19.0 Master, listen, more effects and the importers/exporters.**
+  Auto-master, spectrum analyzer, loudness meter, reference compare; multiband compressor, sidechain, convolution-style reverb, stereo width, ping-pong echo, stutter and more effects.
+  The **Preset Importer/Exporter** and the **Plugin Importer/Exporter** (see below), plus stems, MusicXML and DAWproject export.
 - **0.20.0 Learn, make it yours and polish.**
   Lessons and ear training, custom layouts and key bindings, MIDI learn, accessibility; pitch correction version 2; a full feature audit against FEATURES.md and a
   final summary of what FirstNote Studio can and cannot do.
 - **0.20.1 Final fixes.** Anything the Mac check or users find in 0.20.0, then the last full summary to Alex (what exists, honest quality limits against the biggest commercial studios).
+
+**The revamp Alex asked for (2026-12-21): "a mix between FL Studio and BandLab, with every feature both have, recording that looks like those".**
+The look and workflow follow those apps' *ideas* (a channel rack, patterns, a playlist, a mixer with inserts, a recording view, a loop browser), but every screen, sound, icon and line of
+code is original to FirstNote Studio. Each version also gets a visible look upgrade and more effects and presets. Things that cannot be matched, said plainly: cloud collaboration and
+social features (local-only by design), the apps' own sound libraries and plugins (copyrighted), VST/AU plugin hosting, and the sheer size of a commercial sample library.
 
 ### Preset Importer/Exporter and Plugin Importer/Exporter (0.19.0)
 

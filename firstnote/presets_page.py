@@ -41,7 +41,7 @@ class PresetWindow:
         mid = tk.Frame(body, bg=c["card"])
         mid.pack(fill="both", expand=True)
         self.list = tk.Listbox(mid, width=64, height=15, exportselection=False, font=a.f_body, bg=c["entry"], fg=c["text"], selectbackground=c["accent"],
-                               selectforeground="#ffffff", highlightthickness=0, relief="flat", activestyle="none")
+                               selectforeground=c["on_accent"], highlightthickness=0, relief="flat", activestyle="none")
         self.list.pack(side="left", fill="both", expand=True)
         from .gui import FlatScrollbar
         bar = FlatScrollbar(mid, self.list.yview, c)
@@ -78,7 +78,7 @@ class PresetWindow:
         options = [("All", None, False), ("Favourites", None, True), ("Mine", None, "mine")] + [(label, k, False) for k, label in presets.KINDS.items()]
         for label, kind, fav in options:
             on = (kind == self.kind and not self.only_favs and not fav and label not in ("Favourites", "Mine")) or (bool(fav) and fav == self.only_favs)
-            t = tk.Label(self.kinds, text=label, cursor="hand2", font=a.f_small, padx=8, pady=4, bg=c["accent"] if on else c["card2"], fg="#ffffff" if on else c["text"])
+            t = tk.Label(self.kinds, text=label, cursor="hand2", font=a.f_small, padx=8, pady=4, bg=c["accent"] if on else c["card2"], fg=c["on_accent"] if on else c["text"])
             t.pack(side="left", padx=(0, 4), pady=2)
             t.bind("<Button-1>", lambda e, k=kind, f=fav: self.pick_kind(k, f))
 
@@ -108,7 +108,7 @@ class PresetWindow:
             if used > 600:
                 break
             on = tag == self.tag_filter
-            t = tk.Label(self.tags, text=tag, cursor="hand2", font=a.f_small, padx=6, pady=2, bg=c["accent"] if on else c["entry"], fg="#ffffff" if on else c["muted"])
+            t = tk.Label(self.tags, text=tag, cursor="hand2", font=a.f_small, padx=6, pady=2, bg=c["accent"] if on else c["entry"], fg=c["on_accent"] if on else c["muted"])
             t.pack(side="left", padx=(0, 4))
             t.bind("<Button-1>", lambda e, tg=tag: self.pick_tag(tg))
         tr = self.page.track()

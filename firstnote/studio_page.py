@@ -18,7 +18,7 @@ PAD_KEY_W = 82            # room for the pad names in the drum editor
 PAD_H = 19                # height of a drum row
 BLACK = {1, 3, 6, 8, 10}
 # Each track has its own colour (by its place in the list). They are our own picks, bright enough for dark and light themes.
-TRACK_COLORS = ("#7c6cff", "#22b8a7", "#f2709c", "#f0a500", "#5bc46b", "#4ea1f3")
+TRACK_COLORS = ("#2ee6a8", "#5b8cff", "#ff6b8b", "#ffc24a", "#b17dff", "#4adbe8")
 
 
 def track_color(i):
@@ -83,7 +83,7 @@ class StudioPage:
         # a slim bar on top: the way back, the song's name, and the files
         bar = tk.Frame(a.main, bg=c["bg"])
         bar.pack(fill="x", pady=(0, 8), padx=(0, 6))
-        FlatButton(bar, "< Back", a.leave_studio, a, kind="secondary").pack(side="left")
+        FlatButton(bar, "< Back", a.leave_studio, a, kind="ghost").pack(side="left")
         try:
             from . import icon, settings
             accent, accent2 = settings.palette_colors(a.prefs)
@@ -109,7 +109,7 @@ class StudioPage:
         self.play_btn.pack(side="left")
         FlatButton(row, "Stop", self.stop, a, kind="secondary").pack(side="left", padx=8)
         FlatButton(row, "Undo", self.undo, a, kind="secondary").pack(side="left")
-        self.clock = tk.Label(row, text="1 . 1", width=6, font=a.f_mono, bg=c["entry"], fg=c["accent2"], pady=6)
+        self.clock = tk.Label(row, text="1 . 1", width=7, font=a.f_lcd, bg=c["entry"], fg=c["accent"], pady=5, highlightthickness=1, highlightbackground=c["line"])
         self.clock.pack(side="left", padx=(14, 8))
         from .widgets import LevelMeter
         self.meter = LevelMeter(row, a, width=60)
@@ -155,7 +155,7 @@ class StudioPage:
         c = self.app.c
         for n, chip in self.bar_chips.items():
             on = n == self.bars.get()
-            chip.config(bg=c["accent"] if on else c["entry"], fg="#ffffff" if on else c["muted"])
+            chip.config(bg=c["accent"] if on else c["entry"], fg=c["on_accent"] if on else c["muted"])
 
     def update_name(self):
         a = self.app
@@ -170,7 +170,7 @@ class StudioPage:
         box = a.card(self.left, pady=(0, 0))
         head = tk.Frame(box, bg=c["card"])
         head.pack(fill="x")
-        a.label(head, "Tracks", "h2").pack(side="left")
+        a.caption(head, "Tracks").pack(side="left")
         FlatButton(head, "+ Melody", lambda: self.add("melody"), a, kind="secondary").pack(side="right")
         more = tk.Frame(box, bg=c["card"])
         more.pack(fill="x", pady=(6, 4))
@@ -198,7 +198,7 @@ class StudioPage:
             for text, attr in (("S", "solo"), ("M", "mute")):
                 on = getattr(t, attr)
                 b = tk.Label(l1, text=text, width=3, cursor="hand2", font=a.f_button,
-                             bg=(c["warn"] if attr == "solo" else c["bad"]) if on else c["entry"], fg="#ffffff" if on else c["muted"])
+                             bg=(c["warn"] if attr == "solo" else c["bad"]) if on else c["entry"], fg=c["on_accent"] if on else c["muted"])
                 b.pack(side="right", padx=2)
                 b.bind("<Button-1>", lambda e, tr=t, at=attr: self.flip(tr, at))
             for w in (strip, l1, name):
@@ -262,11 +262,8 @@ class StudioPage:
         opts = tk.Frame(self.editor_card, bg=c["card"])
         opts.pack(fill="x", pady=(8, 0))
         if t.kind == "melody":
-            a.label(opts, "Length", "small").pack(side="left")
-            for val, name in ((1, "1/16"), (2, "1/8"), (4, "1/4"), (8, "1/2"), (16, "whole")):
-                tk.Radiobutton(opts, text=name, value=val, variable=a.studio_len, font=a.f_small, bg=c["card"],
-                               fg=c["text"], selectcolor=c["card2"], activebackground=c["card"],
-                               activeforeground=c["text"], highlightthickness=0).pack(side="left")
+            a.caption(opts, "Length").pack(side="left", padx=(0, 8))
+            a.segment(opts, ((1, "1/16"), (2, "1/8"), (4, "1/4"), (8, "1/2"), (16, "whole")), a.studio_len).pack(side="left")
             FlatButton(opts, "Oct +", lambda: self.shift(12), a, kind="secondary").pack(side="right")
             FlatButton(opts, "Oct -", lambda: self.shift(-12), a, kind="secondary").pack(side="right", padx=6)
         else:
@@ -274,16 +271,13 @@ class StudioPage:
             for kit in drums.KIT_NAMES:
                 on = kit == t.kit
                 tag = tk.Label(opts, text=kit, cursor="hand2", font=a.f_small, padx=8, pady=4,
-                               bg=c["accent"] if on else c["card2"], fg="#ffffff" if on else c["text"])
+                               bg=c["accent"] if on else c["card2"], fg=c["on_accent"] if on else c["text"])
                 tag.pack(side="left", padx=(0, 6))
                 tag.bind("<Button-1>", lambda e, k=kit: self.set_kit(k))
             hit = tk.Frame(self.editor_card, bg=c["card"])
             hit.pack(fill="x", pady=(4, 0))
-            a.label(hit, "Hit strength", "small").pack(side="left", padx=(0, 4))
-            for val, name in ((1, "normal"), (2, "accent (loud)"), (3, "ghost (soft)")):
-                tk.Radiobutton(hit, text=name, value=val, variable=a.studio_brush, font=a.f_small, bg=c["card"], fg=c["text"],
-                               selectcolor=c["card2"], activebackground=c["card"], activeforeground=c["text"],
-                               highlightthickness=0).pack(side="left")
+            a.caption(hit, "Hit strength").pack(side="left", padx=(0, 8))
+            a.segment(hit, ((1, "normal"), (2, "accent (loud)"), (3, "ghost (soft)")), a.studio_brush).pack(side="left")
             row2 = tk.Frame(self.editor_card, bg=c["card"])
             row2.pack(fill="x", pady=(6, 0))
             a.label(row2, "Presets", "small").pack(side="left", padx=(0, 6))
@@ -300,7 +294,7 @@ class StudioPage:
         else:
             FlatButton(head, "Clear", self.clear_track, a, kind="secondary").pack(side="right", padx=(0, 6))
         h = ROWS * ROW_H if t.kind == "melody" else len(studio.DRUMS) * PAD_H
-        self.canvas = tk.Canvas(self.editor_card, height=h, bg=c["card"], highlightthickness=0)
+        self.canvas = tk.Canvas(self.editor_card, height=h, bg=c["entry"], highlightthickness=0)
         self.canvas.pack(fill="x", pady=(10, 0))
         self.canvas.bind("<Configure>", lambda e: self.draw())
         self.canvas.bind("<Button-1>", self.click)
@@ -342,7 +336,7 @@ class StudioPage:
                 y = r * ROW_H
                 black = pitch % 12 in BLACK
                 cv.create_rectangle(x0, y, x0 + steps * sw, y + ROW_H,
-                                    fill=mix(c["card2"], c["bg"], 0.45) if black else c["card2"], outline="")
+                                    fill=mix(c["entry"], c["bg"], 0.6) if black else mix(c["entry"], c["card2"], 0.5), outline="")
                 cv.create_rectangle(0, y, x0 - 2, y + ROW_H, fill=c["key_white"], outline=c["line"])
                 if black:                                   # a short dark key on top of the white one
                     cv.create_rectangle(0, y + 1, (x0 - 2) * 0.62, y + ROW_H - 1, fill=c["key_black"], outline="")
@@ -601,7 +595,7 @@ class StudioPage:
             col.pack(side="left", padx=(0, 10))
             a.label(col, title, "small").pack(anchor="w")
             lb = tk.Listbox(col, width=width, height=14, exportselection=False, font=a.f_body, bg=c["entry"], fg=c["text"],
-                            selectbackground=c["accent"], selectforeground="#ffffff", highlightthickness=0, relief="flat", activestyle="none")
+                            selectbackground=c["accent"], selectforeground=c["on_accent"], highlightthickness=0, relief="flat", activestyle="none")
             lb.pack()
             boxes.append(lb)
         groups, insts, presets = boxes

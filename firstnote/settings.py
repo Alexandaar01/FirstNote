@@ -10,16 +10,19 @@ DEFAULTS = {
     "check_updates_on_start": False,   # opt-in: asks GitHub if a new version exists
     "update_library_weekly": False,    # opt-in: refresh installed song sources about once a week
     "theme": "dark",                   # "dark" or "light"
-    "palette": "violet",               # colour scheme: a name from PALETTES, or "custom"
-    "custom_accent": "#7c6cff",        # the two colours used when palette is "custom"
-    "custom_accent2": "#22c1c3",
+    "palette": "signal",               # colour scheme: a name from PALETTES, or "custom"
+    "custom_accent": "#2ee6a8",        # the two colours used when palette is "custom"
+    "custom_accent2": "#5b8cff",
     "recent": [],                      # files you checked lately (names only stay on this computer)
 }
 
 MAX_RECENT = 8
 
-# name: (label, main colour, second colour). The first is the original FirstNote look.
+# name: (label, main colour, second colour). "signal" is the look from 0.15.0; "violet" is the original FirstNote look.
 PALETTES = {
+    "signal": ("Signal", "#2ee6a8", "#5b8cff"),
+    "ember": ("Ember", "#ff6b4a", "#ffc24a"),
+    "ultra": ("Ultra", "#a06bff", "#ff5fa8"),
     "violet": ("Violet", "#7c6cff", "#22c1c3"),
     "ocean": ("Ocean", "#2f80ed", "#00c9a7"),
     "sunset": ("Sunset", "#ff6a88", "#ffb347"),
@@ -36,10 +39,10 @@ def is_colour(text):
 
 def palette_colors(values):
     """The (main, second) colours the user chose, falling back to the original look if the file is odd."""
-    name = values.get("palette", "violet")
+    name = values.get("palette", "signal")
     if name == "custom" and is_colour(values.get("custom_accent")) and is_colour(values.get("custom_accent2")):
         return values["custom_accent"], values["custom_accent2"]
-    return PALETTES.get(name, PALETTES["violet"])[1:]
+    return PALETTES.get(name, PALETTES["signal"])[1:]
 
 
 def add_recent(values, file):

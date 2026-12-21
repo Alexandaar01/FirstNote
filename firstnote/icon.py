@@ -1,7 +1,7 @@
 """Paint the FirstNote icon in any two colours while the app runs (numpy only, no image libraries).
 
-assets/icon-masks.npz holds the icon's three shapes (made by tools/make_icon.py). We fill the rounded square with a
-diagonal gradient from your accent colours, lay the white note on top, and hand Tk a small PNG.
+assets/icon-masks.npz holds the icon's three shapes (made by tools/make_icon.py). We draw the dark tile, then the mark, rim and glow in a
+diagonal gradient from your accent colours, and hand Tk a small PNG.
 """
 
 import base64
@@ -16,24 +16,30 @@ import numpy as np
 def _masks():
     base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     with np.load(os.path.join(base, "assets", "icon-masks.npz")) as z:
-        gloss = z["gloss"].astype(float) / 255 if "gloss" in z.files else np.zeros(z["body"].shape)
-        return z["body"].astype(float) / 255, z["shade"].astype(float) / 255, z["art"].astype(float) / 255, gloss
+        f = lambda k: z[k].astype(float) / 255
+        return f("body"), f("shade"), f("art"), f("rim"), f("glow")
 
 
 def _rgb(colour):
     return [int(colour[i:i + 2], 16) for i in (1, 3, 5)]
 
 
+TILE_TOP, TILE_BOTTOM = (22, 26, 36), (8, 10, 14)
+
+
 def render(accent, accent2):
-    """The icon as a 256 x 256 RGBA array (uint8) with a diagonal gradient from accent to accent2."""
-    body, shade, art, gloss = _masks()
+    """The icon as a 256 x 256 RGBA array (uint8): a dark tile, with the mark, a rim and a glow in a gradient from accent to accent2."""
+    body, shade, art, rim, glow = _masks()
     n = body.shape[0]
     t = (np.add.outer(np.arange(n), np.arange(n)) / (2.0 * (n - 1)))[..., None]
     grad = (1 - t) * np.array(_rgb(accent), float) + t * np.array(_rgb(accent2), float)
-    # Shadow (black) first, then the coloured square, then the white artwork on top.
+    v = (np.arange(n) / (n - 1))[:, None, None]
+    tile = (1 - v) * np.array(TILE_TOP, float) + v * np.array(TILE_BOTTOM, float)
+    tile = np.broadcast_to(tile, (n, n, 3))
+    # Shadow (black) first, then the dark tile, then glow, rim and mark in the gradient.
     a = shade
     rgb = np.zeros((n, n, 3))
-    for layer_rgb, layer_a in ((grad, body), (np.full((n, n, 3), 255.0), gloss), (np.full((n, n, 3), 255.0), art)):
+    for layer_rgb, layer_a in ((tile, body), (grad, glow), (grad, rim), (grad, art)):
         out_a = layer_a + a * (1 - layer_a)
         with np.errstate(invalid="ignore", divide="ignore"):
             rgb = np.where(out_a[..., None] > 0,

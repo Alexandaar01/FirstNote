@@ -3,8 +3,8 @@
     python tools/make_icon.py        (needs Pillow, a developer-only tool; the app itself doesn't)
 
 Writes assets/icon-masks.npz (the shapes, so the app can recolour the icon), assets/icon.png (1024), icon-256.png, icon.ico (Windows, 16-256), icon.icns (Mac, 16-1024)
-and docs/icon.png for the website. The picture: a clean rounded square in the app's purple-to-teal
-gradient with a soft gloss and a lit edge (version 2, 0.12.0), with a white music note, two sound-wave arcs and a small row of level bars (version 3, 0.14.0).
+and docs/icon.png for the website. The picture (version 4, 0.15.0): a dark glass tile with a thin lit rim and a bold "F" that is also a music note
+(the stem ends in a note head, the arms are slanted beams), in the app's accent gradient. Earlier versions: a purple-to-teal tile with a white note (v1 to v3).
 """
 
 import io
@@ -14,7 +14,8 @@ import struct
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ACCENT, ACCENT2 = (124, 108, 255), (34, 193, 195)       # the same colours as the app header
+ACCENT, ACCENT2 = (46, 230, 168), (91, 140, 255)         # the same colours as the app's default scheme
+TILE_TOP, TILE_BOTTOM = (22, 26, 36), (8, 10, 14)                # the dark glass tile
 S = 4096                                                 # draw big, then shrink: smooth edges
 
 
@@ -28,67 +29,59 @@ def bezier(points, steps=60):
 
 
 def layers():
-    """The three pieces of the icon as 1024-pixel greyscale masks: the rounded square, its shadow, the white artwork."""
+    """The pieces of the icon as 1024-pixel greyscale masks: the dark tile, its shadow, the mark, a lit rim and a soft glow."""
     u = S / 1024                                         # work in a 1024 grid
     p = lambda x, y: (x * u, y * u)
     mask = Image.new("L", (S, S), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([p(80, 80), p(944, 944)], radius=200 * u, fill=255)
-    shade = mask.filter(ImageFilter.GaussianBlur(22 * u)).point(lambda v: v * 0.35)
+    ImageDraw.Draw(mask).rounded_rectangle([p(80, 80), p(944, 944)], radius=210 * u, fill=255)
+    shade = mask.filter(ImageFilter.GaussianBlur(22 * u)).point(lambda v: v * 0.45)
     shade = ImageChops.offset(shade, 0, int(14 * u))
 
-    # The music note (white), slightly left of centre so the waves have room.
-    art = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    # Version 4 (0.15.0): a bold "F" that is also a note. The stem ends in a note head, the two arms are slanted beams.
+    art = Image.new("L", (S, S), 0)
     d = ImageDraw.Draw(art)
     head = Image.new("L", (S, S), 0)
-    ImageDraw.Draw(head).ellipse([p(300, 600), p(470, 730)], fill=255)
-    head = head.rotate(22, center=p(385, 665), resample=Image.BICUBIC)
-    art.paste((255, 255, 255, 255), (0, 0), head)
-    d.rounded_rectangle([p(440, 270), p(480, 665)], radius=20 * u, fill="white")        # stem
-    top = bezier([(460, 270), (560, 330), (690, 380), (655, 540)])                       # flag, upper edge
-    low = bezier([(655, 540), (672, 420), (570, 400), (460, 400)])                       # flag, lower edge
-    d.polygon([p(*q) for q in top + low], fill="white")
-    # Two sound-wave arcs, softer than the note.
-    for r, a in ((125, 235), (205, 150)):
-        box = [p(560 - r + 120, 600 - r), p(560 + r + 120, 600 + r)]
-        d.arc(box, -42, 42, fill=(255, 255, 255, a), width=int(30 * u))
-    # Version 3 (0.14.0): a little row of level bars under the note, like a studio meter.
-    for i, h in enumerate((54, 92, 132, 84, 46)):
-        x = 352 + i * 62
-        d.rounded_rectangle([p(x, 868 - h), p(x + 30, 868)], radius=15 * u, fill=(255, 255, 255, 170))
-    # Version 2 polish (0.12.0): a soft gloss across the top and a thin lit edge, so the icon looks like glass.
-    top = Image.linear_gradient("L").rotate(180).resize((S, S))                          # white at the top, black at the bottom
-    top = top.point(lambda v: max(0, v - 120) * 0.55)                                    # only the top half glows
-    inner = mask.filter(ImageFilter.GaussianBlur(9 * u)).point(lambda v: 255 if v >= 252 else 0)     # the square, shrunk a little
-    rim = ImageChops.subtract(mask, inner).filter(ImageFilter.GaussianBlur(3 * u)).point(lambda v: v * 0.45)
-    gloss = ImageChops.lighter(ImageChops.multiply(top, mask), rim)
+    ImageDraw.Draw(head).ellipse([p(262, 645), p(492, 805)], fill=255)
+    head = head.rotate(20, center=p(377, 725), resample=Image.BICUBIC)
+    art.paste(255, (0, 0), head)
+    d.rounded_rectangle([p(405, 245), p(497, 700)], radius=14 * u, fill=255)             # stem
+    d.polygon([p(405, 245), p(795, 200), p(795, 322), p(405, 367)], fill=255)             # top beam
+    d.polygon([p(405, 430), p(690, 397), p(690, 509), p(405, 542)], fill=255)             # middle beam
+    # A thin lit rim round the tile, and a soft glow behind the mark.
+    inner = mask.filter(ImageFilter.GaussianBlur(2 * u)).point(lambda v: 255 if v >= 250 else 0)
+    inner = inner.resize((S, S))
+    shrunk = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(shrunk).rounded_rectangle([p(94, 94), p(930, 930)], radius=196 * u, fill=255)
+    rim = ImageChops.subtract(mask, shrunk).filter(ImageFilter.GaussianBlur(1.5 * u))
+    glow = art.filter(ImageFilter.GaussianBlur(60 * u)).point(lambda v: v * 0.45)
     small = lambda im: im.resize((1024, 1024), Image.LANCZOS)
-    return small(mask), small(shade), small(art.getchannel("A")), small(gloss)
+    return small(mask), small(shade), small(art), small(rim), small(glow)
 
 
 def draw(accent=ACCENT, accent2=ACCENT2):
     """The finished icon (1024 px, transparent corners) in the given gradient colours."""
-    mask, shade, art, gloss = layers()
+    mask, shade, art, rim, glow = layers()
     grad = Image.linear_gradient("L").rotate(45).resize((1024, 1024))
-    bg = Image.composite(Image.new("RGB", (1024, 1024), accent2), Image.new("RGB", (1024, 1024), accent), grad)
+    ga = Image.composite(Image.new("RGB", (1024, 1024), accent2), Image.new("RGB", (1024, 1024), accent), grad)
+    tile = Image.linear_gradient("L").resize((1024, 1024))                                  # black at the top, white at the bottom
+    dark = Image.composite(Image.new("RGB", (1024, 1024), TILE_BOTTOM), Image.new("RGB", (1024, 1024), TILE_TOP), tile)
     img = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
     black = Image.new("RGBA", (1024, 1024), (0, 0, 0, 255))
     black.putalpha(shade)
     img.alpha_composite(black)
-    img.paste(bg, (0, 0), mask)
-    shine = Image.new("RGBA", (1024, 1024), (255, 255, 255, 255))
-    shine.putalpha(gloss)
-    img.alpha_composite(shine)
-    white = Image.new("RGBA", (1024, 1024), (255, 255, 255, 255))
-    white.putalpha(art)
-    img.alpha_composite(white)
+    img.paste(dark, (0, 0), mask)
+    for colour_layer, m in ((ga, glow), (ga, rim), (ga, art)):
+        layer = colour_layer.convert("RGBA")
+        layer.putalpha(m)
+        img.alpha_composite(layer)
     return img
 
 
 def save_masks(path):
     """The icon's three shapes at 256 px, so the app can paint the icon in any colours at run time."""
     import numpy as np
-    mask, shade, art, gloss = (np.asarray(m.resize((256, 256), Image.LANCZOS)) for m in layers())
-    np.savez_compressed(path, body=mask, shade=shade, art=art, gloss=gloss)
+    mask, shade, art, rim, glow = (np.asarray(m.resize((256, 256), Image.LANCZOS)) for m in layers())
+    np.savez_compressed(path, body=mask, shade=shade, art=art, rim=rim, glow=glow)
 
 
 def png_bytes(img, size):

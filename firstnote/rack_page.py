@@ -6,7 +6,7 @@ from . import rack
 from .widgets import Knob
 
 PER_ROW = 5            # knobs per row
-GROUP_COLORS = {"Dynamics": "#f0a500", "Tone": "#4ea1f3", "Space": "#22b8a7", "Movement": "#f2709c", "Colour": "#7c6cff"}
+GROUP_COLORS = {"Dynamics": "#f0a500", "Tone": "#4ea1f3", "Space": "#22b8a7", "Movement": "#f2709c", "Colour": "#7c6cff", "Vocal": "#e0a458"}
 
 
 class RackWindow:

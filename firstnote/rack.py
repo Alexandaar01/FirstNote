@@ -444,7 +444,49 @@ _add("exciter", "Exciter", "Tone", [P("freq", "From", 1000, 10000, 4000, "{:.0f}
 _add("transient", "Transient shaper", "Dynamics", [P("attack", "Attack", -12, 12, 4, "{:+.0f} dB"), P("sustain", "Sustain", -12, 12, 0, "{:+.0f} dB")], fx_transient, {
     "Punchier": dict(attack=7, sustain=-2), "Softer": dict(attack=-6, sustain=2), "Longer": dict(attack=0, sustain=7)})
 
-GROUPS = ["Dynamics", "Tone", "Space", "Movement", "Colour"]
+# ---- voice effects (the maths is in vocal.py)
+
+def _vocal(name):
+    def run(y, p, ctx):
+        from . import vocal
+        return getattr(vocal, name)(y, p, ctx)
+    return run
+
+
+def _names():
+    from . import vocal
+    return vocal
+
+
+_v = _names()
+_add("autotune", "Pitch correction (auto-tune)", "Vocal", [
+    P("key", "Key", 0, 11, 0, whole=True, names=_v.KEYS), P("scale", "Scale", 0, len(_v.SCALE_NAMES) - 1, 0, whole=True, names=_v.SCALE_NAMES),
+    P("amount", "Amount", 0, 1, 1.0, "{:.0%}"), P("speed", "Retune speed", 0, 400, 40, "{:.0f} ms"),
+    P("humanize", "Humanize", 0, 1, 0.2, "{:.0%}"), P("vibrato", "Vibrato", 0, 1.5, 1.0, "{:.0%}"),
+    P("low", "Lowest note", 24, 72, 36, whole=True, names=_v.NOTE_NAMES), P("high", "Highest note", 60, 108, 96, whole=True, names=_v.NOTE_NAMES)], _vocal("autotune"), {
+        "Natural": dict(amount=0.6, speed=130, humanize=0.5, vibrato=1.0), "Subtle fix": dict(amount=0.45, speed=170, humanize=0.6, vibrato=1.0),
+        "Pop": dict(amount=0.85, speed=45, humanize=0.2, vibrato=1.0), "Hip hop / trap": dict(amount=1.0, speed=12, humanize=0.0, vibrato=0.7, scale=1),
+        "R&B": dict(amount=0.8, speed=75, humanize=0.3, vibrato=1.15), "Rock": dict(amount=0.55, speed=95, humanize=0.5, vibrato=1.0),
+        "Country": dict(amount=0.6, speed=100, humanize=0.4, vibrato=1.0, scale=3), "Electronic": dict(amount=1.0, speed=5, humanize=0.0, vibrato=0.4, scale=2),
+        "Hard snap": dict(amount=1.0, speed=0, humanize=0.0, vibrato=0.0), "Gospel": dict(amount=0.7, speed=60, humanize=0.35, vibrato=1.3)})
+_add("harmonizer", "Harmonizer", "Vocal", [
+    P("key", "Key", 0, 11, 0, whole=True, names=_v.KEYS), P("scale", "Scale", 0, len(_v.SCALE_NAMES) - 1, 0, whole=True, names=_v.SCALE_NAMES),
+    P("voice1", "Voice 1", -7, 7, 2, "{:+.0f} steps", whole=True), P("voice2", "Voice 2", -7, 7, 4, "{:+.0f} steps", whole=True),
+    P("level1", "Level 1", 0, 1, 0.5, "{:.0%}"), P("level2", "Level 2", 0, 1, 0.4, "{:.0%}"),
+    P("spread", "Spread", 0, 30, 8, "{:.0f} cents"), P("dry", "Original", 0, 1, 1.0, "{:.0%}")], _vocal("harmonize"), {
+        "Third above": dict(voice1=2, level1=0.6, level2=0), "Third below": dict(voice1=-2, level1=0.6, level2=0),
+        "Fifth above": dict(voice1=4, level1=0.55, level2=0), "Octave up": dict(voice1=7, level1=0.45, level2=0, scale=2),
+        "Octave down": dict(voice1=-7, level1=0.5, level2=0, scale=2), "Choir": dict(voice1=2, voice2=4, level1=0.5, level2=0.45, spread=14),
+        "Doubler": dict(voice1=0, voice2=0, level1=0.45, level2=0.45, spread=14), "Low and high": dict(voice1=-2, voice2=2, level1=0.45, level2=0.45)})
+_add("robot", "Robot voice", "Vocal", [P("offset", "Pitch", -7, 7, 0, "{:+.0f} semitones", whole=True), P("mix", "Mix", 0, 1, 1.0, "{:.0%}")], _vocal("robot"), {
+    "Monotone": dict(offset=0), "Low robot": dict(offset=-5), "High robot": dict(offset=4), "Chant": dict(offset=2, mix=0.85), "Half robot": dict(offset=0, mix=0.5)})
+_add("vocoder", "Vocoder", "Vocal", [
+    P("note", "Note", 24, 84, 48, whole=True, names=_v.NOTE_NAMES), P("chord", "Chord", 0, 5, 3, whole=True, names=_v.CHORD_NAMES),
+    P("bands", "Bands", 8, 32, 16, "{:.0f}", whole=True), P("breath", "Breath", 0, 1, 0.3, "{:.0%}"), P("mix", "Mix", 0, 1, 1.0, "{:.0%}")], _vocal("vocoder"), {
+        "Classic robot": dict(chord=0, note=45, bands=20), "Synth choir": dict(chord=3, note=48, bands=16), "Dark chord": dict(chord=4, note=41, bands=16),
+        "Talking pad": dict(chord=5, note=52, bands=24, breath=0.45), "Power voice": dict(chord=2, note=43, bands=20)})
+
+GROUPS = ["Dynamics", "Tone", "Space", "Movement", "Colour", "Vocal"]
 
 
 # ---------------------------------------------------------------- racks

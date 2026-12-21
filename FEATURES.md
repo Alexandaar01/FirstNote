@@ -177,6 +177,7 @@ Where "Apps" shows initials: L = Logic Pro, F = FL Studio, G = GarageBand, B = B
 ## What FirstNote has that those apps do not
 
 - **The originality check** built into the studio: "Check my song" compares your melody with open-licensed songs on your computer.
+  - Musipedia: no published terms or data licence found, so we do not copy its database; 0.15.0 adds a button that opens Musipedia's own search in your browser, and an in-app opt-in search only if its owner agrees (see ROADMAP.md).
 - **Fully local:** no account, no cloud, no subscription, nothing uploaded.
 - **Open source (MIT):** you can read, change and share all of it.
 

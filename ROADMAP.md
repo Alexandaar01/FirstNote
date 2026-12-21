@@ -132,6 +132,13 @@ Only small fingerprints of open-licence songs are stored, never the songs themse
 
 Standing items for every version: better matching accuracy; a bigger open reference library (open licences only, fingerprints only, each source credited); clearer match reports; check from inside the studio on the current project; and the accuracy numbers.
 
+**Musipedia (Alex asked 2026-12-21; checked the same day):** Musipedia (run by Rainer Typke since 1997) lets anyone add and edit entries, and offers a public SOAP search interface
+(`www.musipedia.org/soap`: search by melody, rhythm or contour, up to 100 results, needs a Musipedia login). But I found **no published terms, no data licence, and no rate limits**, and the entries are user-contributed with unstated copyright.
+So we will **not** copy, bundle or scrape the Musipedia database. Plan:
+1. **0.15.0:** an **opt-in "Also search Musipedia" button** in Check my song that opens Musipedia's own search page in the user's browser with the tune's contour filled in. The user clicks it; nothing is sent by us in the background.
+2. **Only if Musipedia's owner agrees in writing** (Alex or I can write to them; the search service is theirs to allow): an in-app opt-in "Search Musipedia online" that sends only the contour/notes the user typed or picked (never audio, never a project), shows what will be sent, is off by default, and credits Musipedia. Until then it stays a plain browser link.
+3. Open-licence libraries stay the only data we store (fingerprints only).
+
 Planned steps:
 - **0.15.0:** a **Check this project** button inside the Studio that checks each track and the whole mix, with a per-track result; an **accuracy test harness** (`tools/accuracy.py`) that makes changed copies of known tunes and prints how many are found, reported in the notes from now on.
 - **0.16.0:** **chord-progression similarity** (the harmony as a fingerprint, key-independent), and **rhythm-only similarity** shown beside the melody result; a bars-by-bars **match timeline** showing where in your song each match sits.

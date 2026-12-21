@@ -54,3 +54,65 @@ def test_old_default_colours_move_to_the_new_look_once(tmp_path):
     assert settings.load(f)["palette"] == "violet"
     json.dump({"palette": "ocean"}, open(f, "w"))
     assert settings.load(f)["palette"] == "ocean"
+
+
+def _rewrite_on_other_notes(notes):
+    from firstnote.notes import Note
+    out, p = [], 60
+    for k, n in enumerate(notes):
+        p = max(48, min(80, p + (-4, 2, -1, 3, 5, -2, 1)[k % 7]))
+        out.append(Note(p, n.start, n.duration))
+    return out
+
+
+def test_rhythm_only_search_finds_a_tune_rewritten_on_other_notes(tmp_path):
+    lib = Library(str(tmp_path / "r.sqlite"))
+    tune = notation.parse_melody(accuracy.TUNES["Jingle Bells"], 120)
+    lib.add("Jingle Bells", tune)
+    lib.db.commit()
+    hits = lib.search(_rewrite_on_other_notes(tune))
+    rhythm = [h for h in hits if h.kind == "rhythm"]
+    assert rhythm and rhythm[0].title == "Jingle Bells" and rhythm[0].score >= 0.7 and rhythm[0].query_len >= 10
+    lib.close()
+
+
+def test_a_plain_even_rhythm_is_never_reported_as_a_rhythm_match(tmp_path):
+    from firstnote.notes import Note
+    lib = Library(str(tmp_path / "e.sqlite"))
+    even = [Note(60 + (i * 3) % 7, i * 0.5, 0.4) for i in range(30)]
+    lib.add("Even song", even)
+    lib.db.commit()
+    assert not [h for h in lib.search([Note(65 + (i * 2) % 5, i * 0.5, 0.4) for i in range(30)]) if h.kind == "rhythm"]
+    lib.close()
+
+
+def test_the_same_song_is_not_listed_again_as_a_rhythm_match(tmp_path):
+    lib = Library(str(tmp_path / "s.sqlite"))
+    tune = notation.parse_melody(accuracy.TUNES["Auld Lang Syne"], 120)
+    lib.add("Auld Lang Syne", tune)
+    lib.db.commit()
+    hits = lib.search(tune)
+    assert [h.kind for h in hits if h.title == "Auld Lang Syne"] == ["melody"]
+    lib.close()
+
+
+def test_old_libraries_are_told_to_rebuild_for_the_rhythm_search(tmp_path):
+    lib = Library(str(tmp_path / "o.sqlite"))
+    lib.add("x", notation.parse_melody(accuracy.TUNES["Jingle Bells"], 120))
+    lib.db.commit()
+    assert not lib.needs_rhythm_index()
+    lib.db.execute("DELETE FROM rgrams")
+    assert lib.needs_rhythm_index()
+    lib.rebuild_index()
+    assert not lib.needs_rhythm_index()
+    lib.close()
+
+
+def test_check_result_tells_when_the_rhythm_index_is_missing(tmp_path):
+    lib = Library(str(tmp_path / "t.sqlite"))
+    lib.add("x", notation.parse_melody(accuracy.TUNES["Jingle Bells"], 120))
+    lib.db.execute("DELETE FROM rgrams")
+    lib.db.commit()
+    r = checker.check_notes(notation.parse_melody(accuracy.TUNES["Jingle Bells"], 120), None, 120, lib)
+    assert r["rhythm_index_missing"] is True
+    lib.close()

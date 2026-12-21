@@ -90,6 +90,15 @@ def variants(notes, rng):
     return out
 
 
+def rewritten_on_other_notes(notes, rng):
+    """The same rhythm, but every note changed (a tune re-written on other notes): what the rhythm-only search is for."""
+    p, out = 60, []
+    for n in notes:
+        p = max(48, min(80, p + rng.choice([-4, -2, -1, 1, 2, 3, 5])))
+        out.append(Note(p, n.start, n.duration))
+    return out
+
+
 def run(distractors=40, unrelated=30, seed=1):
     """Build the throw-away library, check every changed copy, and return the numbers."""
     rng = random.Random(seed)
@@ -112,15 +121,27 @@ def run(distractors=40, unrelated=30, seed=1):
                 k[1] += top1
                 k[2] += top3
                 rows.append((name, what, top1, top3))
-        flagged = 0
+        flagged = rhythm_flagged = 0
         for _ in range(unrelated):
-            hits = [h for h in lib.search(random_melody(rng)) if h.kind == "melody"]
+            found = lib.search(random_melody(rng))
+            hits = [h for h in found if h.kind == "melody"]
             flagged += bool(hits) and hits[0].score >= FLAG
+            rhythm_flagged += any(h.kind == "rhythm" for h in found)
+        from firstnote.notes import rhythm_ratios
+        rhythm_found = rhythm_tried = rhythm_plain = 0
+        for name, notes in tunes.items():
+            if len(set(rhythm_ratios(notes))) < 4:
+                rhythm_plain += 1                   # too even a rhythm for rhythm alone to mean anything
+                continue
+            rhythm_tried += 1
+            found = lib.search(rewritten_on_other_notes(notes, rng))
+            rhythm_found += any(h.kind == "rhythm" and h.title == name for h in found)
         lib.close()
     total = sum(k[0] for k in kinds.values())
     return {"tunes": len(tunes), "library": len(tunes) + distractors, "total": total,
             "found_first": sum(k[1] for k in kinds.values()), "found_top3": sum(k[2] for k in kinds.values()),
-            "by_kind": kinds, "unrelated": unrelated, "false_alarms": flagged, "missed": [(n, w) for n, w, t1, _t3 in rows if not t1]}
+            "by_kind": kinds, "unrelated": unrelated, "rhythm_found": rhythm_found, "rhythm_tried": rhythm_tried,
+            "rhythm_plain": rhythm_plain, "rhythm_false": rhythm_flagged, "false_alarms": flagged, "missed": [(n, w) for n, w, t1, _t3 in rows if not t1]}
 
 
 def report(r):
@@ -128,7 +149,10 @@ def report(r):
              f"{r['total']} changed copies.",
              f"- Found as the best match: {r['found_first']} of {r['total']} ({r['found_first'] / r['total']:.0%})",
              f"- Found in the top 3: {r['found_top3']} of {r['total']} ({r['found_top3'] / r['total']:.0%})",
-             f"- Unrelated random melodies wrongly flagged: {r['false_alarms']} of {r['unrelated']}", "", "By kind of change:"]
+             f"- Unrelated random melodies wrongly flagged: {r['false_alarms']} of {r['unrelated']}",
+             f"- Rhythm-only search (tune re-written on other notes, same rhythm): found {r['rhythm_found']} of {r['rhythm_tried']} tunes with a varied "
+             f"rhythm ({r['rhythm_plain']} more are too plain for rhythm alone to prove anything); random melodies wrongly flagged: {r['rhythm_false']} of {r['unrelated']}",
+             "", "By kind of change:"]
     for what, (n, first, top3) in r["by_kind"].items():
         lines.append(f"- {what}: {first} of {n} found as the best match")
     return "\n".join(lines)

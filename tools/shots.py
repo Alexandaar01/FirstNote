@@ -120,4 +120,26 @@ w.win.geometry("+60+30")
 w.show_graph()
 root.update()
 subprocess.run(["import", "-window", "root", os.path.join(out, f"{version}-autotune.png")], check=True)
+app.studio.rack_window.close(refresh=False)
+
+# Check my song: a tune changed in a few places (melody match) that also shares the rhythm of another song (rhythm-only match), with the timeline
+from firstnote.checker import check_notes  # noqa: E402
+from firstnote.library import Library  # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import accuracy  # noqa: E402
+from firstnote.notes import Note  # noqa: E402
+lib = Library(app.lib_path)
+ode = notation.parse_melody(accuracy.TUNES["Ode to Joy"], 120)
+jb = notation.parse_melody(accuracy.TUNES["Jingle Bells"], 120)
+lib.add("Ode to Joy (public domain)", ode)
+lib.add("Jingle Bells (public domain)", jb)
+lib.db.commit()
+mine = [Note(n.pitch + 5, n.start, n.duration) for n in ode[:14]] + [Note(60 + (i * 5) % 9, 9 + k * 0.5, 0.4) for k, i in enumerate(range(8))]
+mine += [Note((70 + (i * 3) % 7), 14 + n.start, n.duration) for i, n in enumerate(jb[:20])]
+r = check_notes(mine, None, 120, lib, "My new song")
+lib.close()
+app.show_page("check")
+app.show_results(r)
+root.update()
+shot("check", root)
 root.destroy()

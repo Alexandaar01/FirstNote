@@ -398,7 +398,7 @@ def actions(app, parts):
     c = app.c
     row = tk.Frame(app.main, bg=c["bg"])
     row.pack(fill="x", pady=(0, 8), padx=(0, 14))
-    FlatButton(row, "Play", app.play_typed, app).pack(side="left")
+    FlatButton(row, "Play", app.play_typed, app, glyph="play").pack(side="left")
     FlatButton(row, "Stop", lambda: notation.stop_playing(), app, kind="secondary").pack(side="left", padx=8)
     FlatButton(row, "Check this melody", app.check_typed, app, kind="secondary").pack(side="left")
     row2 = tk.Frame(app.main, bg=c["bg"])

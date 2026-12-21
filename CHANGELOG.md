@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.16.0: a smooth logo, rhythm-only search and match timeline, a polished piano roll
+
+The logo is redrawn smooth (and made at exactly its size in the app, vector on a Mac), Check my song finds a tune re-written on other notes by its rhythm and shows a timeline of where matches sit, and the piano roll shades bars and glows notes. The notes for 0.16.0 hold the full list and the new accuracy numbers.
+
 ## 0.15.1: a whole new look, new logo, Write notes with every instrument, mixer (0.15.0 was a test version only)
 
 Same as the 0.15.0 test version below, plus three small fixes found by the Mac check: the Scale drop-downs are drawn in the app's colours, Check this project says which short track it did not check, and the old default colours move to the new Signal colours once. The notes for 0.15.1 hold the full list.

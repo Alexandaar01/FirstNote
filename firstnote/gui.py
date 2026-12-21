@@ -120,10 +120,10 @@ class FlatButton(tk.Canvas):
 
     kind: "primary" (solid accent), "secondary" (quiet panel button), "ghost" (text only) or "danger"."""
 
-    def __init__(self, parent, text, command, app, kind="primary", **kw):
-        self.app, self.kind, self.command, self.text, self.state = app, kind, command, text, "normal"
+    def __init__(self, parent, text, command, app, kind="primary", glyph=None, **kw):
+        self.app, self.kind, self.command, self.text, self.state, self.glyph = app, kind, command, text, "normal", glyph
         font = app.f_button
-        super().__init__(parent, width=font.measure(text) + 32, height=font.metrics("linespace") + 14,
+        super().__init__(parent, width=font.measure(text) + 32 + (16 if glyph else 0), height=font.metrics("linespace") + 14,
                          highlightthickness=0, bd=0, bg=parent["bg"], cursor="hand2")
         self.bind("<Button-1>", lambda e: self.state == "normal" and self.command())
         self.bind("<Enter>", lambda e: self.paint(hover=True))
@@ -149,7 +149,17 @@ class FlatButton(tk.Canvas):
             fill, fg = (mix(c["card2"], c["accent"], 0.14) if hover else c["card2"]), c["text"]
             edge = c["accent"] if hover else c["line"]
         rounded(self, 1, 1, w - 1, h - 1, 7, fill=fill, outline=edge)
-        self.create_text(w / 2, h / 2, text=self.text, fill=fg, font=self.app.f_button)
+        if self.glyph:                                      # a small drawn symbol before the words (play triangle, stop square, record dot)
+            gx, gy = 16, h / 2
+            if self.glyph == "play":
+                self.create_polygon(gx - 4, gy - 6, gx - 4, gy + 6, gx + 6, gy, fill=fg, outline="")
+            elif self.glyph == "stop":
+                self.create_rectangle(gx - 5, gy - 5, gx + 5, gy + 5, fill=fg, outline="")
+            elif self.glyph == "record":
+                self.create_oval(gx - 5, gy - 5, gx + 5, gy + 5, fill="#ff4b5c", outline="")
+            self.create_text(w / 2 + 11, h / 2, text=self.text, fill=fg, font=self.app.f_button)
+        else:
+            self.create_text(w / 2, h / 2, text=self.text, fill=fg, font=self.app.f_button)
 
     def configure(self, cnf=None, **kw):
         if "state" in kw or "text" in kw:
@@ -667,6 +677,7 @@ class App:
             w.destroy()
         mel = [h for h in r["hits"] if h.kind == "melody"]
         beats = [h for h in r["hits"] if h.kind == "beat"]
+        rhythms = [h for h in r["hits"] if h.kind == "rhythm"]
         worst = max((h.score for h in mel), default=0)
         head = tk.Frame(self.results, bg=c["card"])
         head.pack(fill="x")
@@ -682,6 +693,10 @@ class App:
         from .checker import explain
         self.last_result = r
         self.label(self.results, explain(r), "body", wraplength=700).pack(anchor="w", pady=(6, 8))
+        if r.get("rhythm_index_missing"):
+            self.label(self.results, "Tip: songs you added before version 0.16.0 are not in the new rhythm-only search yet. "
+                       "Settings > Rebuild library index adds them (nothing is lost).", "small", wraplength=700).pack(anchor="w", pady=(0, 6))
+        self._timeline(r, mel, rhythms)
         if tracks or skipped:
             from . import compare
             self.caption(self.results, "By track").pack(anchor="w", pady=(4, 2))
@@ -701,6 +716,10 @@ class App:
             self.caption(self.results, "Closest matches for the whole song").pack(anchor="w", pady=(10, 2))
         for h in mel[:6]:
             self._result_row(h)
+        if rhythms:
+            self.label(self.results, "Same rhythm, different notes (the long and short notes match; the melody does not):", "small").pack(anchor="w", pady=(12, 2))
+            for h in rhythms[:3]:
+                self._result_row(h)
         if beats:
             self.label(self.results, "Similar drum patterns (common in many songs, usually fine):", "small").pack(anchor="w", pady=(12, 2))
             for h in beats[:3]:
@@ -717,6 +736,41 @@ class App:
         if r.get("musipedia"):
             self.label(self.results, "\"Also search Musipedia\" opens their website in your browser. The shape of your first notes (up and down steps, "
                        "no sound) goes in the web address. Nothing is sent unless you click it.", "small", wraplength=700).pack(anchor="w", pady=(2, 0))
+
+    def _timeline(self, r, mel, rhythms):
+        """A strip showing your whole melody with the stretches that matched something marked in colour (where, not just how much)."""
+        notes = r.get("notes") or []
+        marks = [(h, "melody") for h in mel if h.score >= 0.4 and h.query_len][:4] + [(h, "rhythm") for h in rhythms if h.query_len][:2]
+        if len(notes) < 2 or not marks:
+            return
+        c = self.c
+        self.caption(self.results, "Where it matches in your melody").pack(anchor="w", pady=(4, 2))
+        width, height = 700, 46
+        cv = tk.Canvas(self.results, width=width, height=height + 16, bg=c["card"], highlightthickness=0)
+        cv.pack(anchor="w")
+        t0, t1 = notes[0].start, max(n.start + n.duration for n in notes)
+        span = max(t1 - t0, 0.001)
+        x_of = lambda t: 2 + (width - 4) * (t - t0) / span
+        rounded(cv, 1, 1, width - 1, height - 1, 6, fill=c["entry"], outline=c["line"])
+        lo, hi = min(n.pitch for n in notes), max(n.pitch for n in notes)
+        for h, kind in marks:                                  # the matched stretches first, so the notes draw on top of them
+            a = notes[min(h.query_start, len(notes) - 1)]
+            b = notes[min(h.query_start + h.query_len, len(notes)) - 1]
+            colour = severity_color(c, h.score) if kind == "melody" else c["accent2"]
+            y0 = 3 if kind == "melody" else height - 9
+            cv.create_rectangle(x_of(a.start), y0, max(x_of(b.start + b.duration), x_of(a.start) + 3), y0 + 6, fill=colour, outline="")
+        for n in notes:
+            y = 12 + (height - 24) * (1 - (n.pitch - lo) / max(hi - lo, 1))
+            cv.create_line(x_of(n.start), y, max(x_of(n.start + n.duration), x_of(n.start) + 2), y, fill=c["muted"], width=2)
+        beat = 60.0 / (r.get("tempo") or 120)
+        bars, t = [], t0
+        while t <= t1 and len(bars) < 200:
+            bars.append(t)
+            t += beat * 4
+        for k, t in enumerate(bars[:60]):
+            if k % max(1, len(bars) // 12) == 0:
+                cv.create_text(x_of(t), height + 7, text=f"bar {k + 1}", fill=c["muted"], font=self.f_caption, anchor="w")
+        self.label(self.results, "Top bar: melody matches (colour = how close). Bottom bar: same rhythm on other notes.", "small").pack(anchor="w", pady=(2, 6))
 
     def _result_row(self, h):
         c = self.c

@@ -94,7 +94,13 @@ improvements) are in every version and are not repeated below.
   **Mixer view** (a strip per track with fader, live meter, Rack, Mute, Solo, and a master strip); **Check this project** (each melody track and the whole song) and an **accuracy test** (`tools/accuracy.py`) with numbers in the notes; octave-jump matching;
   the **Musipedia button** (opens their website on your click); 12 more instruments (130), 4 more effects (28: gater, octaver, auto-wah, resonator), 10 more effect chains and 10 more track setups (776 presets).
   **Moved to 0.16.0 so they are done properly:** the 44.1 kHz stereo engine (pan, stereo effects), the channel rack and patterns (they need the stereo engine and the playlist to make sense).
-- **0.16.0 Stereo engine, channel rack, patterns, playlist (arrangement) and piano roll pro.**
+- **0.16.0 A smooth logo, a sharper originality check, a visible polish.** *Built and in the gate (see docs/RESUME.md).*
+  **Done in 0.16.0:** the logo redrawn smooth (rounded mark, crisp edges, 512 px artwork, drawn at exactly the size shown in the top bar; on a Mac it is drawn with vector lines so it is sharp on Retina screens);
+  the **rhythm-only search** (a tune re-written on other notes is found by its long and short notes, with strict rules so plain rhythms do not count), the **match timeline** strip, a tip for old libraries to rebuild the index;
+  the piano roll with shaded bars and glowing notes, play/stop/record symbols on the buttons.
+  **Chord-progression similarity is NOT done:** the library only keeps the melody line, so the harmony would be a guess and the most common chord patterns would flag almost every pop song. It needs the real chords (arrives with the multi-track library in a later version).
+  **Honest scope note:** the stereo engine, channel rack, patterns and playlist were too large to do properly in the same version; they are now 0.17.0, and later versions move one number later or merge so the finish line stays 0.20.1.
+- **0.17.0 Stereo engine, channel rack, patterns, playlist (arrangement) and piano roll pro.**
   *Engine first:* 44.1 kHz **stereo** (pan, stereo effects) instead of 22 kHz mono. **Channel rack:** one row per instrument or drum sound with mute, solo, volume, pan and a 16-step sequencer on the row.
   **Patterns:** Pattern 1, 2, 3... each holding the notes and steps of every channel; copy, rename, colour. Mixer pan, sends and buses arrive here too.
   A timeline where patterns, audio recordings and automation clips are placed, moved, split and looped, with loop region, markers, tempo and time-signature changes, zoom and a chord track.
@@ -188,3 +194,38 @@ Only working versions are published, and fixes happen before publishing, not aft
 3. Any bug found is fixed first (a new test version of the same number if nothing was public yet).
 4. Only then the `publish` workflow (Actions > publish > Run workflow, type the version) runs `tools/publish_release.py` and makes it public. Sessions cannot edit releases themselves; GitHub's own workflows can (Alex approved this, 2026-12-21).
 5. Every known bug of every version is kept in `docs/known-issues.json` (-> KNOWN_ISSUES.md, download page, release notes). Update it every release, by system.
+
+## Studio revamp plan from research (Alex, 2026-12-21: "more features from FL Studio and BandLab, look at their menus and pages, sidebar with mic tuning, right-click options like denoise, a UI that mixes FL Studio / BandLab / Logic Pro")
+
+**Method and rule.** Read-only study of the makers' public pages and manuals (BandLab help centre and Studio FAQ, the FL Studio online manual, the Logic Pro user guide). We take the *workflow ideas only* (what a menu offers, where a tool lives). Every screen, icon, colour, sound, algorithm and line of code is original to FirstNote Studio; no screenshots, presets or art are copied. Sources used: help.bandlab.com (Denoise, Voice Cleaner, input and latency settings), blog.bandlab.com/studio-faq (Track View, track menu, AutoPitch, automation, lyrics), image-line.com FL Studio manual (Browser, Channel Rack, Playlist, Piano roll, Mixer, per-window menus, detach, performance mode), support.apple.com Logic Pro guide (Library, Inspector, Smart Controls, Tracks area region actions, take lanes).
+
+**What the three apps share that we lack (found in the study), grouped by the Alex asks:**
+1. **A docked layout (a mix of the three).** Left sidebar = a *Browser* with tabs (Sounds, Presets, Loops and samples, Files, Projects), as in FL's Browser and Logic's Library and BandLab's sound panel. Right panel = an *Inspector* for the selected track or region (name, colour, sound, volume, pan, input, effects list, sends), as in Logic. Centre = the arrangement (playlist / track lanes). Bottom = a switchable dock: piano roll, mixer, channel rack (FL), smart knobs (Logic's Smart Controls: 8 big macro knobs for the sound). Every panel can be hidden, resized, or popped out as its own window (FL's *Detach*).
+2. **Mic and input setup sidebar (BandLab style).** Input device choice, input level meter, **monitor toggle** (headphones only warning), **latency test and fix**, count-in and metronome, tuner, and the **One mic / Multi-input** switch Alex asked for. Everything off until you press Record; the red banner stays.
+3. **Right-click (context) menus everywhere.**
+   - *Track header:* Rename, Colour, Duplicate (with or without content), Mute / Solo / Solo-safe, Collapse, Move up / down, Freeze (render to audio), Bounce, Group, Delete, Set input, Add effect.
+   - *Audio region / take:* **Denoise** (BandLab's one-click region action), **Voice cleaner** (noise + de-ess + tone in one go), Normalize, Gain, Reverse, Fade in / out and crossfade (Logic), Split at playhead, Trim, Loop, Duplicate, Mute, Pitch / speed, Detect tempo, Bounce, Take lanes and comp (Logic and BandLab).
+   - *Note / pattern clip:* Quantize, Humanize (BandLab), Transpose, Velocity, Legato, Scale snap, Chord stamp, Duplicate, Alias (a linked copy, Logic), Make unique, Colour.
+   - *Mixer strip:* Rename, Colour, Insert slot menu (replace, move, bypass), Send routing, Link, Mono / stereo, Phase flip, Reset.
+   - *Piano roll:* tool menu (draw, select, slice, mute), ghost notes of other channels (FL), stamp chords and scales.
+4. **Channel rack, patterns, playlist and performance mode (FL).** Planned already (0.17.0), plus time markers, detachable windows, and a clip-launch grid (performance mode).
+5. **Vocal chain and pitch tools (BandLab).** AutoPitch-style one-click correction exists as Auto-tune (0.14); add a *Voice cleaner* chain and a *Denoise* effect.
+6. **Automation lanes for volume, pan and any effect knob (BandLab, FL, Logic).**
+7. **Lyrics pad (BandLab)** that scrolls with the song and sits beside the recording view.
+
+**Prioritised list and versions** (the plan from 0.17.0 now carries this; finish line stays 0.20.1, so some items merge):
+| Priority | Feature | Version |
+|---|---|---|
+| 1 | **Right-click menus** on tracks, notes and the mixer (the table above, first the items that need no new engine) + keyboard shortcuts shown in the menus | 0.17.0 |
+| 1 | **Docked Studio shell**: left Browser sidebar, right Inspector, bottom dock (piano roll / mixer), panels hide, resize and detach | 0.17.0 |
+| 1 | **Denoise effect and region action** (original spectral noise reduction that learns the noise from the quietest part), **Voice cleaner** chain | 0.17.0 |
+| 1 | Stereo engine, channel rack, patterns, playlist, time markers | 0.17.0 and 0.18.0 |
+| 2 | **Recording view with the mic setup sidebar**: input choice, level, monitor, latency test, noise-gate toggle, tuner, count-in, metronome, One mic / Multi-input | 0.18.0 |
+| 2 | Audio region right-click: normalize, reverse, fade, crossfade, split, trim, loop, take lanes and comp, freeze, bounce | 0.18.0 |
+| 2 | Automation lanes and clips | 0.18.0 |
+| 3 | Smart knobs (8 macro knobs per sound), loop browser and Looper-style loop packs written by us | 0.19.0 |
+| 3 | Performance mode (clip launch grid), session players | 0.19.0 |
+| 3 | Lyrics pad, layout presets (FL-style rack-first, BandLab-style lanes-first, Logic-style inspector) | 0.20.0 |
+| 4 | Importers/exporters, CLAP hosting, collaboration by file | later in 0.19 to 0.20 as planned |
+
+**Honest limits.** We copy no assets, so it will look like *our* studio that works the way these apps work. Logic's and FL's depth (thousands of sounds, years of plugins) cannot be matched; the aim is a coherent, fast, local studio with the same kinds of tools in the same kinds of places.

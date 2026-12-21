@@ -1219,3 +1219,23 @@ def test_check_project_says_which_short_tracks_were_not_checked(app, tmp_path):
     r = res["overall"]
     app.show_results(r, res["tracks"], res["skipped"])
     assert any("too short to compare" in x for x in texts_on_screen(app.results))
+
+
+def test_results_show_a_match_timeline_and_a_same_rhythm_section(app):
+    from firstnote import notation
+    from firstnote.checker import check_notes
+    from firstnote.library import Hit, Library
+    notes = notation.parse_melody("E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4:1.5 D4:0.5 D4:2", 120)
+    lib = Library(app.lib_path)
+    r = check_notes(notes, None, 120, lib, "Song")
+    lib.close()
+    r["hits"] = [Hit("Ode to Joy", "melody", "", "melody", 0.9, "12 notes alike", 2, 10),
+                 Hit("Other tune", "melody", "", "rhythm", 0.75, "the same long and short notes", 0, 12)]
+    app.show_page("check")
+    app.show_results(r)
+    app.root.update()
+    texts = texts_on_screen(app.results)
+    assert "WHERE IT MATCHES IN YOUR MELODY" in texts
+    assert any("Same rhythm, different notes" in t for t in texts)
+    canvases = [w for w in app.results.winfo_children() if w.winfo_class() == "Canvas"]
+    assert canvases and canvases[0].find_all()                      # the strip was drawn

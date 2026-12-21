@@ -52,6 +52,8 @@ CREATE TABLE IF NOT EXISTS items (
     tempo REAL
 );
 CREATE TABLE IF NOT EXISTS grams (gram INTEGER, item INTEGER, PRIMARY KEY (gram, item)) WITHOUT ROWID;
+-- the same idea for the long/short pattern of the notes only (the rhythm-only search, added in 0.16.0)
+CREATE TABLE IF NOT EXISTS rgrams (gram INTEGER, item INTEGER, PRIMARY KEY (gram, item)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS files (path TEXT PRIMARY KEY, mtime REAL) WITHOUT ROWID;
 -- one row per installed song source (see sources.py): when it was updated and where to resume
 CREATE TABLE IF NOT EXISTS sources (id TEXT PRIMARY KEY, updated REAL, cursor TEXT) WITHOUT ROWID;
@@ -85,14 +87,24 @@ def gram_key(gram):
     return key
 
 
+def rgram_key(gram):
+    """Turn a rhythm pattern like '0,1,-1,0,2,0,0,-2' (values -2..2) into one integer."""
+    key = 0
+    for x in gram.split(","):
+        key = key * 5 + max(-2, min(2, int(x))) + 2
+    return key
+
+
 @dataclass
 class Hit:
     title: str
     part: str
     path: str
-    kind: str           # "melody" or "beat"
+    kind: str           # "melody", "rhythm" (same long/short pattern, other notes) or "beat"
     score: float
     detail: str
+    query_start: int = 0   # first note of YOUR melody that matched, and how many notes (for the match timeline)
+    query_len: int = 0
 
 
 class Library:
@@ -142,11 +154,14 @@ class Library:
     def rebuild_index(self):
         """Rebuild the search index from the stored songs. Nothing you added is lost; a damaged index is fixed."""
         self.db.execute("DELETE FROM grams")
+        self.db.execute("DELETE FROM rgrams")
         rows = self.db.execute("SELECT id, notes FROM items WHERE notes IS NOT NULL").fetchall()
         for item, blob in rows:
             notes = unpack_notes(blob)
             self.db.executemany("INSERT OR IGNORE INTO grams VALUES (?,?)",
                                 [(gram_key(g), item) for g in compare.ngrams(notes[:MAX_NOTES_PER_PART])])
+            self.db.executemany("INSERT OR IGNORE INTO rgrams VALUES (?,?)",
+                                [(rgram_key(g), item) for g in compare.rhythm_ngrams(notes[:MAX_NOTES_PER_PART])])
         self.compact()
         return len(rows)
 
@@ -163,7 +178,14 @@ class Library:
         if notes:
             self.db.executemany("INSERT OR IGNORE INTO grams VALUES (?,?)",
                                 [(gram_key(g), cur.lastrowid) for g in compare.ngrams(notes[:MAX_NOTES_PER_PART])])
+            self.db.executemany("INSERT OR IGNORE INTO rgrams VALUES (?,?)",
+                                [(rgram_key(g), cur.lastrowid) for g in compare.rhythm_ngrams(notes[:MAX_NOTES_PER_PART])])
         return cur.lastrowid
+
+    def needs_rhythm_index(self):
+        """True when songs were added before the rhythm-only search existed: Rebuild library index (Settings) adds them to it."""
+        has_items = self.db.execute("SELECT 1 FROM items WHERE notes IS NOT NULL LIMIT 1").fetchone()
+        return bool(has_items) and not self.db.execute("SELECT 1 FROM rgrams LIMIT 1").fetchone()
 
     def add_folder(self, folder, progress=None):
         """Index every MIDI and audio file in a folder (and its subfolders).
@@ -341,7 +363,8 @@ class Library:
                     t = ref[m.ref_start].start
                     hits.append(Hit(title, part, path, "melody", m.score,
                                     f"{m.length} notes alike, starting at note {m.query_start + 1} of yours "
-                                    f"and around {int(t // 60)}:{int(t % 60):02d} in theirs"))
+                                    f"and around {int(t // 60)}:{int(t % 60):02d} in theirs", m.query_start, m.length))
+            hits += self._rhythm_hits(notes, candidates)
         if pattern is not None and any(pattern):
             for title, part, path, pat, tempo in self.db.execute(
                     "SELECT title, part, path, pattern, tempo FROM items WHERE pattern IS NOT NULL"):
@@ -357,7 +380,31 @@ class Library:
         out = sorted(best.values(), key=lambda h: -h.score)
         melodies = [h for h in out if h.kind == "melody"][:limit]
         beats = [h for h in out if h.kind == "beat"][:limit]
-        return melodies + beats
+        close = {h.title for h in melodies if h.score >= 0.4}              # the same song again is not news
+        rhythms = [h for h in out if h.kind == "rhythm" and h.title not in close][:3]
+        return melodies + rhythms + beats
+
+    def _rhythm_hits(self, notes, candidates):
+        """Songs that use the same long/short pattern as your melody (even with different notes)."""
+        grams = [rgram_key(g) for g in compare.rhythm_ngrams(notes)]
+        if not grams:
+            return []
+        counts = {}
+        for chunk in range(0, len(grams), 500):
+            part = grams[chunk:chunk + 500]
+            for item, c in self.db.execute(
+                    f"SELECT item, COUNT(*) FROM rgrams WHERE gram IN ({','.join('?' * len(part))}) GROUP BY item", part):
+                counts[item] = counts.get(item, 0) + c
+        hits = []
+        for item in sorted(counts, key=lambda i: -counts[i])[:candidates]:
+            title, part, path, data = self.db.execute("SELECT title, part, path, notes FROM items WHERE id=?", (item,)).fetchone()
+            ref = unpack_notes(data)
+            m = compare.rhythm_only_similarity(notes, ref)
+            if m.score >= compare.RHYTHM_SHOW:
+                hits.append(Hit(title, part, path, "rhythm", m.score,
+                                f"the same long and short notes for {m.length} notes (starting at note {m.query_start + 1} of yours), "
+                                "but played on different notes", m.query_start, m.length))
+        return hits
 
 
 def _title_for(path, folder):

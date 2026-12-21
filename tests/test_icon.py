@@ -31,3 +31,34 @@ def test_palette_choice_falls_back_safely():
     assert settings.palette_colors({"palette": "nonsense"}) == settings.PALETTES["signal"][1:]
     assert settings.palette_colors({"palette": "custom", "custom_accent": "red", "custom_accent2": "#fff"}) == settings.PALETTES["signal"][1:]
     assert settings.palette_colors({"palette": "custom", "custom_accent": "#010203", "custom_accent2": "#a0b0c0"}) == ("#010203", "#a0b0c0")
+
+
+def test_logo_is_made_at_its_real_size_and_stays_smooth():
+    import numpy as np
+    from firstnote import icon
+    small = icon.render("#2ee6a8", "#5b8cff", 52, tile_only=True)
+    assert small.shape == (52, 52, 4)
+    assert small[26, 26, 3] == 255 and small[0, 0, 3] < 40                      # the tile fills the picture; its corner is see-through
+    edge = small[..., 3][(small[..., 3] > 0) & (small[..., 3] < 255)]
+    assert len(set(edge.tolist())) > 12                                         # soft anti-aliased edges, not a stair of 0 and 255
+    big = icon.render("#2ee6a8", "#5b8cff", 400, tile_only=True)
+    assert big.shape == (400, 400, 4)
+
+
+def test_area_resize_averages_instead_of_dropping_pixels():
+    import numpy as np
+    from firstnote import icon
+    a = np.zeros((4, 4, 4), np.uint8)
+    a[:, :2] = (200, 0, 0, 255)
+    out = icon.area_resize(a, 2)
+    assert out[0, 0].tolist() == [200, 0, 0, 255] and out[0, 1, 3] == 0
+    a[:, 1:3] = (200, 0, 0, 255)                                                # a 2 px wide stripe, half in each output pixel
+    out = icon.area_resize(a, 2)
+    assert out[0, 0, 3] == 255 and out[0, 1, 3] == 128 and out[0, 1, 0] == 200  # colour is not darkened by the see-through half
+
+
+def test_vector_logo_outlines_are_closed_smooth_shapes():
+    from firstnote import logo_data
+    assert len(logo_data.SHAPES) == 4                                           # the note and three level bars
+    assert all(len(s) >= 12 for s in logo_data.SHAPES)
+    assert all(0 <= x <= 1024 and 0 <= y <= 1024 for s in logo_data.SHAPES for x, y in s)

@@ -42,6 +42,7 @@ def check_notes(notes, pattern, tempo, library, label="Typed-in melody"):
         "hits": hits,
         "musipedia": musipedia_url(notes),
         "library_size": library.count(),
+        "rhythm_index_missing": library.needs_rhythm_index(),      # songs added before 0.16.0 are not in the rhythm-only search yet
         # Fewer notes than a phrase means there was nothing to compare, which is not the same as "different".
         "too_short": len(notes) < compare.MIN_PHRASE,
     }
@@ -72,18 +73,21 @@ def explain(r):
                 "or type the notes in yourself on the Write notes page.")
     if not r["library_size"]:
         return "Your library is empty, so there was nothing to compare with. Add songs on the Song library page first."
+    rhythm = [h for h in r["hits"] if h.kind == "rhythm"]
+    note = (f" Your rhythm (the long and short notes) is the same as in \"{rhythm[0].title}\", but on different notes. "
+            "That is usually fine, because rhythms are not owned the way melodies are, but it is worth knowing.") if rhythm else ""
     if not mel:
         return ("Nothing in your library sounds like this. That is a good sign, but your library only holds the free "
-                "collections you added, so it can't prove your music is original. Use Search to look wider.")
+                "collections you added, so it can't prove your music is original. Use Search to look wider." + note)
     best = max(mel, key=lambda h: h.score)
     closest = f"The closest match is \"{best.title}\": {best.detail}."
     if best.score >= 0.8:
-        return closest + " That is very close, and listeners would likely recognise it. Change those notes or their rhythm before you release it."
+        return closest + " That is very close, and listeners would likely recognise it. Change those notes or their rhythm before you release it." + note
     if best.score >= 0.6:
-        return closest + " That is close. It is worth changing a few notes or the rhythm in that stretch."
+        return closest + " That is close. It is worth changing a few notes or the rhythm in that stretch." + note
     if best.score >= 0.4:
-        return closest + " Short phrases like this turn up in lots of songs, so it is probably fine."
-    return closest + " The likeness is small and probably a coincidence."
+        return closest + " Short phrases like this turn up in lots of songs, so it is probably fine." + note
+    return closest + " The likeness is small and probably a coincidence." + note
 
 
 def format_report(r):
@@ -106,6 +110,12 @@ def format_report(r):
     if not mel and not r.get("too_short"):
         lines.append("  No similar melodies found." if r["library_size"]
                      else "  Your library is empty, so there was nothing to compare with. Add songs first.")
+    rhythm = [h for h in r["hits"] if h.kind == "rhythm"]
+    if rhythm:
+        lines.append("")
+        lines.append("SAME RHYTHM, DIFFERENT NOTES (the long and short notes match, the melody does not):")
+        for h in rhythm[:3]:
+            lines.append(f"  {h.score:.0%}  {h.title}  ({h.part}) - {h.detail}")
     lines.append("")
     lines.append("BEAT:")
     if beat:

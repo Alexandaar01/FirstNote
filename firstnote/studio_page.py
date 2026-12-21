@@ -105,14 +105,14 @@ class StudioPage:
         top = a.card(a.main, pady=(0, 10))
         row = tk.Frame(top, bg=c["card"])
         row.pack(fill="x")
-        self.play_btn = FlatButton(row, "Play", self.toggle_play, a)
+        self.play_btn = FlatButton(row, "Play", self.toggle_play, a, glyph="play")
         self.play_btn.pack(side="left")
         FlatButton(row, "Stop", self.stop, a, kind="secondary").pack(side="left", padx=6)
         FlatButton(row, "Undo", self.undo, a, kind="secondary").pack(side="left")
         self.clock = tk.Label(row, text="1 . 1", width=6, font=a.f_lcd, bg=c["entry"], fg=c["accent"], pady=5, highlightthickness=1, highlightbackground=c["line"])
         self.clock.pack(side="left", padx=(10, 6))
         from .widgets import LevelMeter
-        self.meter = LevelMeter(row, a, width=44)
+        self.meter = LevelMeter(row, a, width=36)
         self.meter.pack(side="left", padx=(0, 8))
         a.label(row, "Tempo", "small").pack(side="left")
         self.bpm = tk.StringVar(value=f"{p.bpm:g}")
@@ -136,7 +136,7 @@ class StudioPage:
         a.label(row, "Swing", "small").pack(side="left", padx=(10, 0))
         from .widgets import FlatSlider
         self.swing_label = tk.Label(row, text=f"{p.swing * 100:.0f}%", width=4, font=a.f_small, bg=c["card"], fg=c["muted"])
-        FlatSlider(row, a, 0, 50, p.swing * 100, self.set_swing, width=56, on_press=self.edit).pack(side="left", padx=(4, 0))
+        FlatSlider(row, a, 0, 50, p.swing * 100, self.set_swing, width=40, on_press=self.edit).pack(side="left", padx=(4, 0))
         self.swing_label.pack(side="left")
         self.mode = tk.StringVar(value=getattr(a, "studio_mode", "edit"))
         a.segment(row, (("edit", "Edit"), ("mixer", "Mixer")), self.mode, self.set_mode).pack(side="right")
@@ -181,7 +181,7 @@ class StudioPage:
         FlatButton(head, "+ Melody", lambda: self.add("melody"), a, kind="secondary").pack(side="right")
         more = tk.Frame(box, bg=c["card"])
         more.pack(fill="x", pady=(6, 4))
-        FlatButton(more, "Record a take", a.open_recorder, a, kind="secondary").pack(side="left")
+        FlatButton(more, "Record a take", a.open_recorder, a, kind="secondary", glyph="record").pack(side="left")
         if not any(t.kind == "drums" for t in self.p.tracks):
             FlatButton(more, "+ Drums", lambda: self.add("drums"), a, kind="secondary").pack(side="left", padx=6)
         for i, t in enumerate(self.p.tracks):
@@ -348,8 +348,10 @@ class StudioPage:
                 pitch = a.studio_low + ROWS - 1 - r
                 y = r * ROW_H
                 black = pitch % 12 in BLACK
-                cv.create_rectangle(x0, y, x0 + steps * sw, y + ROW_H,
-                                    fill=mix(c["entry"], c["bg"], 0.6) if black else mix(c["entry"], c["card2"], 0.5), outline="")
+                row_fill = mix(c["entry"], c["bg"], 0.6) if black else mix(c["entry"], c["card2"], 0.5)
+                for bar in range((steps + 15) // 16):       # every other bar a little lighter, so the bars are easy to follow
+                    shade = mix(row_fill, c["card2"], 0.75) if (a.studio_page_start + bar) % 2 else row_fill
+                    cv.create_rectangle(x0 + bar * 16 * sw, y, min(x0 + steps * sw, x0 + (bar + 1) * 16 * sw), y + ROW_H, fill=shade, outline="")
                 cv.create_rectangle(0, y, x0 - 2, y + ROW_H, fill=c["key_white"], outline=c["line"])
                 if black:                                   # a short dark key on top of the white one
                     cv.create_rectangle(0, y + 1, (x0 - 2) * 0.62, y + ROW_H - 1, fill=c["key_black"], outline="")
@@ -363,6 +365,7 @@ class StudioPage:
                     s0, s1 = max(s, 0), min(s + ln, steps)
                     from .gui import rounded
                     nx0, nx1, ny = x0 + s0 * sw + 1, x0 + s1 * sw - 1, r * ROW_H
+                    rounded(cv, nx0 - 2, ny - 1, nx1 + 2, ny + ROW_H + 1, 6, fill=mix(col, c["entry"], 0.62), outline="")     # a soft glow round the note
                     rounded(cv, nx0, ny + 1, nx1, ny + ROW_H - 1, 4, fill=mix(col, "#000000", 0.12), outline=mix(col, "#ffffff", 0.25))
                     if nx1 - nx0 > 10:                          # a soft highlight along the top
                         cv.create_line(nx0 + 4, ny + 3, nx1 - 4, ny + 3, fill=mix(col, "#ffffff", 0.5))

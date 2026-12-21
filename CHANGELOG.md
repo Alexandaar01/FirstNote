@@ -4,6 +4,33 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.13.0: the effects rack and the Preset menu
+
+**104 instruments, 20 effects (reverb in 4 kinds, distortion in 4 kinds), 597 factory presets.** Every track, and the whole song, now has a real effects rack, and there is one Preset menu for everything.
+
+![FirstNote Studio with the new Rack button, Presets and Master effects](https://raw.githubusercontent.com/Alexandaar01/FirstNote/main/docs/shots/0.13.0-studio.png)
+![The effects rack: effects in a chain on the left, round knobs on the right](https://raw.githubusercontent.com/Alexandaar01/FirstNote/main/docs/shots/0.13.0-effects.png)
+
+**What's new**
+- **Effects rack on every track.** Press **Rack** on a melody, drum or audio (recorded) track. Add up to 10 effects, move them up and down, switch each on or off with its dot, and tune each with round knobs. Effects run from the top down. **Hear it** plays the track with the rack on.
+- **Master effects.** The same rack for the whole song (the button under the track list). It runs on the final mix, so you can put an EQ, a compressor and a limiter on everything.
+- **20 effects, all written for FirstNote:** gain, equalizer, compressor, limiter, gate, de-esser, reverb (Room, Hall, Plate, Spring), echo, chorus, flanger, phaser, distortion (Soft, Hard, Fold, Tube), tape, filter (low, high, band with a sweep), tremolo, vibrato, bit crusher, ring mod, exciter and transient shaper.
+- **75 effect presets** (for example Vocal compressor, Big hall, Slap echo, Telephone) shown as small buttons right above the knobs.
+- **The Preset menu** (the **Presets...** button in the Tracks panel). One window for 597 factory presets with search, tag chips (warm, bright, vocal, drums, space...) and tabs: **404 sounds, 75 effects, 57 effect chains, 36 track setups, 10 master chains, 10 beats and 5 drum kits.** **Use** applies one to the selected track (or the song), **Hear it** plays it first, **Favourite** pins it, and you can **Save** your own track setup, effect chain or master chain and find it again under "Mine". All presets are original FirstNote ones.
+- **Tune window is simpler.** It now only holds the six tuning knobs (octave, semitones, fine tune, attack, release, tone). The effects that used to live in it (drive, chorus, echo, reverb) are now rack effects. **Songs from 0.12 open with those effects converted into a rack, so they sound the same.**
+- **Look:** new drawn level meter with 10 segments, drawn knobs in a tidy grid, the Master and Presets buttons stacked under the tracks, and the sound search list now shows short group names so nothing is cut off. (On Write notes the Open MIDI button no longer touches the scrollbar. Both were found by the Mac test of 0.12.1.)
+
+**Honest note**
+- These effects are good, clean and musical, but they are simple versions written in plain code. They are not the same as famous studio plug-ins: the reverbs are not as lush as a top paid reverb, and the compressor and EQ are clean tools, not copies of any classic unit. Nothing here is copied from another program or its presets.
+- Effects are applied when you press Play or export, not live while you drag a knob; use **Hear it**.
+
+**Still true**
+- Your music never leaves your computer. The internet is only used when you click Add, Update, Search or Check for updates. Nothing records unless you click Start.
+
+**Checked before release:** 296 automated tests (new ones check every effect for clean sound at default and extreme knob settings, that bypass changes nothing, that a limiter really limits, that a gate really quiets, that old 0.12 songs convert, that every one of the 597 presets applies, that your own saved presets come back, and the rack, Tune and Preset windows in the real window at the smallest size), the random-click test, a start-up self-check, and the built app is started on GitHub's Mac, Windows and Linux computers. This version was held back as a test version and only made public after a check on a real Mac.
+
+**Windows testing:** Windows was tested on GitHub's Windows computers only (full tests, the Studio click-through, and starting the built FirstNote-Studio.exe), not on a personal PC.
+
 ## 0.12.1: instruments, tuning and effects (0.12.0 failed to build, this is the same release)
 
 0.12.0's downloads did not build on GitHub's Windows computer because of a mistake in one of our own tests. 0.12.1 is the same content with that fixed. Please use 0.12.1.

@@ -840,7 +840,7 @@ class App:
             FlatButton(edit2, text, fn, self, kind="secondary").pack(side="left", padx=(0, 8))
 
         actions = tk.Frame(self.main, bg=c["bg"])
-        actions.pack(fill="x", pady=(0, 14))
+        actions.pack(fill="x", pady=(0, 14), padx=(0, 14))
         FlatButton(actions, "Check this melody", self.check_typed, self).pack(side="left")
         FlatButton(actions, "Play", self.play_typed, self, kind="secondary").pack(side="left", padx=8)
         FlatButton(actions, "Open MIDI...", self.load_midi, self, kind="secondary").pack(side="right")
@@ -1726,7 +1726,7 @@ class App:
             "FirstNote Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
             "grid (or pick a preset), and press Play.",
             "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 104 instruments, 400+ presets, with a search box. Press Design a sound... there to shape your own.",
-            "Tune and FX opens knobs for tuning (octave, semitones, fine tune, attack, release, tone) and effects (drive, chorus, echo, reverb). Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
+            "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (20 effects, up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Presets... opens the Preset menu: 597 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
             "Record a take, then choose Use in FirstNote Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit).",
             "Save keeps the whole song in one .firstnote file. Export WAV or Export MIDI sends it to GarageBand, Logic, FL Studio or BandLab.",
             "Check my song compares your melody with the library, the same as Check a song does.",

@@ -56,7 +56,7 @@ Where "Apps" shows initials: L = Logic Pro, F = FL Studio, G = GarageBand, B = B
 |---|---|---|
 | Built-in piano | LG | **Done 0.7.0**, richer modelled piano with presets **0.9.0** |
 | Many built-in instruments (keys, bass, strings, pads, leads...) | LFGB | **Done 0.9.0** (19 original synthesized instruments in 7 groups) |
-| Presets for every instrument, categorised | LFGB | **Done 0.9.0**, 104 instruments and 404 presets with search in **0.12.0**; tags, favourites and a preset menu for everything in 0.13.0 |
+| Presets for every instrument, categorised | LFGB | **Done 0.9.0**, 104 instruments and 404 presets with search in **0.12.0**; tags, favourites and a Preset menu for everything **done 0.13.0** (597 factory presets) |
 | Synthesizer you can shape (oscillators, filters, envelopes, LFOs) | LF | **Done 0.10.0** (original sound designer: waves, envelope, vibrato, unison, noise, FM; save to My sounds). A true filter and LFO routing may follow in later versions. |
 | FM / wavetable / resynthesis engines | LF | **FM done 0.10.0**; wavetable only if tests show it is fast enough |
 | Drum machine with kits and per-pad control | LFG | **Done 0.11.0** (16 pads, 5 original synthesized kits, per-pad volume/pitch/chance) |
@@ -113,15 +113,15 @@ Where "Apps" shows initials: L = Logic Pro, F = FL Studio, G = GarageBand, B = B
 |---|---|---|
 | Mixer with volume and pan per track | LFGB | volume, mute, solo **Done 0.7.0**; pan and strips v0.14.0 |
 | Buses, sends, routing, groups | LF | v0.14.0 |
-| EQ (visual) | LFGB | v0.14.0 |
-| Compressor, limiter, gate | LFGB | v0.14.0 (limiter, compressor), v0.24.0 (gate, de-esser) |
-| Reverb, delay, chorus | LFGB | v0.14.0 |
-| Distortion, saturation, tape, bit-crusher | LF | v0.14.0 and v0.24.0 |
-| Phaser, flanger, filters | LF | v0.24.0 |
+| EQ | LFGB | **Done 0.13.0** (knob EQ with low, mid and high bands); a drawn curve view is planned |
+| Compressor, limiter, gate, de-esser | LFGB | **Done 0.13.0**; multiband compressor and sidechain v0.16.0 |
+| Reverb, delay, chorus | LFGB | **Done 0.13.0** (reverb in 4 kinds, echo, chorus); convolution-style reverb later |
+| Distortion, saturation, tape, bit-crusher | LF | **Done 0.13.0** (4 distortion kinds, tape, bit crusher, exciter) |
+| Phaser, flanger, filters | LF | **Done 0.13.0** (also tremolo, vibrato, ring mod, transient shaper) |
 | Stutter, gating, DJ-style FX | LF | v0.24.0 |
 | Step-sequenced effects | L | v0.24.0 (maybe) |
 | Automation (volume, pan, effect parameters) | LFGB | v0.17.0 |
-| Effect chains and presets | LFGB | v0.14.0 and v0.21.0 |
+| Effect chains and presets | LFGB | **Done 0.13.0**: per-track and master rack (up to 10 effects), 75 effect presets, 57 chains, 10 master chains |
 | AutoMix / auto-balance | B | v0.20.0 (simple level balancing) |
 | Mastering (automatic or manual) | LB | v0.20.0 (simple, not AI) |
 | Reference track comparison | B | v0.20.0 |
@@ -167,7 +167,7 @@ Where "Apps" shows initials: L = Logic Pro, F = FL Studio, G = GarageBand, B = B
 | Feature | Apps | FirstNote |
 |---|---|---|
 | Their factory presets, loops and sounds | LFGB | **Never** (copyrighted). FirstNote builds a large library of its own original presets instead (v0.22.0) |
-| Studio-grade effects (EQ, compressor, limiter, gate, de-esser, reverb, delay, chorus, flanger, phaser, saturation, stereo width, mastering chain) with presets | LFGB | v0.15.0 (more in v0.24.0) |
+| Studio-grade effects (EQ, compressor, limiter, gate, de-esser, reverb, delay, chorus, flanger, phaser, saturation, stereo width, mastering chain) with presets | LFGB | **Done 0.13.0** (20 effects, mastering chains); multiband, stereo width and more later |
 | Read open preset and sound formats (SF2, SFZ, MIDI, CC0/CC-BY packs) with a licence check | LF | v0.20.0 |
 | Import presets, setups and projects you own from FL Studio, BandLab, Logic and others, converted to the nearest FirstNote instruments and effects, with a match report | LFGB | v0.23.0 (close approximation, not identical sound; proprietary formats only as far as can be read legally and reliably) |
 | Export FirstNote work to other apps | LFGB | MIDI and WAV **Done**; stems, MusicXML, DAWproject v0.23.0 |

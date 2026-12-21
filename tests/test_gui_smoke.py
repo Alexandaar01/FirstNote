@@ -747,7 +747,7 @@ def test_sound_browser_search_finds_instruments_in_every_group(app, monkeypatch)
     app.studio.browser_search.set("guitar")
     app.root.update()
     found = [insts.get(i) for i in range(insts.size())]
-    assert len(found) >= 8 and any("Electric guitar (muted)" in f for f in found) and any("(Guitars and plucked)" in f for f in found)
+    assert len(found) >= 8 and any("Electric guitar (muted)" in f for f in found) and any("(Guitars)" in f for f in found)
     insts.selection_set(found.index(next(f for f in found if f.startswith("Ukulele")) if any(f.startswith("Ukulele") for f in found) else found[0]))
     insts.event_generate("<<ListboxSelect>>")
     app.root.update()
@@ -841,7 +841,7 @@ def test_master_rack_window_edits_the_whole_song(app, monkeypatch):
     assert [e["type"] for e in app.project.master] == ["limiter"]
     w.hear()
     w.close()
-    assert "Master FX (1)" in texts_on_screen(app.main)
+    assert "Master effects (1)" in texts_on_screen(app.main)
 
 
 def test_preset_window_searches_hears_uses_favourites_and_saves_mine(app, monkeypatch, tmp_path):

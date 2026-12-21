@@ -97,6 +97,10 @@ def step():
         w = pick(root)
         if w is not None:
             w.event_generate("<Configure>")
+    elif r < 0.955 and app.studio is not None:
+        tr = app.project.tracks[rnd.randrange(len(app.project.tracks))]
+        rnd.choice([lambda: app.studio.open_tune(tr), lambda: app.studio.open_rack(tr), lambda: app.studio.open_rack("master"),
+                    lambda: app.studio.open_presets(), lambda: app.studio.open_sounds(tr)])()
     elif r < 0.96:
         root.geometry(f"{rnd.choice([1040, 1100, 1300])}x{rnd.choice([740, 800, 900])}")
     else:

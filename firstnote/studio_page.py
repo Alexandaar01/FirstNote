@@ -192,11 +192,9 @@ class StudioPage:
                 pick.pack(side="left", padx=(0, 6))
                 pick.bind("<Button-1>", lambda e, tr=t: self.open_sounds(tr))
             self.slider(l2, t)
-        row = tk.Frame(box, bg=c["card"])
-        row.pack(fill="x", pady=(10, 4))
-        FlatButton(row, "Presets...", lambda: self.open_presets(), a, kind="secondary").pack(side="left")
         n = len(rack.active(self.p.master))
-        FlatButton(row, "Master FX" + (f" ({n})" if n else ""), lambda: self.open_rack("master"), a, kind="secondary").pack(side="left", padx=6)
+        FlatButton(box, "Presets...", lambda: self.open_presets(), a, kind="secondary").pack(fill="x", pady=(10, 4))
+        FlatButton(box, "Master effects" + (f" ({n})" if n else ""), lambda: self.open_rack("master"), a, kind="secondary").pack(fill="x", pady=(0, 4))
         FlatButton(box, "Check my song", self.check_song, a).pack(fill="x", pady=(2, 2))
 
     def slider(self, parent, t):
@@ -564,7 +562,7 @@ class StudioPage:
         cols = tk.Frame(body, bg=c["card"])
         cols.pack(fill="both", expand=True)
         boxes = []
-        for title, width in (("Group", 20), ("Instrument", 26), ("Preset", 16)):
+        for title, width in (("Group", 19), ("Instrument", 28), ("Preset", 16)):
             col = tk.Frame(cols, bg=c["card"])
             col.pack(side="left", padx=(0, 10))
             a.label(col, title, "small").pack(anchor="w")
@@ -595,7 +593,7 @@ class StudioPage:
             found = []
             for k, v in instruments.INSTRUMENTS.items():
                 if text in v["name"].lower() or text in v["cat"].lower() or any(text in p.lower() for p in v["presets"]):
-                    found.append((k, f"{v['name']}  ({v['cat']})"))
+                    found.append((k, f"{v['name']} ({v['cat'].split(' and ')[0]})"))
             for n in mine:
                 if text in n.lower():
                     found.append((f"my:{n}", f"{n}  (My sounds)"))

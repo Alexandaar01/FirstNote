@@ -197,7 +197,8 @@ class App:
 
     def build(self):
         for w in self.root.winfo_children():
-            w.destroy()
+            if not isinstance(w, tk.Toplevel):          # keep open windows (recorder, sound browser) when the look changes
+                w.destroy()
         c = self.c
         self.root.configure(bg=c["bg"])
         self.header = tk.Canvas(self.root, height=116, highlightthickness=0, bd=0)
@@ -212,7 +213,7 @@ class App:
         self.sidebar.pack_propagate(False)
         self.nav, self.nav_strip = {}, {}
         for key, label in [("check", "Check a song"), ("write", "Write notes"),
-                           ("studio", "Studio"), ("library", "Song library"), ("history", "History"),
+                           ("studio", "FirstNote Studio"), ("library", "Song library"), ("history", "History"),
                            ("help", "Help"), ("settings", "Settings")]:
             row = tk.Frame(self.sidebar, bg=c["bg"])
             row.pack(fill="x", pady=2)
@@ -531,9 +532,10 @@ class App:
                                 "Install it with:  pip install sounddevice\n"
                                 "(on Linux also:  sudo apt install libportaudio2)")
             return
-        if self.rec_window is not None:
+        if self.rec_window is not None and self.rec_window.winfo_exists():
             self.rec_window.lift()
             return
+        self.rec_window = None
         c = self.c
         win = tk.Toplevel(self.root, bg=c["bg"])
         win.title("Record a melody")
@@ -621,7 +623,7 @@ class App:
         more = tk.Frame(self.rec_buttons.master, bg=self.c["card"])
         more.pack(fill="x", pady=(10, 0))
         self._rec_more = more
-        FlatButton(more, "Use in Studio", lambda: self.rec_to_studio(False), self, kind="secondary").pack(side="left")
+        FlatButton(more, "Use in FirstNote Studio", lambda: self.rec_to_studio(False), self, kind="secondary").pack(side="left")
         FlatButton(more, "Turn into notes", lambda: self.rec_to_studio(True), self, kind="secondary").pack(side="left", padx=8)
         FlatButton(more, "Record again", self._rec_show_ready, self, kind="secondary").pack(side="left")
         self.set_status("Microphone off. Your recording is only in this app's memory.")
@@ -706,11 +708,11 @@ class App:
         from . import studio
         if studio.add_track(self.project, "audio", "Recording", y) is None:
             self.studio_undo.pop()
-            messagebox.showinfo("Studio", f"A song can have up to {studio.MAX_TRACKS} tracks. Remove one first.")
+            messagebox.showinfo("FirstNote Studio", f"A song can have up to {studio.MAX_TRACKS} tracks. Remove one first.")
             return
         self.studio_selected = len(self.project.tracks) - 1
         self.show_page("studio")
-        self.set_status("Your recording is now a track in the Studio. It stays on this computer.")
+        self.set_status("Your recording is now a track in FirstNote Studio. It stays on this computer.")
 
     def audio_track_to_notes(self, track):
         self.set_status("Listening to your recording...")
@@ -738,7 +740,7 @@ class App:
             t = studio.add_track(self.project, "melody", "Hummed melody")
             if t is None:
                 self.studio_undo.pop()
-                messagebox.showinfo("Studio", f"A song can have up to {studio.MAX_TRACKS} tracks. Remove one first.")
+                messagebox.showinfo("FirstNote Studio", f"A song can have up to {studio.MAX_TRACKS} tracks. Remove one first.")
                 return
             t.notes = studio.quantize_notes(heard2, self.project.bpm, self.project.bars)
             self.studio_selected = len(self.project.tracks) - 1
@@ -826,6 +828,8 @@ class App:
 
     def draw_piano(self):
         cv, c = self.piano, self.c
+        if not cv.winfo_exists() or self.page_name != "write":      # a delayed redraw can arrive after you left the page
+            return
         cv.delete("all")
         self.octave_label.config(text=f"Click a key to add it. Showing C{self.octave} to B{self.octave + 1}.")
         w = cv.winfo_width()
@@ -951,6 +955,8 @@ class App:
 
     def draw_beat(self):
         cv, c = self.beat_canvas, self.c
+        if not cv.winfo_exists() or self.page_name != "write":
+            return
         cv.delete("all")
         w = cv.winfo_width()
         sw = w / 16
@@ -1039,9 +1045,14 @@ class App:
             self._load_midi_into_editor(path)
 
     def _load_midi_into_editor(self, path):
+        from .audio import AudioError
         from .midi import read_midi
         from .notation import format_melody
-        parts, rhythm = read_midi(path)
+        try:
+            parts, rhythm = read_midi(path)
+        except AudioError as e:
+            messagebox.showerror("Open MIDI", str(e))
+            return
         if not parts:
             messagebox.showinfo("Open MIDI", "That MIDI file has no melody part.")
             return
@@ -1373,6 +1384,55 @@ class App:
             fn()
         self.root.after(50, self._drain_ui_queue)
 
+    def show_error(self, kind, value, tb):
+        """A bug in a button or key handler: save the details, tell the user kindly, keep the app running.
+        The box has a button that copies the details so they are easy to paste into a bug report."""
+        details = error_details(kind, value, tb)
+        path = log_problem(details)
+        self.error_count = getattr(self, "error_count", 0) + 1
+        box = getattr(self, "error_box", None)
+        if box is not None and box.winfo_exists():           # one box at a time, however many errors follow
+            self.error_more.config(text=f"{self.error_count - 1} more error(s) since this box opened.")
+            return
+        c = self.c
+        win = self.error_box = tk.Toplevel(self.root, bg=c["bg"])
+        win.title("FirstNote hit a problem")
+        win.transient(self.root)
+        body = tk.Frame(win, bg=c["card"], padx=22, pady=18)
+        body.pack(fill="both", expand=True, padx=12, pady=12)
+        self.label(body, "Sorry, something went wrong", "h2").pack(anchor="w")
+        self.label(body, str(value)[:300] or kind.__name__, "body", wraplength=460).pack(anchor="w", pady=(8, 4))
+        self.label(body, "Nothing was sent anywhere and you can keep using FirstNote. To report it, press Copy error details "
+                         "and paste them into a new issue on the project page.", "small", wraplength=460).pack(anchor="w", pady=(0, 6))
+        if path:
+            self.label(body, f"Saved on your computer: {path}", "small", wraplength=460).pack(anchor="w")
+        self.error_more = self.label(body, "", "small")
+        self.error_more.pack(anchor="w")
+        self.last_error_details = details
+        row = tk.Frame(body, bg=c["card"])
+        row.pack(fill="x", pady=(12, 0))
+        self.error_copy = FlatButton(row, "Copy error details", lambda: self.copy_text(details_text()), self)
+        self.error_copy.pack(side="left")
+        FlatButton(row, "Project page", self.open_project_page, self, kind="secondary").pack(side="left", padx=8)
+        FlatButton(row, "OK", win.destroy, self, kind="secondary").pack(side="right")
+        self.error_count = 1
+
+        def details_text():
+            return read_log() or details
+
+    def copy_text(self, text):
+        self.root.clipboard_clear()
+        self.root.clipboard_append(text)
+        self.root.update_idletasks()
+        self.set_status("Copied. Paste it into your bug report.")
+
+    def copy_error_log(self):
+        text = read_log()
+        if not text:
+            self.set_status("There are no errors saved on this computer.")
+            return
+        self.copy_text(text)
+
     def set_status(self, text):
         self.ui(lambda: self.status_text.set(text))
 
@@ -1390,8 +1450,14 @@ class App:
             try:
                 fn(*args)
             except Exception as e:
-                msg = str(e)
-                self.ui(lambda: messagebox.showerror("FirstNote", msg))
+                from .audio import AudioError
+                from .record import RecordError
+                if isinstance(e, (AudioError, RecordError, OSError)):          # problems with a file, the microphone or the network
+                    msg = str(e)
+                    self.ui(lambda: messagebox.showerror("FirstNote", msg))
+                else:                                                         # a bug: keep the details for a report
+                    info = sys.exc_info()
+                    self.ui(lambda: self.show_error(*info))
                 self.set_status("")
             finally:
                 self._busy -= 1
@@ -1616,11 +1682,11 @@ class App:
             "3. Read the colour badge and the plain-words note under it. Click Hear what FirstNote heard to make sure "
             "it listened to the right part.",
         ]),
-        ("Making a song in the Studio", [
-            "Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
+        ("Making a song in FirstNote Studio", [
+            "FirstNote Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
             "grid (or pick a preset), and press Play.",
             "Click the sound name on a track to open the sound browser (19 instruments, 60+ presets), or press Design a sound... to shape your own.",
-            "Record a take, then choose Use in Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit).",
+            "Record a take, then choose Use in FirstNote Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit).",
             "Save keeps the whole song in one .firstnote file. Export WAV or Export MIDI sends it to GarageBand, Logic, FL Studio or BandLab.",
             "Check my song compares your melody with the library, the same as Check a song does.",
         ]),
@@ -1639,7 +1705,7 @@ class App:
             "No luck with MP3 or M4A? Install the free ffmpeg tool, or export a WAV from your DAW.",
         ]),
         ("Shortcuts", [
-            "Ctrl+O (Cmd+O on a Mac): open a file.   Ctrl+1 to 7: switch pages.   In the Studio: Space plays or stops, Ctrl+Z (Cmd+Z) undoes, Ctrl+S (Cmd+S) saves, arrow keys move between bars.",
+            "Ctrl+O (Cmd+O on a Mac): open a file.   Ctrl+1 to 7: switch pages.   In FirstNote Studio: Space plays or stops, Ctrl+Z (Cmd+Z) undoes, Ctrl+S (Cmd+S) saves, arrow keys move between bars.",
             "Write notes: A S D F G H J are the white keys, W E T Y U the black keys. Ctrl+Enter checks your melody.",
         ]),
         ("Your privacy", [
@@ -1655,10 +1721,27 @@ class App:
             self.label(box, title, "h2").pack(anchor="w", pady=(0, 6))
             for line in lines:
                 self.label(box, line, "body", wraplength=700).pack(anchor="w", pady=2)
+        box = self.card(self.main)
+        self.label(box, "If something goes wrong", "h2").pack(anchor="w", pady=(0, 6))
+        self.label(box, "If FirstNote shows an error box, nothing is lost and you can keep working. The details are saved on this "
+                        "computer only. Copy them here and paste them into a bug report on the project page.", "body",
+                   wraplength=700).pack(anchor="w", pady=2)
+        brow = tk.Frame(box, bg=self.c["card"])
+        brow.pack(fill="x", pady=(8, 0))
+        FlatButton(brow, "Copy error log", self.copy_error_log, self, kind="secondary").pack(side="left")
+        FlatButton(brow, "Clear error log", self.clear_error_log, self, kind="secondary").pack(side="left", padx=8)
         row = tk.Frame(self.main, bg=self.c["bg"])
         row.pack(fill="x")
         FlatButton(row, "Run self-check", self.selfcheck_from_help, self, kind="secondary").pack(side="left")
         FlatButton(row, "Project page (opens your browser)", self.open_project_page, self, kind="secondary").pack(side="left", padx=8)
+
+    def clear_error_log(self):
+        from .library import data_dir
+        try:
+            os.remove(os.path.join(data_dir(), "error.log"))
+        except OSError:
+            pass
+        self.set_status("Error log cleared.")
 
     def selfcheck_from_help(self):
         self.show_page("settings")
@@ -1822,21 +1905,30 @@ def log_problem(text):
     return path
 
 
+def error_details(kind, value, tb):
+    """Everything useful for a bug report, with no personal information: version, system and the error."""
+    import platform
+    import time
+    import traceback
+    head = (f"FirstNote {__version__} on {platform.platform()} (Python {platform.python_version()}), "
+            f"{time.strftime('%Y-%m-%d %H:%M:%S')}")
+    return head + "\n" + "".join(traceback.format_exception(kind, value, tb))
+
+
+def read_log():
+    """The saved error details, or an empty string."""
+    from .library import data_dir
+    try:
+        with open(os.path.join(data_dir(), "error.log"), encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
 def run():
     root = tk.Tk()
     app = App(root)
-
-    def on_error(kind, value, tb):
-        """A bug in a button or key handler: tell the user kindly and keep the app running."""
-        import traceback
-        path = log_problem("".join(traceback.format_exception(kind, value, tb)))
-        where = f"The details were saved on your computer at:\n{path}\n\n" if path else ""
-        messagebox.showerror("FirstNote hit a problem",
-                             f"Sorry, something went wrong: {value}\n\n{where}"
-                             "Nothing was sent anywhere. You can keep using FirstNote. "
-                             "If it keeps happening, please report it on the project page and attach that file.")
-
-    root.report_callback_exception = on_error
-    app.on_error = on_error
+    root.report_callback_exception = app.show_error
+    app.on_error = app.show_error
     root.mainloop()
     return 0

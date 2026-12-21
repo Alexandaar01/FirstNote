@@ -48,16 +48,16 @@ Text format: `C4 D4 E4:0.5 F#4:0.5 G4:2 R Bb3` (note + octave, middle C is C4; t
 the length in beats, default 1; `R` is a rest; `|` bar lines are optional). From the command line:
 `firstnote check-notes "C4 D4 E4 F4 G4" --beat "x...x...x...x..." --save idea.mid`
 
-## Studio: make a song
+## FirstNote Studio: make a song
 
-Open **Studio** (it takes over the whole window; **< Back** returns) to build a song with up to 6 tracks. Click notes into the **piano roll** (pick a note length first), fill the
+Open **FirstNote Studio** (it takes over the whole window; **< Back** returns) to build a song with up to 6 tracks. Click notes into the **piano roll** (pick a note length first), fill the
 **drum machine** (16 pads, 5 kits, accent and ghost hits, per-pad volume/pitch/chance, swing) by hand or with one of 10 presets (Four on the floor, Backbeat, Hip hop, Trap, House, Funk...), choose a sound for each melody
 track in the **sound browser** (19 instruments and 60+ presets: keys, plucked, bass, strings and pads, leads, mallets, winds and brass), or press **Design a sound...** to shape your own (wave, fade, vibrato, width, noise, FM) and **Save to My sounds**, set each track's volume, and use **M**ute and **S**olo. Songs are 1, 2, 4 or 8 bars
 at 40 to 300 BPM. **Play** shows a moving playhead, **Undo** steps back, and **Check my song** compares your melody with the
 library like the other pages do.
 
 - **Record a take** opens the same Record window as before (nothing records until you click Start). Afterwards choose
-  **Use in Studio** (it becomes an audio track) or **Turn into notes** (what you hummed becomes a melody track you can edit).
+  **Use in FirstNote Studio** (it becomes an audio track) or **Turn into notes** (what you hummed becomes a melody track you can edit).
 - **Save** keeps the whole song in one `.firstnote` file (a zip with a JSON description and your recordings). Drop one
   on the app icon, or use Open, to open it. **WAV...** exports the mix and **MIDI...** exports every track (drums on channel 10) for your DAW.
 - Keys: **Space** plays/stops, **Ctrl+Z / Cmd+Z** undo, **Ctrl+S / Cmd+S** save, **arrow keys** move between bars; **Zoom** shows 1 to 8 bars.

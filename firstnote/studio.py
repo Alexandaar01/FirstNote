@@ -108,7 +108,7 @@ def set_bars(p, bars):
     n = p.steps
     for t in p.tracks:
         if t.kind == "melody":
-            t.notes = [[s, pit, min(ln, n - s)] for s, pit, ln in t.notes if s < n]
+            t.notes = [[x[0], x[1], min(x[2], n - x[0])] + list(x[3:]) for x in t.notes if x[0] < n]
         elif t.kind == "drums":
             t.pattern = {d: (list(t.pattern.get(d, []))[:n] + [0] * n)[:n] for d in DRUMS}
 
@@ -116,14 +116,25 @@ def set_bars(p, bars):
 def toggle_note(t, step, pitch, length=1):
     """Click on a grid cell: remove the note that covers it, or add a note starting there."""
     for n in t.notes:
-        if n[1] == pitch and n[0] <= step < n[0] + n[2]:
+        if n[1] == pitch and n[0] - 1e-6 <= step < n[0] + n[2] - 1e-6:
             t.notes.remove(n)
             return False
     # don't let the new note run into the next one on the same pitch
     stop = min([n[0] for n in t.notes if n[1] == pitch and n[0] > step] + [step + length])
-    t.notes.append([step, pitch, max(1, stop - step)])
+    t.notes.append([_num(step), pitch, _num(max(0.25, stop - step))])
     t.notes.sort()
     return True
+
+
+def _num(x):
+    """Positions and lengths are whole numbers when they can be (cleaner files), else rounded decimals."""
+    x = round(float(x), 4)
+    return int(x) if x == int(x) else x
+
+
+def note_velocity(n):
+    """How hard a note is played (1..127). Notes without a stored value use 100."""
+    return n[3] if len(n) > 3 else 100
 
 
 # One bar per pad: x = normal hit, X = accent (louder), o = ghost note (soft), . = silence.
@@ -181,7 +192,7 @@ def fires(pad, step, chance):
 
 def swung(step, swing):
     """Where a grid position really lands: every second 16th note is pushed later by the swing amount."""
-    return step + swing if step % 2 == 1 else step
+    return step + swing if abs(step - round(step)) < 1e-9 and round(step) % 2 == 1 else step
 
 
 def copy_project(p):
@@ -227,13 +238,14 @@ def render_track(p, t, sr=SR):
     step = p.step_seconds
     sw = p.swing
     if t.kind == "melody":
-        for st, pitch, ln in t.notes:
+        for n in t.notes:
+            st, pitch, ln = n[0], n[1], n[2]
             start, end = swung(st, sw), swung(st + ln, sw)
-            snd = synth_note(pitch, max(1, end - start) * step, t.sound, sr)
+            snd = synth_note(pitch, max(0.25, end - start) * step, t.sound, sr)
             i = int(start * step * sr)
             m = min(len(snd), len(y) - i)
             if m > 0:
-                y[i:i + m] += 0.3 * snd[:m]
+                y[i:i + m] += 0.3 * (note_velocity(n) / 100.0) * snd[:m]
     elif t.kind == "drums":
         for d, row in t.pattern.items():
             if d not in DRUMS or not any(row):
@@ -281,7 +293,7 @@ def is_empty(p):
 def to_notes(t, p):
     """A melody track as Notes in seconds (what the checker and the MIDI writer use)."""
     s = p.step_seconds
-    return [Note(pitch, step * s, ln * s) for step, pitch, ln in sorted(t.notes)]
+    return [Note(n[1], n[0] * s, n[2] * s) for n in sorted(t.notes)]
 
 
 def lead_track(p):
@@ -359,16 +371,16 @@ def to_midi(p, path):
             ch = min(channel, 15)
             channel += 1
             events = []
-            for st, pitch, ln in t.notes:
-                events.append((round(swung(st, p.swing) * step), 1, pitch))
-                events.append((round(swung(st + ln, p.swing) * step), 0, pitch))
+            for n in t.notes:
+                st, pitch, ln = n[0], n[1], n[2]
+                events.append((round(swung(st, p.swing) * step), 1, pitch, max(1, min(127, round(note_velocity(n) * (0.55 + 0.45 * t.volume))))))
+                events.append((round(swung(st + ln, p.swing) * step), 0, pitch, 0))
             tr = mido.MidiTrack()
             tr.append(mido.MetaMessage("track_name", name=t.name[:40]))
             tr.append(mido.Message("program_change", channel=ch, program=instruments.program(t.sound), time=0))
             last = 0
-            for tick, on, pitch in sorted(events):  # note-offs sort before note-ons at the same time
-                tr.append(mido.Message("note_on" if on else "note_off", channel=ch, note=int(pitch),
-                                       velocity=int(40 + 70 * t.volume) if on else 0, time=tick - last))
+            for tick, on, pitch, vel in sorted(events):  # note-offs sort before note-ons at the same time
+                tr.append(mido.Message("note_on" if on else "note_off", channel=ch, note=int(pitch), velocity=vel, time=tick - last))
                 last = tick
             mid.tracks.append(tr)
         elif t.kind == "drums" and any(any(r) for r in t.pattern.values()):
@@ -428,10 +440,13 @@ def _clean_track(d, steps):
     t = Track(str(d.get("name", "Track"))[:40], kind, d.get("sound") if instruments.valid(d.get("sound")) else "piano",
               min(1.0, max(0.0, float(d.get("volume", 0.8)))), bool(d.get("mute")), bool(d.get("solo")))
     if kind == "melody":
-        for s, pit, ln in d.get("notes", []):
-            s, pit, ln = int(s), int(pit), int(ln)
-            if 0 <= s < steps and 0 <= pit <= 127 and ln >= 1:
-                t.notes.append([s, pit, min(ln, steps - s)])
+        for n in d.get("notes", []):
+            s, pit, ln = float(n[0]), int(n[1]), float(n[2])
+            if 0 <= s < steps and 0 <= pit <= 127 and ln >= 0.25:
+                note = [_num(s), pit, _num(min(ln, steps - s))]
+                if len(n) > 3 and 1 <= int(n[3]) <= 127 and int(n[3]) != 100:
+                    note.append(int(n[3]))
+                t.notes.append(note)
     elif kind == "drums":
         pat = d.get("pattern", {})
         t.pattern = {k: ([min(3, max(0, int(x))) for x in pat.get(k, [])] + [0] * steps)[:steps] for k in DRUMS}

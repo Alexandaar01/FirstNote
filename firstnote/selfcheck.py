@@ -58,9 +58,9 @@ def run(library_path=None):
             back = studio.load_project(os.path.join(tmp, "t.firstnote"))
             studio.to_midi(back, os.path.join(tmp, "t.mid"))
         ok = back.tracks[0].notes == song.tracks[0].notes and np.abs(studio.render_project(back)).max() > 0.1
-        report.append((ok, "Studio: a song plays, saves and exports correctly" if ok else "Studio: the test song came back different"))
+        report.append((ok, "FirstNote Studio: a song plays, saves and exports correctly" if ok else "FirstNote Studio: the test song came back different"))
     except Exception as e:
-        report.append((False, f"Studio failed: {e}"))
+        report.append((False, f"FirstNote Studio failed: {e}"))
 
     path = library_path or os.path.join(data_dir(), "library.sqlite")
     try:

@@ -1,0 +1,128 @@
+"""Random clicking and typing, to shake out bugs that a normal test would not think of.
+
+Opens the real window, then for N rounds clicks random spots on random pages, presses random keys, rebuilds pages, saves and opens
+songs, and so on. Dialog boxes and sound are replaced by quiet stand-ins so nothing waits for a person.
+Every error that the app reports is collected and printed at the end.
+
+Run:  python tools/monkey.py [rounds] [seed]
+"""
+
+import os
+import random
+import sys
+import tempfile
+import tkinter as tk
+import traceback
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+tmp = tempfile.mkdtemp()
+os.environ["APPDATA"] = os.environ["XDG_DATA_HOME"] = os.environ["HOME"] = tmp
+
+from tkinter import filedialog, messagebox, simpledialog  # noqa: E402
+
+from firstnote import gui, notation, studio, studio_page  # noqa: E402
+
+rounds = int(sys.argv[1]) if len(sys.argv) > 1 else 600
+seed = int(sys.argv[2]) if len(sys.argv) > 2 else 1
+rnd = random.Random(seed)
+
+for mod, names in ((messagebox, ("showinfo", "showerror", "showwarning")), ):
+    for n in names:
+        setattr(mod, n, lambda *a, **k: "ok")
+messagebox.askyesno = lambda *a, **k: rnd.random() < 0.5
+messagebox.askyesnocancel = lambda *a, **k: rnd.choice([True, False, None])
+filedialog.asksaveasfilename = lambda **k: os.path.join(tmp, rnd.choice(["a", "b"]) + (k.get("defaultextension") or ".x"))
+filedialog.askopenfilename = lambda **k: rnd.choice(["", os.path.join(tmp, "a.firstnote"), os.path.join(tmp, "nothing.mid")])
+filedialog.askdirectory = lambda **k: ""
+simpledialog.askstring = lambda *a, **k: rnd.choice(["", "Name", "x" * 50])
+notation.play_samples = lambda *a, **k: None
+notation.stop_playing = lambda: None
+studio_page.StudioPage.hear = lambda *a: None
+studio_page.StudioPage.hear_drum = lambda *a: None
+studio_page.StudioPage.hear_phrase = lambda *a: None
+
+errors = []
+root = tk.Tk()
+root.geometry("1100x800+0+0")
+app = gui.App(root)
+root.report_callback_exception = lambda k, v, tb: errors.append("".join(traceback.format_exception(k, v, tb)))
+app.on_error = root.report_callback_exception
+root.update()
+
+
+def widgets(w):
+    out = []
+    for ch in w.winfo_children():
+        out.append(ch)
+        out += widgets(ch)
+    return out
+
+
+def pick(top=None):
+    ws = [w for w in widgets(top or root) if w.winfo_viewable() and w.winfo_width() > 4 and w.winfo_height() > 4
+          and w.winfo_class() not in ("Listbox",)]
+    return rnd.choice(ws) if ws else None
+
+
+KEYS = ["space", "Left", "Right", "Up", "Down", "Return", "Escape", "a", "s", "d", "f", "g", "w", "e", "1", "2", "3", "4", "5", "6", "7",
+        "Control-z", "Control-s", "Control-o", "Control-3", "Control-1", "Command-z", "Command-3", "Delete", "BackSpace"]
+PAGES = ["check", "write", "studio", "library", "history", "help", "settings"]
+
+
+def step():
+    r = rnd.random()
+    top = rnd.choice([root] + [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)])
+    if r < 0.45:
+        w = pick(top)
+        if w is not None:
+            w.event_generate("<Button-1>", x=rnd.randrange(max(1, w.winfo_width())), y=rnd.randrange(max(1, w.winfo_height())))
+            w.event_generate("<ButtonRelease-1>")
+    elif r < 0.60:
+        w = pick(top)
+        if w is not None:
+            w.event_generate("<Button-1>", x=2, y=2)
+            w.event_generate("<B1-Motion>", x=rnd.randrange(max(1, w.winfo_width())), y=rnd.randrange(max(1, w.winfo_height())))
+    elif r < 0.78:
+        target = top.focus_get() or top
+        target.event_generate(f"<{rnd.choice(KEYS)}>")
+    elif r < 0.85:
+        app.show_page(rnd.choice(PAGES))
+    elif r < 0.88 and app.studio is not None:
+        app.studio.select(rnd.randrange(len(app.project.tracks)))
+    elif r < 0.91 and app.studio is not None:
+        w = app.studio.canvas
+        if w is not None:
+            w.event_generate("<MouseWheel>", delta=rnd.choice([-120, 120]))
+    elif r < 0.93:
+        w = pick(root)
+        if w is not None:
+            w.event_generate("<Configure>")
+    elif r < 0.96:
+        root.geometry(f"{rnd.choice([1040, 1100, 1300])}x{rnd.choice([740, 800, 900])}")
+    else:
+        app.set_theme(rnd.choice(["dark", "light"]))
+    root.update()
+
+
+for i in range(rounds):
+    try:
+        step()
+    except tk.TclError:
+        pass                      # a widget vanished between choosing and clicking it; that is expected
+    if len(errors) > 12:
+        break
+for w in root.winfo_children():
+    if isinstance(w, tk.Toplevel):
+        w.destroy()
+app.project_dirty = False
+app.studio_undo = []
+root.update()
+if errors:
+    seen = {}
+    for e in errors:
+        seen.setdefault(e.strip().splitlines()[-1], e)
+    print(f"MONKEY FOUND {len(seen)} KIND(S) OF ERROR in {i + 1} rounds (seed {seed}):")
+    for e in seen.values():
+        print(e)
+    sys.exit(1)
+print(f"MONKEY OK: {rounds} random actions (seed {seed}), no errors")

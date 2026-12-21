@@ -9,6 +9,8 @@ it never uses their sounds, presets, names, artwork or code.
 Status words: **Done** (in a published version), **v0.x.0** (planned for that version, see [ROADMAP.md](ROADMAP.md)),
 **Simple version** (we do a plainer, honest version of it), **Out of reach** (with the reason), **Never** (against FirstNote's rules).
 
+**Version numbers in this table were written for the first plan; ROADMAP.md has the current order and is the one to trust.**
+
 Where "Apps" shows initials: L = Logic Pro, F = FL Studio, G = GarageBand, B = BandLab.
 
 ## 1. Making music: sequencing and editing notes
@@ -159,6 +161,18 @@ Where "Apps" shows initials: L = Logic Pro, F = FL Studio, G = GarageBand, B = B
 | Multiple monitors / detachable windows | LF | v0.25.0 |
 | Templates | LFGB | v0.21.0 |
 | Extension system | F (plug-ins) | v0.25.0 (open-source add-ons) |
+
+## 11. Presets, plugins and bringing your own files
+
+| Feature | Apps | FirstNote |
+|---|---|---|
+| Their factory presets, loops and sounds | LFGB | **Never** (copyrighted). FirstNote builds a large library of its own original presets instead (v0.22.0) |
+| Studio-grade effects (EQ, compressor, limiter, gate, de-esser, reverb, delay, chorus, flanger, phaser, saturation, stereo width, mastering chain) with presets | LFGB | v0.15.0 (more in v0.24.0) |
+| Read open preset and sound formats (SF2, SFZ, MIDI, CC0/CC-BY packs) with a licence check | LF | v0.20.0 |
+| Import presets, setups and projects you own from FL Studio, BandLab, Logic and others, converted to the nearest FirstNote instruments and effects, with a match report | LFGB | v0.23.0 (close approximation, not identical sound; proprietary formats only as far as can be read legally and reliably) |
+| Export FirstNote work to other apps | LFGB | MIDI and WAV **Done**; stems, MusicXML, DAWproject v0.23.0 |
+| Load third-party plugins (VST, AU) | LFGB | **Out of reach** (licensing and host libraries) |
+| Open plugin interface (CLAP, MIT) for plugins you own | LF | Study in v0.25.0, honest limits in ROADMAP.md |
 
 ## What FirstNote has that those apps do not
 

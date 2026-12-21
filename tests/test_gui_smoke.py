@@ -609,3 +609,94 @@ def test_a_click_on_a_widget_that_is_already_gone_does_not_raise(app):
     app.root.update()
     app.root.event_generate("<Button-1>", x=5, y=5)
     app.root.update()
+
+
+def raise_and_catch(app, message):
+    try:
+        raise ValueError(message)
+    except ValueError:
+        app.show_error(*sys.exc_info())
+
+
+def test_error_box_shows_details_copies_them_and_does_not_stack(app, tmp_path):
+    raise_and_catch(app, "pretend bug one")
+    app.root.update()
+    box = app.error_box
+    assert box.winfo_exists()
+    assert "pretend bug one" in " ".join(texts_on_screen(box)) and "Copy error details" in texts_on_screen(box)
+    raise_and_catch(app, "pretend bug two")                     # a second error must not open a second box
+    app.root.update()
+    assert app.error_box is box and "1 more" in " ".join(texts_on_screen(box))
+    app.error_copy.event_generate("<Button-1>", x=5, y=5)
+    app.root.update()
+    clip = app.root.clipboard_get()
+    assert "pretend bug one" in clip and "pretend bug two" in clip and clip.startswith("FirstNote ") and "Traceback" in clip
+    assert "Python" in clip
+    box.destroy()
+    app.root.update()
+    raise_and_catch(app, "pretend bug three")                   # after the box is closed a new one may open
+    assert app.error_box.winfo_exists() and app.error_box is not box
+    app.error_box.destroy()
+
+
+def test_help_page_can_copy_and_clear_the_error_log(app):
+    raise_and_catch(app, "log me")
+    app.error_box.destroy()
+    app.show_page("help")
+    app.root.update()
+    assert "Copy error log" in texts_on_screen(app.main)
+    app.copy_error_log()
+    assert "log me" in app.root.clipboard_get()
+    app.clear_error_log()
+    app.copy_error_log()
+    pump(app, 0.4)
+    assert app.status_text.get().startswith("There are no errors")
+
+
+def test_a_bug_in_background_work_is_reported_with_details(app, monkeypatch):
+    shown = []
+    monkeypatch.setattr(app, "show_error", lambda *a: shown.append(a))
+    monkeypatch.setattr(gui_messagebox(), "showerror", lambda *a: shown.append(("friendly", a)))
+
+    def boom():
+        raise KeyError("a real bug")
+
+    def friendly():
+        from firstnote.audio import AudioError
+        raise AudioError("not a sound file")
+    for fn in (boom, friendly):
+        app.background(fn)
+        pump(app, 0.6)
+    assert shown[0][0] is KeyError and shown[1][0] == "friendly"
+
+
+def gui_messagebox():
+    from firstnote import gui
+    return gui.messagebox
+
+
+def test_opening_a_missing_or_damaged_midi_file_gives_a_plain_message(app, monkeypatch, tmp_path):
+    from firstnote import gui
+    shown = []
+    monkeypatch.setattr(gui.messagebox, "showerror", lambda title, text: shown.append(text))
+    bad = tmp_path / "bad.mid"
+    bad.write_bytes(b"not midi")
+    app.show_page("write")
+    app._load_midi_into_editor(str(bad))
+    app._load_midi_into_editor(str(tmp_path / "missing.mid"))
+    assert len(shown) == 2 and all("isn't a MIDI file" in t for t in shown)
+    assert getattr(app, "error_box", None) is None
+
+
+def test_changing_the_look_keeps_open_windows_and_reopening_the_recorder_works(app, monkeypatch):
+    from firstnote import record
+    monkeypatch.setattr(record, "available", lambda: True)
+    app.open_recorder()
+    win = app.rec_window
+    app.set_theme("light")
+    app.root.update()
+    assert win.winfo_exists() and app.rec_window is win
+    win.destroy()                                   # closed behind the app's back
+    app.open_recorder()                             # must make a new one instead of failing
+    assert app.rec_window is not win and app.rec_window.winfo_exists()
+    app.close_recorder()

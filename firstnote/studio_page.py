@@ -78,7 +78,7 @@ class StudioPage:
         bar = tk.Frame(a.main, bg=c["bg"])
         bar.pack(fill="x", pady=(0, 8))
         FlatButton(bar, "< Back", a.leave_studio, a, kind="secondary").pack(side="left")
-        a.label(bar, "Studio", "h2").pack(side="left", padx=(14, 14))
+        a.label(bar, "FirstNote Studio", "h2").pack(side="left", padx=(14, 14))
         self.name_label = a.label(bar, "", "small")
         self.name_label.pack(side="left")
         for text, fn in reversed([("New", self.new), ("Open...", self.open_song), ("Save", self.save_song),
@@ -427,7 +427,7 @@ class StudioPage:
         t = studio.add_track(self.p, kind)
         if t is None:
             self.app.studio_undo.pop()
-            messagebox.showinfo("Studio", f"A song can have up to {studio.MAX_TRACKS} tracks, and one drums track.")
+            messagebox.showinfo("FirstNote Studio", f"A song can have up to {studio.MAX_TRACKS} tracks, and one drums track.")
             return
         self.app.studio_selected = len(self.p.tracks) - 1
         self.app.show_page("studio")
@@ -793,4 +793,4 @@ class StudioPage:
             return
         a.show_page("check")
         a.set_status("Comparing your song with the library...")
-        a.background(a._check_notes, notes, self.p.bpm, studio.drum_pattern(self.p), "Your Studio song")
+        a.background(a._check_notes, notes, self.p.bpm, studio.drum_pattern(self.p), "Your FirstNote Studio song")

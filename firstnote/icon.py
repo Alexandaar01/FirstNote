@@ -57,9 +57,40 @@ def compose(m, accent, accent2):
     return np.dstack([np.clip(rgb, 0, 255), a * 255]).astype(np.uint8)
 
 
-def render(accent, accent2):
-    """The icon as a 256 x 256 RGBA array (uint8), painted in a gradient from accent to accent2."""
-    return compose(_masks(), accent, accent2)
+def area_resize(rgba, size):
+    """Shrink an RGBA picture to size x size by averaging every pixel it covers (smooth, no jagged or blocky edges).
+
+    Colours are averaged with their opacity so a see-through edge does not turn dark or light."""
+    h = rgba.shape[0]
+    if h == size:
+        return rgba
+    r = h / size
+    weights = np.zeros((size, h))
+    for i in range(size):
+        lo, hi = i * r, (i + 1) * r
+        for j in range(int(lo), min(h, int(np.ceil(hi)))):
+            weights[i, j] = (min(hi, j + 1) - max(lo, j)) / r
+    f = rgba.astype(float)
+    a = f[..., 3:] / 255
+    premul = np.concatenate([f[..., :3] * a, f[..., 3:]], axis=2)
+    out = np.einsum("ij,jkc->ikc", weights, np.einsum("kl,jlc->jkc", weights, premul))
+    alpha = out[..., 3:] / 255
+    with np.errstate(invalid="ignore", divide="ignore"):
+        rgb = np.where(alpha > 0, out[..., :3] / alpha, 0)
+    return np.dstack([np.clip(rgb, 0, 255), out[..., 3:]]).round().astype(np.uint8)
+
+
+def render(accent, accent2, size=256, tile_only=False):
+    """The icon as a size x size RGBA array (uint8), painted in a gradient from accent to accent2.
+
+    tile_only crops away the empty margin round the tile (used for the logo in the top bar). It is always made from the 512 px
+    pictures and shrunk once, so it stays smooth at any size."""
+    full = compose(_masks(), accent, accent2)
+    if tile_only:
+        n = full.shape[0]
+        full = full[round(n * 80 / 1024):round(n * 944 / 1024), round(n * 80 / 1024):round(n * 944 / 1024)]
+        full = full[:min(full.shape[:2]), :min(full.shape[:2])]
+    return area_resize(full, size)
 
 
 def png(rgba):
@@ -75,6 +106,6 @@ def png(rgba):
             + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b""))
 
 
-def tk_data(accent, accent2):
+def tk_data(accent, accent2, size=256, tile_only=False):
     """The icon as base64 PNG text, ready for tk.PhotoImage(data=...)."""
-    return base64.b64encode(png(render(accent, accent2)))
+    return base64.b64encode(png(render(accent, accent2, size, tile_only)))

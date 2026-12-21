@@ -406,11 +406,18 @@ class App:
     def _ignore_sideways(self, event):
         return "break"                                   # a sideways swipe must not scroll the page up and down
 
+    LOGO_SIZE = 52                                       # how big the logo is in the top bar (pixels)
+
     def _make_header_icon(self):
+        """The logo in the top bar. On a Mac it is drawn with vector lines (sharp on Retina screens, see logo.py); elsewhere it is a
+        picture made at exactly the size shown from the 512 px artwork, so it is never stretched or thinned out."""
         from . import icon, settings
         accent, accent2 = settings.palette_colors(self.prefs)
+        self.header_icon = None
+        if sys.platform == "darwin":
+            return
         try:
-            self.header_icon = tk.PhotoImage(master=self.root, data=icon.tk_data(accent, accent2)).subsample(5)    # 256 px -> 51 px
+            self.header_icon = tk.PhotoImage(master=self.root, data=icon.tk_data(accent, accent2, self.LOGO_SIZE, tile_only=True))
         except Exception:
             self.header_icon = None
 
@@ -429,7 +436,13 @@ class App:
         w, h = max(cv.winfo_width(), 2), HEADER_H
         if getattr(self, "header_icon", None):
             cv.create_image(20, 8, image=self.header_icon, anchor="nw")
-        left = 80 if getattr(self, "header_icon", None) else 24
+            left = 20 + self.LOGO_SIZE + 12
+        elif sys.platform == "darwin":
+            from . import logo
+            logo.draw(cv, 20, 8, self.LOGO_SIZE, c["accent"], c["accent2"])
+            left = 20 + self.LOGO_SIZE + 12
+        else:
+            left = 24
         cv.create_text(left, 25, text="FirstNote", anchor="w", fill=c["text"], font=self.f_title)
         x = left + self.f_title.measure("FirstNote") + 8
         cv.create_text(x, 25, text="STUDIO", anchor="w", fill=c["accent"], font=self.f_button)

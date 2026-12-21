@@ -29,6 +29,91 @@ def bezier(points, steps=60):
     return out
 
 
+SHAPES = []                                              # the outline of the mark, filled in by layers() (see contours)
+
+
+def contours(mask, level=128, grid=1024, tolerance=0.5):
+    """Trace the edges of a drawn shape into closed outlines (marching squares, then Douglas-Peucker), in a 1024 grid.
+
+    The app uses them to draw the logo with vector lines at any size (see firstnote/logo.py)."""
+    import numpy as np
+    a = np.asarray(mask.resize((grid, grid), Image.LANCZOS), dtype=float)
+    inside = a >= level
+    h, w = a.shape
+    tl, tr, br, bl = inside[:-1, :-1], inside[:-1, 1:], inside[1:, 1:], inside[1:, :-1]
+    case = tl * 1 + tr * 2 + br * 4 + bl * 8
+    table = {1: [("L", "T")], 2: [("T", "R")], 3: [("L", "R")], 4: [("R", "B")], 5: [("L", "T"), ("R", "B")], 6: [("T", "B")],
+             7: [("L", "B")], 8: [("L", "B")], 9: [("T", "B")], 10: [("T", "R"), ("L", "B")], 11: [("R", "B")],
+             12: [("L", "R")], 13: [("T", "R")], 14: [("L", "T")]}
+
+    def point(edge, i, j):                                # where the outline crosses a cell edge, as (key, x, y)
+        if edge == "T":
+            v0, v1, key, (y, x0) = a[i, j], a[i, j + 1], ("h", i, j), (i, j)
+            t = (level - v0) / (v1 - v0)
+            return key, x0 + t, y
+        if edge == "B":
+            v0, v1, key, (y, x0) = a[i + 1, j], a[i + 1, j + 1], ("h", i + 1, j), (i + 1, j)
+            t = (level - v0) / (v1 - v0)
+            return key, x0 + t, y
+        if edge == "L":
+            v0, v1, key, (y0, x) = a[i, j], a[i + 1, j], ("v", i, j), (i, j)
+            t = (level - v0) / (v1 - v0)
+            return key, x, y0 + t
+        v0, v1, key, (y0, x) = a[i, j + 1], a[i + 1, j + 1], ("v", i, j + 1), (i, j + 1)
+        t = (level - v0) / (v1 - v0)
+        return key, x, y0 + t
+
+    links, coords = {}, {}
+    for i, j in zip(*np.nonzero((case > 0) & (case < 15))):
+        for e1, e2 in table[int(case[i, j])]:
+            k1, x1, y1 = point(e1, i, j)
+            k2, x2, y2 = point(e2, i, j)
+            coords[k1], coords[k2] = (x1, y1), (x2, y2)
+            links.setdefault(k1, []).append(k2)
+            links.setdefault(k2, []).append(k1)
+    seen, loops = set(), []
+    for start in links:
+        if start in seen:
+            continue
+        loop, prev, cur = [], None, start
+        while cur not in seen:
+            seen.add(cur)
+            loop.append(coords[cur])
+            nxt = [k for k in links[cur] if k != prev and k not in seen]
+            if not nxt:
+                break
+            prev, cur = cur, nxt[0]
+        if len(loop) > 20:
+            loops.append(_simplify_closed(loop, tolerance))
+    return loops
+
+
+def _simplify_closed(loop, tolerance):
+    """Simplify a closed outline: cut it in two at the point farthest from its start (a closed loop has no 'line' to measure from)."""
+    x0, y0 = loop[0]
+    mid = max(range(len(loop)), key=lambda k: (loop[k][0] - x0) ** 2 + (loop[k][1] - y0) ** 2)
+    first = _simplify(loop[:mid + 1], tolerance)
+    second = _simplify(loop[mid:] + [loop[0]], tolerance)
+    return first[:-1] + second[:-1]
+
+
+def _simplify(points, tolerance):
+    """Douglas-Peucker: drop points that sit within `tolerance` of the straight line between their neighbours."""
+    if len(points) < 3:
+        return points
+    (x1, y1), (x2, y2) = points[0], points[-1]
+    dx, dy = x2 - x1, y2 - y1
+    norm = (dx * dx + dy * dy) ** 0.5 or 1e-9
+    far, index = 0.0, 0
+    for k in range(1, len(points) - 1):
+        dist = abs(dy * (points[k][0] - x1) - dx * (points[k][1] - y1)) / norm
+        if dist > far:
+            far, index = dist, k
+    if far <= tolerance:
+        return [points[0], points[-1]]
+    return _simplify(points[:index + 1], tolerance)[:-1] + _simplify(points[index:], tolerance)
+
+
 def _arr(im):
     import numpy as np
     return np.asarray(im.resize((1024, 1024), Image.LANCZOS), dtype=float) / 255
@@ -47,23 +132,29 @@ def layers():
     art = L()
     d = ImageDraw.Draw(art)
     head = L()
-    ImageDraw.Draw(head).ellipse([p(250, 640), p(490, 808)], fill=255)
-    head = head.rotate(20, center=p(370, 724), resample=Image.BICUBIC)
+    ImageDraw.Draw(head).ellipse([p(236, 628), p(500, 812)], fill=255)
+    head = head.rotate(20, center=p(368, 720), resample=Image.BICUBIC)
     art.paste(255, (0, 0), head)
     d.rounded_rectangle([p(398, 232), p(496, 700)], radius=16 * u, fill=255)              # stem
     d.polygon([p(398, 232), p(790, 182), p(790, 308), p(398, 358)], fill=255)             # top beam
     d.polygon([p(398, 424), p(690, 388), p(690, 504), p(398, 540)], fill=255)             # middle beam
+    # Version 4.1 (0.16.0): smooth it. Blurring and cutting again rounds every corner and puts a soft curve where the
+    # stem meets the note head and the beams, so the mark has no sharp blocky corners at any size.
+    soft = art.filter(ImageFilter.GaussianBlur(17 * u))
+    art = soft.point(lambda v: 0 if v < 120 else 255 if v > 136 else int((v - 120) * 255 / 16))   # a crisp edge, just rounded
+    d = ImageDraw.Draw(art)
     for x, top in ((590, 600), (656, 540), (722, 628)):                                   # level bars
         d.rounded_rectangle([p(x, top), p(x + 40, 760)], radius=20 * u, fill=255)
+    SHAPES[:] = contours(art)
 
     def edge(dx, dy, blur):
         moved = ImageChops.offset(art, int(dx * u), int(dy * u))
         return ImageChops.subtract(art, moved).filter(ImageFilter.GaussianBlur(blur * u))
 
-    art_hi = ImageChops.lighter(edge(8, 10, 5).point(lambda v: min(255, v * 0.5)),
+    art_hi = ImageChops.lighter(edge(7, 9, 1.6).point(lambda v: min(255, v * 0.55)),
                                 ImageChops.multiply(art, Image.linear_gradient("L").rotate(180).resize((S, S)).point(lambda v: max(0, v - 90) * 0.22)))
-    art_lo = ImageChops.subtract(art, ImageChops.offset(art, int(-10 * u), int(-12 * u))).filter(ImageFilter.GaussianBlur(9 * u)).point(lambda v: v * 0.3)
-    glow = art.filter(ImageFilter.GaussianBlur(70 * u)).point(lambda v: v * 0.55)
+    art_lo = ImageChops.subtract(art, ImageChops.offset(art, int(-10 * u), int(-12 * u))).filter(ImageFilter.GaussianBlur(2.2 * u)).point(lambda v: v * 0.30)
+    glow = art.filter(ImageFilter.GaussianBlur(70 * u)).point(lambda v: v * 0.40)
     # A coloured glow rising from the bottom corner of the tile, a thin lit rim and a soft gloss across the top.
     radial = Image.radial_gradient("L").resize((S * 2 // 2, S * 2 // 2))              # black in the middle, white at the edge
     corner = ImageChops.offset(ImageChops.invert(radial), int(S * 0.20), int(S * 0.24))
@@ -85,11 +176,22 @@ def draw(accent=ACCENT, accent2=ACCENT2):
     return Image.fromarray(icon.compose(layers(), hexcol(accent), hexcol(accent2)), "RGBA")
 
 
-def save_masks(path):
-    """The icon's masks at 256 px, so the app can paint the icon in any colours at run time."""
+def save_masks(path, size=512):
+    """The icon's masks at 512 px, so the app can paint the icon in any colours and any size at run time."""
     import numpy as np
-    out = {k: np.asarray(Image.fromarray((v * 255).astype("uint8")).resize((256, 256), Image.LANCZOS)) for k, v in layers().items()}
+    out = {k: np.asarray(Image.fromarray((v * 255).astype("uint8")).resize((size, size), Image.LANCZOS)) for k, v in layers().items()}
     np.savez_compressed(path, **out)
+
+
+def save_shapes(path):
+    """The mark's outlines as plain numbers (firstnote/logo_data.py), so a Mac can draw the logo with crisp vector lines."""
+    lines = ['"""The FirstNote logo mark as outlines in a 1024 x 1024 grid (made by tools/make_icon.py, do not edit by hand)."""', "",
+             "SHAPES = ["]
+    for loop in SHAPES:
+        lines.append("    [" + ", ".join("(%.1f, %.1f)" % (x, y) for x, y in loop) + "],")
+    lines += ["]", ""]
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
 
 
 def png_bytes(img, size):
@@ -116,8 +218,9 @@ def main():
     with open(os.path.join(out, "icon.icns"), "wb") as f:
         f.write(icns(img))
     with open(os.path.join(ROOT, "docs", "icon.png"), "wb") as f:
-        f.write(png_bytes(img, 256))
+        f.write(png_bytes(img, 512))
     save_masks(os.path.join(out, "icon-masks.npz"))
+    save_shapes(os.path.join(ROOT, "firstnote", "logo_data.py"))
     print("Wrote", sorted(os.listdir(out)))
 
 

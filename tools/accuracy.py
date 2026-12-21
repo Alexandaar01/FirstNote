@@ -1,0 +1,138 @@
+"""How well does "Check my song" find a copied tune? Makes changed copies of well-known public-domain tunes and counts what is found.
+
+    python tools/accuracy.py            (prints a table; the numbers go in each release's notes)
+
+A throw-away library is built from the tunes below plus random "other songs". Each tune is then changed in ordinary ways
+(moved to another key, sped up and slowed down unevenly, a few wrong notes, a note dropped, only a snippet, extra passing notes)
+and checked. "Found" means the right tune is the best match and the score is 0.6 (CLOSE) or more. We also check that unrelated
+random melodies are NOT flagged. Only tunes typed into this file are used: no copyrighted songs.
+"""
+
+import os
+import random
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+from firstnote import compare, notation  # noqa: E402
+from firstnote.library import Library  # noqa: E402
+from firstnote.notes import Note  # noqa: E402
+
+FLAG = 0.6      # the score where the app says CLOSE
+
+TUNES = {
+    "Ode to Joy": "E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4:1.5 D4:0.5 D4:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:0.5 C4:2",
+    "Twinkle Twinkle": "C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2 G4 G4 F4 F4 E4 E4 D4:2 G4 G4 F4 F4 E4 E4 D4:2",
+    "Frere Jacques": "C4 D4 E4 C4 C4 D4 E4 C4 E4 F4 G4:2 E4 F4 G4:2 G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4 C4 G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4 C4 C4 G3 C4:2 C4 G3 C4:2",
+    "Mary Had a Little Lamb": "E4 D4 C4 D4 E4 E4 E4:2 D4 D4 D4:2 E4 G4 G4:2 E4 D4 C4 D4 E4 E4 E4 E4 D4 D4 E4 D4 C4:4",
+    "Jingle Bells": "E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:0.5 E4:4 F4 F4 F4:1.5 F4:0.5 F4 E4 E4 E4:0.5 E4:0.5 E4 D4 D4 E4 D4:2 G4:2",
+    "Auld Lang Syne": "D4 G4:1.5 G4:0.5 G4 B4 A4:1.5 G4:0.5 A4 B4:1.5 A4:0.5 G4 G4 B4 D5:2 E5:1.5 D5:0.5 B4 B4 G4:1.5 A4:0.5 G4 A4 B4 G4 G4 E4 D4:2",
+    "London Bridge": "G4:1.5 A4:0.5 G4 F4 E4 F4 G4:2 D4 E4 F4:2 E4 F4 G4:2 G4:1.5 A4:0.5 G4 F4 E4 F4 G4:2 D4 G4 E4 C4:3",
+    "Yankee Doodle": "C4 C4 D4 E4 C4 E4 D4 G3 C4 C4 D4 E4 C4:2 B3:2 C4 C4 D4 E4 F4 E4 D4 C4 B3 G3 A3 B3 C4:2 C4:2",
+    "Joy to the World": "C5:1.5 B4:0.5 A4:1.5 G4:0.5 F4:2 E4 D4 C4:3 G4 A4:3 A4 B4:3 B4 C5:3",
+    "Silent Night": "G4:1.5 A4:0.5 G4 E4:3 G4:1.5 A4:0.5 G4 E4:3 D5:2 D5 B4:3 C5:2 C5 G4:3 A4:2 A4 C5:1.5 B4:0.5 A4 G4:1.5 A4:0.5 G4 E4:3",
+    "Camptown Races": "G4 G4 E4 G4 A4 G4 E4 C4 D4 E4 E4 D4 C4 D4:2 G4 G4 E4 G4 A4 G4 E4 C4 D4 E4 D4 C4 C4:2",
+    "Row Your Boat": "C4:1.5 C4:1.5 C4 D4:0.5 E4:1.5 E4 D4:0.5 E4 F4:0.5 G4:3 C5:0.5 C5:0.5 C5:0.5 G4:0.5 G4:0.5 G4:0.5 E4:0.5 E4:0.5 E4:0.5 C4:0.5 C4:0.5 C4:0.5 G4 F4:0.5 E4 D4:0.5 C4:3",
+    "Brahms Lullaby": "E4 E4 G4:3 E4 E4 G4:3 E4 G4 C5 B4 A4 A4 G4:3 D4 E4 F4 D4 D4 E4 F4 D4 D4 F4 B4 A4 G4 B4 C5:3",
+    "Greensleeves": "A3 C4:2 D4 E4:1.5 F4:0.5 E4 D4:2 B3 G3:1.5 A3:0.5 B3 C4:2 A3 A3:1.5 G#3:0.5 A3 B3:2 G#3 E3:2",
+    "Fur Elise": "E5 D#5 E5 D#5 E5 B4 D5 C5 A4:3 C4 E4 A4 B4:3 E4 G#4 B4 C5:3 E4 E5 D#5 E5 D#5 E5 B4 D5 C5 A4:3 C4 E4 A4 B4:3 E4 C5 B4 A4:4",
+    "Amazing Grace": "G3 C4:2 E4:0.5 C4:0.5 E4:2 D4 C4:2 A3 G3:2 G3 C4:2 E4:0.5 C4:0.5 E4:2 D4 G4:4",
+}
+
+
+def random_melody(rng, n=None):
+    n = n or rng.randint(24, 40)
+    t, p, out = 0.0, rng.randint(55, 70), []
+    for _ in range(n):
+        d = rng.choice([0.25, 0.5, 0.5, 1, 1, 2])
+        out.append(Note(p, t, d * 0.5))
+        t += d * 0.5
+        p = max(40, min(90, p + rng.choice([-2, -1, 0, 0, 1, 2, 2, -4, 5, -3, 3, 7, -5])))
+    return out
+
+
+def _rebuild(pitches_dur):
+    t, out = 0.0, []
+    for p, d in pitches_dur:
+        out.append(Note(p, t, d * 0.9))
+        t += d
+    return out
+
+
+def variants(notes, rng):
+    """Changed copies of a melody: {what was done: notes}."""
+    base = [(n.pitch, n.duration / 0.9) for n in notes]
+    out = {}
+    out["moved up a fifth"] = _rebuild([(p + 7, d) for p, d in base])
+    out["moved down a sixth"] = _rebuild([(p - 9, d) for p, d in base])
+    out["played unevenly (timing off by up to 15%)"] = _rebuild([(p, d * rng.uniform(0.85, 1.15)) for p, d in base])
+    wrong = list(base)
+    for i in rng.sample(range(2, len(base) - 2), 2):
+        wrong[i] = (wrong[i][0] + rng.choice([-3, -2, -1, 1, 2, 3]), wrong[i][1])
+    out["two wrong notes"] = _rebuild(wrong)
+    dropped = list(base)
+    del dropped[rng.randint(3, len(base) - 4)]
+    out["one note left out"] = _rebuild(dropped)
+    a = len(base) // 5
+    out["only the middle half"] = _rebuild(base[a:len(base) - a])
+    extra = []
+    for i, (p, d) in enumerate(base):
+        if i % 6 == 3:
+            extra.append((p + 2, d / 4))                     # a quick passing note before it
+            extra.append((p, d * 3 / 4))
+        else:
+            extra.append((p, d))
+    out["extra passing notes"] = _rebuild(extra)
+    jumps = [(p + 12 if i in (4, 9, 14) else p, d) for i, (p, d) in enumerate(base)]
+    out["three notes jumped an octave"] = _rebuild(jumps)
+    return out
+
+
+def run(distractors=40, unrelated=30, seed=1):
+    """Build the throw-away library, check every changed copy, and return the numbers."""
+    rng = random.Random(seed)
+    with tempfile.TemporaryDirectory() as tmp:
+        lib = Library(os.path.join(tmp, "accuracy.sqlite"))
+        tunes = {name: notation.parse_melody(text, 120) for name, text in TUNES.items()}
+        for name, notes in tunes.items():
+            lib.add(name, notes)
+        for i in range(distractors):
+            lib.add(f"Other song {i + 1}", random_melody(rng))
+        lib.db.commit()
+        kinds, rows = {}, []
+        for name, notes in tunes.items():
+            for what, copy in variants(notes, rng).items():
+                hits = [h for h in lib.search(copy) if h.kind == "melody"]
+                top1 = bool(hits) and hits[0].title == name and hits[0].score >= FLAG
+                top3 = any(h.title == name and h.score >= FLAG for h in hits[:3])
+                k = kinds.setdefault(what, [0, 0, 0])
+                k[0] += 1
+                k[1] += top1
+                k[2] += top3
+                rows.append((name, what, top1, top3))
+        flagged = 0
+        for _ in range(unrelated):
+            hits = [h for h in lib.search(random_melody(rng)) if h.kind == "melody"]
+            flagged += bool(hits) and hits[0].score >= FLAG
+        lib.close()
+    total = sum(k[0] for k in kinds.values())
+    return {"tunes": len(tunes), "library": len(tunes) + distractors, "total": total,
+            "found_first": sum(k[1] for k in kinds.values()), "found_top3": sum(k[2] for k in kinds.values()),
+            "by_kind": kinds, "unrelated": unrelated, "false_alarms": flagged, "missed": [(n, w) for n, w, t1, _t3 in rows if not t1]}
+
+
+def report(r):
+    lines = [f"Accuracy test: {r['tunes']} well-known public-domain tunes hidden among {r['library']} songs, "
+             f"{r['total']} changed copies.",
+             f"- Found as the best match: {r['found_first']} of {r['total']} ({r['found_first'] / r['total']:.0%})",
+             f"- Found in the top 3: {r['found_top3']} of {r['total']} ({r['found_top3'] / r['total']:.0%})",
+             f"- Unrelated random melodies wrongly flagged: {r['false_alarms']} of {r['unrelated']}", "", "By kind of change:"]
+    for what, (n, first, top3) in r["by_kind"].items():
+        lines.append(f"- {what}: {first} of {n} found as the best match")
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    print(report(run()))

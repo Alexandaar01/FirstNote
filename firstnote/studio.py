@@ -312,8 +312,10 @@ def render_track(p, t, sr=SR):
     return y * float(t.volume)
 
 
-def render_project(p, sr=SR, tail=0.5):
-    """Mix every audible track into one float32 array (normalised so it never clips)."""
+def render_project(p, sr=SR, tail=0.5, stems=None):
+    """Mix every audible track into one float32 array (normalised so it never clips).
+
+    Pass a list as `stems` to also get each track's own sound back as (track, samples) pairs (the mixer's meters use them)."""
     parts = [render_track(p, t, sr) for t in audible(p)]
     n = max([len(x) for x in parts] + [int(p.seconds * sr)]) + int(tail * sr)
     y = np.zeros(n, np.float32)
@@ -322,6 +324,9 @@ def render_project(p, sr=SR, tail=0.5):
     if rack.active(p.master):
         y = rack.apply(y, p.master, p.step_seconds, sr)
     peak = float(np.abs(y).max())
+    if stems is not None:                                     # each track at the same level it has in the finished mix
+        gain = 0.9 / peak if peak > 0 else 1.0
+        stems.extend((t, x * gain) for t, x in zip(audible(p), parts))
     return y / peak * 0.9 if peak > 0 else y
 
 

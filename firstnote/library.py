@@ -324,7 +324,7 @@ class Library:
     def search(self, notes=None, pattern=None, limit=10, candidates=60):
         hits = []
         if notes and len(notes) >= compare.MIN_PHRASE:
-            grams = [gram_key(g) for g in compare.ngrams(notes)]
+            grams = [gram_key(g) for g in compare.ngrams(notes) | compare.folded_ngrams(notes)]
             counts = {}
             for chunk in range(0, len(grams), 500):
                 part = grams[chunk:chunk + 500]

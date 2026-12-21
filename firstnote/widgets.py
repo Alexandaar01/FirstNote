@@ -150,3 +150,75 @@ class LevelMeter(tk.Canvas):
             warm = i >= self.SEGMENTS - 5
             on = ("#ff5a5f" if hot else "#ffc145" if warm else "#35d6a0") if i < lit else c["entry"]
             self.create_rectangle(x, 1, x + seg, self.h - 1, fill=on, outline="")
+
+
+class VFader(tk.Canvas):
+    """A tall fader for the mixer: drag the cap (or click the groove) to set a level from 0 to 100."""
+
+    def __init__(self, parent, app, value, command, height=170, color=None, on_press=None):
+        super().__init__(parent, width=44, height=height, bg=parent["bg"], highlightthickness=0, cursor="hand2")
+        self.app, self.value, self.command, self.h, self.color, self.on_press = app, value, command, height, color, on_press
+        self.bind("<Button-1>", self._press)
+        self.bind("<B1-Motion>", self._move)
+        self.bind("<Double-Button-1>", lambda e: self.set(80, call=True))
+        self.draw()
+
+    def set(self, value, call=False):
+        self.value = min(100, max(0, value))
+        self.draw()
+        if call:
+            self.command(self.value)
+
+    def draw(self):
+        c, h = self.app.c, self.h
+        self.delete("all")
+        top, bottom = 10, h - 10
+        y = bottom - (bottom - top) * self.value / 100
+        for mark in (0, 20, 40, 60, 80, 100):                      # little ticks on the left
+            ty = bottom - (bottom - top) * mark / 100
+            self.create_line(6, ty, 11, ty, fill=c["line"])
+        self.create_line(22, top, 22, bottom, fill=c["entry"], width=8, capstyle="round")
+        self.create_line(22, top, 22, bottom, fill=c["line"], width=2, capstyle="round")
+        self.create_line(22, y, 22, bottom, fill=self.color or c["accent"], width=4, capstyle="round")
+        self.create_rectangle(8, y - 7, 36, y + 7, fill=c["card2"], outline=self.color or c["accent"], width=1)
+        self.create_line(11, y, 33, y, fill=c["text"], width=2)
+
+    def _press(self, e):
+        if self.on_press:
+            self.on_press()
+        self._move(e)
+
+    def _move(self, e):
+        top, bottom = 10, self.h - 10
+        self.value = min(100, max(0, 100 * (bottom - e.y) / (bottom - top)))
+        self.draw()
+        self.command(self.value)
+
+
+class VMeter(tk.Canvas):
+    """A tall level meter made of segments (green, then yellow, then red)."""
+
+    SEGMENTS = 16
+
+    def __init__(self, parent, app, height=170, width=10):
+        super().__init__(parent, width=width, height=height, bg=parent["bg"], highlightthickness=0)
+        self.app, self.w, self.h, self.level = app, width, height, 0.0
+        self.draw()
+
+    def set(self, level):
+        level = min(1.0, max(0.0, level))
+        if abs(level - self.level) > 0.02 or level == 0:
+            self.level = level
+            self.draw()
+
+    def draw(self):
+        c = self.app.c
+        self.delete("all")
+        gap = 2
+        seg = (self.h - 20 - gap * (self.SEGMENTS - 1)) / self.SEGMENTS
+        lit = int(round(self.level * self.SEGMENTS))
+        for i in range(self.SEGMENTS):
+            y = self.h - 10 - (i + 1) * seg - i * gap
+            hot, warm = i >= self.SEGMENTS - 2, i >= self.SEGMENTS - 5
+            on = ("#ff5a5f" if hot else "#ffc145" if warm else "#35d6a0") if i < lit else c["entry"]
+            self.create_rectangle(0, y, self.w, y + seg, fill=on, outline="")

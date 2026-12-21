@@ -36,7 +36,7 @@ def _slow_similarity(query, ref):
             a, b = qi[i - 1], ri[j - 1]
             if a == b:
                 s = 2.0
-            elif abs(a - b) == 1 or (a and b and np.sign(a) == np.sign(b) and abs(a - b) <= 2):
+            elif abs(a - b) == 1 or (a and b and np.sign(a) == np.sign(b) and abs(a - b) <= 2) or abs(a - b) % 12 == 0:
                 s = compare.NEAR
             else:
                 s = compare.MISMATCH

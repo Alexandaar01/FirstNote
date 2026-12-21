@@ -47,6 +47,21 @@ def check_notes(notes, pattern, tempo, library, label="Typed-in melody"):
     }
 
 
+def check_project(p, library):
+    """Check a whole Studio song: every melody track on its own, plus the song's main line with its drum pattern.
+
+    Returns {"overall": a check_notes result, "tracks": [(track name, result)]}. Only fingerprints of the library are compared."""
+    from . import studio
+    tracks = []
+    for t in p.tracks:
+        if t.kind == "melody":
+            notes = studio.to_notes(t, p)
+            if len(notes) >= compare.MIN_PHRASE:
+                tracks.append((t.name, check_notes(notes, None, p.bpm, library, t.name)))
+    overall = check_notes(studio.lead_notes(p), studio.drum_pattern(p), p.bpm, library, "Your FirstNote Studio song")
+    return {"overall": overall, "tracks": tracks}
+
+
 def explain(r):
     """Say in plain words what the result means and what to do next."""
     mel = [h for h in r["hits"] if h.kind == "melody"]

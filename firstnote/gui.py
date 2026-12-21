@@ -611,7 +611,8 @@ class App:
         FlatButton(row, "Search", self.web_search, self).pack(side="left")
         FlatButton(row, "Engines...", self.search_settings, self, kind="secondary").pack(side="left", padx=(8, 0))
 
-    def show_results(self, r):
+    def show_results(self, r, tracks=None):
+        """Show a check result. `tracks` is [(track name, result)] when a whole Studio project was checked."""
         from .compare import verdict
         c = self.c
         for w in self.results.winfo_children():
@@ -633,6 +634,19 @@ class App:
         from .checker import explain
         self.last_result = r
         self.label(self.results, explain(r), "body", wraplength=700).pack(anchor="w", pady=(6, 8))
+        if tracks:
+            self.caption(self.results, "By track").pack(anchor="w", pady=(4, 2))
+            for name, tr in tracks:
+                tmel = [h for h in tr["hits"] if h.kind == "melody"]
+                score = max((h.score for h in tmel), default=0)
+                line = tk.Frame(self.results, bg=c["card"])
+                line.pack(fill="x", pady=2)
+                tk.Label(line, text=verdict(score).split(" - ")[0], font=self.f_caption, fg=c["on_accent"] if score < 0.8 else "#ffffff",
+                         bg=severity_color(c, score), padx=8, pady=2, width=14).pack(side="left")
+                self.label(line, f"  {name}", "body").pack(side="left")
+                best = f"  closest: {tmel[0].title} ({tmel[0].score:.0%})" if tmel else "  nothing close in your library"
+                self.label(line, best, "small").pack(side="left")
+            self.caption(self.results, "Closest matches for the whole song").pack(anchor="w", pady=(10, 2))
         for h in mel[:6]:
             self._result_row(h)
         if beats:
@@ -644,7 +658,13 @@ class App:
         if r["notes"]:
             FlatButton(tools, "Hear what FirstNote Studio heard", self.hear_result, self, kind="secondary").pack(side="left")
         FlatButton(tools, "Save report...", self.save_report, self, kind="secondary").pack(side="left", padx=8)
-        self.label(self.results, "An early warning, not legal advice.", "small").pack(anchor="w", pady=(8, 0))
+        if r.get("musipedia"):
+            FlatButton(tools, "Also search Musipedia...", lambda: self.open_musipedia(r), self, kind="secondary").pack(side="left")
+        self.label(self.results, "An early warning, not legal advice. It compares your melody with the open-licence songs in your library only.",
+                   "small").pack(anchor="w", pady=(8, 0))
+        if r.get("musipedia"):
+            self.label(self.results, "\"Also search Musipedia\" opens their website in your browser. The shape of your first notes (up and down steps, "
+                       "no sound) goes in the web address. Nothing is sent unless you click it.", "small", wraplength=700).pack(anchor="w", pady=(2, 0))
 
     def _result_row(self, h):
         c = self.c
@@ -1833,7 +1853,7 @@ class App:
             "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (24 effects, including Auto-tune with a key finder and pitch graph, Harmonizer, Robot voice and Vocoder; up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Comp takes... (when you have two or more recordings) lets you pick the best bar from each take. Presets... opens the Preset menu: 697 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
             "Record a take, then choose Use in FirstNote Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit).",
             "Save keeps the whole song in one .firstnote file. Export WAV or Export MIDI sends it to GarageBand, Logic, FL Studio or BandLab.",
-            "Check my song compares your melody with the library, the same as Check a song does.",
+            "Check this project looks at each melody track and at the whole song, and compares them with the library, the same as Check a song does.",
         ]),
         ("What the results mean", [
             "VERY CLOSE (80% and up): a stretch of your tune is almost the same as an existing song. Change it.",
@@ -1916,6 +1936,34 @@ class App:
         finally:
             lib.close()
         self._finish_check(r)
+
+    def open_musipedia(self, r):
+        from . import online
+        online.open_musipedia(r["notes"])
+        self.set_status("Opened Musipedia's melody search in your browser.")
+
+    def _check_project(self, p):
+        from . import history
+        from .checker import check_project
+        from .library import Library
+        lib = Library(self.lib_path)
+        try:
+            res = check_project(p, lib)
+        finally:
+            lib.close()
+        r = res["overall"]
+        history.add(history.entry_from(r))
+        from .notes import parsons
+        self.contour = parsons(r["notes"])
+        mel = [h for h in r["hits"] if h.kind == "melody"]
+
+        def show():
+            if self.page_name != "check":
+                self.show_page("check")
+            self.show_results(r, res["tracks"])
+            self.query.set(mel[0].title if mel else "")
+        self.ui(show)
+        self.set_status("Done. Nothing was uploaded.")
 
     def _finish_check(self, r):
         from . import history

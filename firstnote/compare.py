@@ -27,10 +27,12 @@ class MelodyMatch:
 def _step_scores(qi, ri, qr, rr):
     """Score every pair of steps at once (rows: your steps, columns: theirs).
 
-    Same interval and rhythm scores best; same direction and nearly the same size scores a little.
+    Same interval and rhythm scores best; same direction and nearly the same size scores a little; so does the same
+    step with a note moved up or down whole octaves (a copy played with an octave jump in it).
     """
     a, b = np.asarray(qi)[:, None], np.asarray(ri)[None, :]
-    near = (np.abs(a - b) == 1) | ((a != 0) & (b != 0) & (np.sign(a) == np.sign(b)) & (np.abs(a - b) <= 2))
+    near = ((np.abs(a - b) == 1) | ((a != 0) & (b != 0) & (np.sign(a) == np.sign(b)) & (np.abs(a - b) <= 2))
+            | ((a != b) & (np.abs(a - b) % 12 == 0)))
     s = np.where(a == b, 2.0, np.where(near, NEAR, MISMATCH))
     # Rhythm bonus (or penalty) only where both melodies have a rhythm value at that step.
     n, m = len(qi), len(ri)
@@ -115,4 +117,11 @@ def verdict(score):
 def ngrams(notes, n=4):
     """Interval n-grams, used by the library to find candidates fast."""
     iv = intervals(notes)
+    return {",".join(map(str, iv[k:k + n])) for k in range(len(iv) - n + 1)}
+
+
+def folded_ngrams(notes, n=4):
+    """Like ngrams, but big steps are brought back by an octave first, so a copy with a note jumped up or down an octave still finds
+    its original among the candidates (the final score treats whole-octave differences as nearly the same)."""
+    iv = [i - 12 * (1 if i > 0 else -1) if abs(i) >= 8 else i for i in intervals(notes)]
     return {",".join(map(str, iv[k:k + n])) for k in range(len(iv) - n + 1)}

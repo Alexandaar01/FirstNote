@@ -59,6 +59,37 @@ root.update()
 app.studio.levels = studio.loudness_curve(studio.render_project(p))
 app.studio.meter.set(0.78)
 shot("studio", root)
+# the mixer, with the meters caught mid-song
+import numpy as np  # noqa: E402
+app.studio_mode = "mixer"
+app.studio.mode.set("mixer")
+app.studio.set_mode()
+stems = []
+studio.render_project(p, stems=stems)
+app.studio.stem_levels = {id(t): studio.loudness_curve(x) for t, x in stems}
+root.update()
+app.studio.mixer.set_levels(1.6)
+root.update()
+shot("mixer", root)
+app.studio_mode = "edit"
+app.studio.mode.set("edit")
+app.studio.set_mode()
+root.update()
+# the Write notes page with a drums part and a second sound
+from firstnote import write_page  # noqa: E402
+app.write_parts = [write_page.Part("notes", "Lead", "flute", "E4 G4 B4:2 A4 G4 E4:2 | C4+E4+G4:2 D4+F#4+A4:2"),
+                   write_page.Part("notes", "Bass", "synth_bass", "C2:2 G2:2 A2:2 E2:2"), write_page.Part("drums")]
+studio.apply_drum_preset(app.write_parts[2].track, "Backbeat", 16)
+app.write_active, app.write_bound = 0, None
+app.write_scale.set("Major") if hasattr(app, "write_scale") else None
+app.show_page("write")
+root.update()
+app.write_scale.set("Major")
+app.show_page("write")
+root.update()
+shot("write", root)
+app.show_page("studio")
+root.update()
 app.studio.open_sounds(lead)
 root.update()
 win = app.studio.browser

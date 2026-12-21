@@ -107,17 +107,17 @@ class StudioPage:
         row.pack(fill="x")
         self.play_btn = FlatButton(row, "Play", self.toggle_play, a)
         self.play_btn.pack(side="left")
-        FlatButton(row, "Stop", self.stop, a, kind="secondary").pack(side="left", padx=8)
+        FlatButton(row, "Stop", self.stop, a, kind="secondary").pack(side="left", padx=6)
         FlatButton(row, "Undo", self.undo, a, kind="secondary").pack(side="left")
-        self.clock = tk.Label(row, text="1 . 1", width=7, font=a.f_lcd, bg=c["entry"], fg=c["accent"], pady=5, highlightthickness=1, highlightbackground=c["line"])
-        self.clock.pack(side="left", padx=(14, 8))
+        self.clock = tk.Label(row, text="1 . 1", width=6, font=a.f_lcd, bg=c["entry"], fg=c["accent"], pady=5, highlightthickness=1, highlightbackground=c["line"])
+        self.clock.pack(side="left", padx=(10, 6))
         from .widgets import LevelMeter
-        self.meter = LevelMeter(row, a, width=60)
+        self.meter = LevelMeter(row, a, width=44)
         self.meter.pack(side="left", padx=(0, 8))
         a.label(row, "Tempo", "small").pack(side="left")
         self.bpm = tk.StringVar(value=f"{p.bpm:g}")
-        e = a.entry(row, self.bpm, width=5)
-        e.pack(side="left", padx=(6, 14), ipady=3)
+        e = a.entry(row, self.bpm, width=4)
+        e.pack(side="left", padx=(6, 10), ipady=3)
         self.tempo_entry = e
         e.bind("<Return>", lambda ev: (self.set_tempo(), a.root.focus_set()))
         e.bind("<FocusOut>", lambda ev: self.set_tempo())
@@ -127,17 +127,19 @@ class StudioPage:
         seg.pack(side="left", padx=(6, 0))
         self.bar_chips = {}
         for n in studio.BAR_CHOICES:
-            chip = tk.Label(seg, text=str(n), width=3, cursor="hand2", font=a.f_small, pady=3)
+            chip = tk.Label(seg, text=str(n), width=2, cursor="hand2", font=a.f_small, pady=3)
             chip.pack(side="left", padx=1)
             chip.bind("<Button-1>", lambda e, k=n: (self.bars.set(k), self.set_bars()))
             self.bar_chips[n] = chip
         self.bars.trace_add("write", lambda *_: self.paint_bar_chips())
         self.paint_bar_chips()
-        a.label(row, "Swing", "small").pack(side="left", padx=(14, 0))
+        a.label(row, "Swing", "small").pack(side="left", padx=(10, 0))
         from .widgets import FlatSlider
         self.swing_label = tk.Label(row, text=f"{p.swing * 100:.0f}%", width=4, font=a.f_small, bg=c["card"], fg=c["muted"])
-        FlatSlider(row, a, 0, 50, p.swing * 100, self.set_swing, width=70, on_press=self.edit).pack(side="left", padx=(4, 0))
+        FlatSlider(row, a, 0, 50, p.swing * 100, self.set_swing, width=56, on_press=self.edit).pack(side="left", padx=(4, 0))
         self.swing_label.pack(side="left")
+        self.mode = tk.StringVar(value=getattr(a, "studio_mode", "edit"))
+        a.segment(row, (("edit", "Edit"), ("mixer", "Mixer")), self.mode, self.set_mode).pack(side="right")
 
         cols = tk.Frame(a.main, bg=c["bg"])
         cols.pack(fill="both", expand=True)
@@ -149,6 +151,11 @@ class StudioPage:
         self.left = left
         self.build_tracks()
         self.editor_card = a.card(right, pady=(0, 0))
+        self.build_editor()
+
+    def set_mode(self):
+        """Switch the right-hand panel between the note editor and the mixer."""
+        self.app.studio_mode = self.mode.get()
         self.build_editor()
 
     def paint_bar_chips(self):
@@ -221,7 +228,7 @@ class StudioPage:
         FlatButton(box, "Master effects" + (f" ({n})" if n else ""), lambda: self.open_rack("master"), a, kind="secondary").pack(fill="x", pady=(0, 4))
         if sum(1 for t in self.p.tracks if t.kind == "audio" and t.audio is not None) >= 2:
             FlatButton(box, "Comp takes...", self.open_comp, a, kind="secondary").pack(fill="x", pady=(0, 4))
-        FlatButton(box, "Check my song", self.check_song, a).pack(fill="x", pady=(2, 2))
+        FlatButton(box, "Check this project", self.check_song, a).pack(fill="x", pady=(2, 2))
 
     def slider(self, parent, t):
         """A small volume slider for a track."""
@@ -237,6 +244,12 @@ class StudioPage:
         for w in self.editor_card.winfo_children():
             w.destroy()
         t = self.track()
+        self.mixer = None
+        if getattr(a, "studio_mode", "edit") == "mixer":
+            from .mixer_page import MixerView
+            self.canvas = None
+            self.mixer = MixerView(self, self.editor_card)
+            return
         head = tk.Frame(self.editor_card, bg=c["card"])
         head.pack(fill="x")
         a.label(head, t.name, "h2").pack(side="left")
@@ -729,6 +742,9 @@ class StudioPage:
     def set_volume(self, t, value):
         t.volume = int(float(value)) / 100
         self.app.project_dirty = True
+        mixer = getattr(self, "mixer", None)
+        if mixer is not None and id(t) in mixer.faders:
+            mixer.faders[id(t)].set(t.volume * 100)
 
     def flip(self, t, attr):
         self.edit()
@@ -808,9 +824,11 @@ class StudioPage:
             return
         from .notation import play_samples
         self.set_tempo()
-        y = studio.render_project(self.p)
+        stems = []
+        y = studio.render_project(self.p, stems=stems)
         play_samples(y)
         self.levels = studio.loudness_curve(y)
+        self.stem_levels = {id(t): studio.loudness_curve(x) for t, x in stems}
         self.play_started = time.time()
         self.play_len = len(y) / studio.SR
         self.tick()
@@ -828,6 +846,8 @@ class StudioPage:
         try:
             self.clock.config(text="1 . 1")
             self.meter.set(0)
+            if getattr(self, "mixer", None) is not None:
+                self.mixer.silence()
         except (AttributeError, tk.TclError):
             pass
         if self.canvas is not None and getattr(self, "playhead", None):
@@ -852,6 +872,8 @@ class StudioPage:
         lv = getattr(self, "levels", None)
         if lv is not None and len(lv):
             self.meter.set(float(lv[min(len(lv) - 1, int(now / studio.LEVEL_HOP))]))
+        if getattr(self, "mixer", None) is not None:
+            self.mixer.set_levels(now)
         self.clock.config(text=f"{int(whole // 16) + 1} . {int(whole % 16 // 4) + 1}")
         if self.canvas is not None:
             steps, x0, sw = self.geometry()
@@ -947,5 +969,5 @@ class StudioPage:
             messagebox.showinfo("Check my song", "Add at least 5 notes to a melody track so there is a phrase to compare.")
             return
         a.show_page("check")
-        a.set_status("Comparing your song with the library...")
-        a.background(a._check_notes, notes, self.p.bpm, studio.drum_pattern(self.p), "Your FirstNote Studio song")
+        a.set_status("Comparing each track and the whole song with the library...")
+        a.background(a._check_project, studio.copy_project(self.p))

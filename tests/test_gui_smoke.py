@@ -377,7 +377,7 @@ def test_studio_tracks_mixer_and_checking(app, monkeypatch):
     st.check_song()                                   # nothing to check yet
     assert shown and app.page_name == "studio"
     texts = texts_on_screen(app.main)
-    assert "Check my song" in texts and "WAV..." in texts and "Record a take" in texts
+    assert "Check this project" in texts and "WAV..." in texts and "Record a take" in texts
 
 
 def test_unsaved_studio_song_asks_before_closing(app, monkeypatch):
@@ -429,10 +429,10 @@ def test_check_my_song_uses_the_studio_melody(app, monkeypatch):
     for i, pit in enumerate([64, 64, 65, 67, 67, 65, 64, 62]):
         studio.toggle_note(t, i * 2, pit, 2)
     seen = {}
-    monkeypatch.setattr(app, "_check_notes", lambda notes, bpm, beat, label: seen.update(n=len(notes), label=label))
+    monkeypatch.setattr(app, "_check_project", lambda p: seen.update(n=len(studio.lead_notes(p)), tracks=len(p.tracks)))
     monkeypatch.setattr(app, "background", lambda fn, *a: fn(*a))
     app.studio.check_song()
-    assert seen == {"n": 8, "label": "Your FirstNote Studio song"}
+    assert seen == {"n": 8, "tracks": 2}
     app.project_dirty = False
 
 
@@ -1109,3 +1109,71 @@ def test_write_page_opens_a_midi_file_as_parts(app, tmp_path, monkeypatch):
     write_page.load_midi_parts(app, path)
     assert len(app.write_parts) >= 2 and all(x.kind == "notes" for x in app.write_parts)
     assert app.bpm.get() == "100"
+
+
+def test_mixer_view_has_a_strip_per_track_and_the_faders_set_the_volume(app):
+    import numpy as np
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    page.mode.set("mixer")
+    page.set_mode()
+    app.root.update()
+    assert page.mixer is not None and len(page.mixer.faders) == len(app.project.tracks)
+    t = app.project.tracks[0]
+    page.mixer.faders[id(t)].set(35, call=True)
+    assert t.volume == 0.35 and app.project_dirty
+    page.set_volume(t, 60)                                          # the track list's slider moves the mixer's fader too
+    assert page.mixer.faders[id(t)].value == 60
+    page.stem_levels = {id(t): np.array([0.2, 0.9])}
+    page.levels = np.array([0.5, 0.7])
+    page.mixer.set_levels(0.05)
+    assert page.mixer.meters[id(t)].level > 0.8 and page.mixer.master_meter.level > 0.6
+    page.mixer.silence()
+    assert page.mixer.meters[id(t)].level == 0
+    page.mode.set("edit")
+    page.set_mode()
+    assert page.mixer is None and page.canvas is not None
+    app.studio_mode = "edit"
+
+
+def test_render_project_can_hand_back_each_track_at_its_level_in_the_mix():
+    import numpy as np
+    from firstnote import studio
+    p = studio.new_project()
+    studio.toggle_note(p.tracks[0], 0, 60, 4)
+    studio.toggle_drum(p.tracks[1], "kick", 0)
+    stems = []
+    y = studio.render_project(p, stems=stems)
+    assert [t.kind for t, _x in stems] == ["melody", "drums"]
+    total = sum(np.pad(x, (0, len(y) - len(x))) for _t, x in stems)
+    assert np.allclose(total, y, atol=1e-3)                          # the stems add up to the finished mix (no master effects)
+
+
+def test_check_results_show_the_by_track_list_and_a_musipedia_button_that_opens_only_on_click(app, monkeypatch):
+    from firstnote import compare, notation
+    from firstnote.checker import check_notes
+    from firstnote.library import Library
+    opened = []
+    monkeypatch.setattr("webbrowser.open", lambda url: opened.append(url))
+    notes = notation.parse_melody("E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4", 120)
+    lib = Library(app.lib_path)
+    lib.add("Ode to Joy", notes)
+    lib.db.commit()
+    r = check_notes(notes, None, 120, lib, "Song")
+    lib.close()
+    app.show_page("check")
+    app.show_results(r, [("Melody", r), ("Other", r)])
+    app.root.update()
+    texts = []
+
+    def walk(w):
+        for ch in w.winfo_children():
+            if ch.winfo_class() == "Label":
+                texts.append(ch.cget("text"))
+            walk(ch)
+    walk(app.results)
+    assert "BY TRACK" in texts and any("Ode to Joy" in t for t in texts)
+    assert opened == []                                              # nothing opens until you click
+    app.open_musipedia(r)
+    assert opened and opened[0].startswith("https://www.musipedia.org/contour/")

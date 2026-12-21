@@ -1,10 +1,10 @@
 # Resume here
 
-**Not paused: work is running (Alex said "continue" on 2026-12-21).** If you are resuming from a pause, read this first.
+**PAUSED by Alex on 2026-12-21 18:27 UTC ("pause my usage is up"). Do not publish or start new versions until he says continue.** Exact state below. If you are resuming from a pause, read this first.
 
 ## State
 - **Public latest: 0.15.1** (0.15.0 passed the Mac check but was held back; 0.14.0 was also never public).
-- **0.16.0 is built and goes through the gate now:** smooth logo (vector on Mac, exact-size picture elsewhere), rhythm-only search + match timeline, piano roll polish. Steps: push (release.yml builds the pre-release; if a GitHub Mac job never starts, re-dispatch release.yml) -> Mac check (reuse a download if the checksum matches; keep one test folder; trash old FirstNote copies) -> decision card -> publish dispatch.
+- **0.16.0 is pushed (commit ee73211) and its GitHub pre-release build was running when paused (release run 50868884950: Linux and Windows building, the Mac job queued). NEXT STEPS on continue: (1) check that run finished green on all 3 (if the Mac job never starts or gets cancelled, re-dispatch release.yml); (2) Mac check via Remote Control on the official download (reuse ~/Documents/FirstNote-test-0.15.1 only for the old version; download 0.16.0 into FirstNote-test-0.16.0, trash the 0.15.1 folder after it passes; also check the logo in the top bar is smooth and the Studio fits at 1040x740); (3) decision card, then publish dispatch; (4) then 0.17.0 (docked Studio shell, right-click menus, Denoise; see the research plan at the end of ROADMAP.md).** What 0.16.0 is: smooth logo (vector on Mac, exact-size picture elsewhere), rhythm-only search + match timeline, piano roll polish. Steps: push (release.yml builds the pre-release; if a GitHub Mac job never starts, re-dispatch release.yml) -> Mac check (reuse a download if the checksum matches; keep one test folder; trash old FirstNote copies) -> decision card -> publish dispatch.
 - **Moved to 0.17.0:** the stereo engine, channel rack, patterns and playlist. Chord-progression similarity is not possible with melody-only library data (see ROADMAP). The plan to 0.20.1 is in ROADMAP.md.
 - Alex's standing asks: every version looks visibly different and better (before/after shots in notes); originality check improves every version with real numbers (`python tools/accuracy.py`); Musipedia only as a browser link (API only with its owner's OK).
 

@@ -65,6 +65,21 @@ def note(version):
     return "\n".join(lines) + "\n\n"
 
 
+def put_in_body(body, version):
+    """Returns the release notes with the known-issues block added or replaced."""
+    note_text = note(version)
+    if START in body and END in body:
+        a, b = body.index(START), body.index(END) + len(END)
+        return body[:a] + note_text.rstrip("\n") + body[b:]
+    if not note_text:
+        return body
+    first_open = "\n---\n"
+    if first_open in body:
+        head, tail = body.split(first_open, 1)
+        return head.rstrip() + "\n\n" + note_text.rstrip("\n") + "\n" + first_open + tail
+    return body.rstrip() + "\n\n" + note_text.rstrip("\n") + "\n"
+
+
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "notes":
         print(note(sys.argv[2]), end="")

@@ -1,14 +1,16 @@
 """Makes a tested release candidate the public release. Run only after the Mac check passed.
 
-Usage:  python tools/publish_release.py 0.13.0
-It uses the GitHub command line tool (`gh`, REST only): removes the "Test version" line from the notes, turns off
+Usage:  GitHub runs it from the \"publish\" workflow (Actions > publish > Run workflow, type the version).
+It only works on a test version (pre-release). It uses the GitHub command line tool (`gh`, REST only): removes the "Test version" line from the notes, turns off
 "pre-release" and makes it the latest release. It refuses unless the downloads for all three systems and SHA256SUMS.txt are there.
 """
 import json
 import subprocess
 import sys
 
-REPO = "Alexandaar01/FirstNote"
+import os
+
+REPO = os.environ.get("GITHUB_REPOSITORY", "Alexandaar01/FirstNote")
 NEED = ["FirstNote-Studio-macos.zip", "FirstNote-Studio-windows.zip", "FirstNote-Studio-linux.tar.gz", "SHA256SUMS.txt"]
 
 
@@ -18,6 +20,8 @@ def gh(*args, stdin=None):
 
 def main(version):
     rel = json.loads(gh(f"repos/{REPO}/releases/tags/v{version}"))
+    if not rel["prerelease"]:
+        sys.exit(f"v{version} is already public: nothing to do")
     have = {a["name"] for a in rel["assets"]}
     missing = [n for n in NEED if n not in have]
     if missing:

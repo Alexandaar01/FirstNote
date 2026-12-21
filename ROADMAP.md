@@ -145,5 +145,5 @@ Only working versions are published, and fixes happen before publishing, not aft
 1. Push the version. GitHub runs all tests, the random-click test and starts the built app on Mac, Windows (GitHub's Windows computers only) and Linux. The release is created as a **pre-release / test version** (not latest, not on the site, not offered by Update now).
 2. A Mac check runs on Alex's real Mac on that exact download (checksum, signature, --version, selfcheck, click-through, normal quit). One per version. The test copy is closed afterwards.
 3. Any bug found is fixed first (a new test version of the same number if nothing was public yet).
-4. Only then `python tools/publish_release.py X.Y.Z` makes it public.
+4. Only then the `publish` workflow (Actions > publish > Run workflow, type the version) runs `tools/publish_release.py` and makes it public. Sessions cannot edit releases themselves; GitHub's own workflows can (Alex approved this, 2026-12-21).
 5. Every known bug of every version is kept in `docs/known-issues.json` (-> KNOWN_ISSUES.md, download page, release notes). Update it every release, by system.

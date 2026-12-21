@@ -1,0 +1,20 @@
+# Makes a tested test version (pre-release) the public latest release. Started by hand, only after the Mac check passed.
+# It refuses unless the Mac, Windows and Linux downloads and SHA256SUMS.txt are all there.
+name: publish
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, for example 0.13.0"
+        required: true
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: python3 tools/publish_release.py "$VERSION"

@@ -1,0 +1,18 @@
+# Keeps the "Known issues" block in every release's notes in step with docs/known-issues.json.
+# It edits release notes only (the text between the known-issues markers).
+name: sync-release-notes
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["docs/known-issues.json", "tools/known_issues.py", "tools/sync_release_notes.py"]
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/sync_release_notes.py

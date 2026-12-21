@@ -4,7 +4,9 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
-## 0.12.0: instruments, tuning and effects
+## 0.12.1: instruments, tuning and effects (0.12.0 failed to build, this is the same release)
+
+0.12.0's downloads did not build on GitHub's Windows computer because of a mistake in one of our own tests. 0.12.1 is the same content with that fixed. Please use 0.12.1.
 
 **104 instruments, 404 presets, 4 effects (plus 8 effect presets).** This is the big instrument release.
 

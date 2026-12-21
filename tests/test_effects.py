@@ -1,5 +1,3 @@
-import os
-
 import numpy as np
 
 from firstnote import effects, studio
@@ -52,7 +50,7 @@ def test_drive_keeps_loudness_about_the_same():
     assert 0.5 < np.abs(out).max() / np.abs(y).max() < 1.6
 
 
-def test_track_tuning_moves_the_pitch_and_the_midi():
+def test_track_tuning_moves_the_pitch_and_the_midi(tmp_path):
     p = studio.new_project()
     t = p.tracks[0]
     studio.toggle_note(t, 0, 60, 4)
@@ -63,11 +61,10 @@ def test_track_tuning_moves_the_pitch_and_the_midi():
     import mido
     for tune, expect in (({}, 60), ({"octave": 1}, 72), ({"semitones": -2}, 58)):
         t.tune = tune
-        path = os.path.join(os.environ.get("TMPDIR", "/tmp"), "fx_tune_test.mid")
+        path = str(tmp_path / "fx_tune_test.mid")
         studio.to_midi(p, path)
         notes = [m.note for tr in mido.MidiFile(path).tracks for m in tr if m.type == "note_on"]
         assert notes == [expect]
-        os.remove(path)
 
 
 def test_tuning_and_effects_are_saved_and_restored(tmp_path):

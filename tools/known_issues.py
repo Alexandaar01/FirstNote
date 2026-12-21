@@ -43,15 +43,25 @@ def markdown():
         "Found a bug that is not here? Please open an issue on the project page.\n")
 
 
+START, END = "<!-- known-issues -->", "<!-- /known-issues -->"
+
+
 def note(version):
+    """The block put into a release's notes (between markers, so it can be replaced when the list changes)."""
     found = [i for i in load() if affects(i, version)]
     if not found:
         return ""
-    lines = ["> **Known issues in this version** (full list: KNOWN_ISSUES.md on the project page)"]
+    lines = [START]
+    for i in found:
+        if i["status"].startswith("Broken release"):
+            lines.append("> **This version is broken. Please use %s instead.**" % i["fixed_in"])
+            lines.append(">")
+    lines.append("> **Known issues in this version** (full list: KNOWN_ISSUES.md on the project page)")
     for i in found:
         lines.append("> - %s: %s. **%s.**" % (
             ", ".join(i["systems"]), i["problem"].rstrip("."),
             "Fixed in " + i["fixed_in"] if i["status"].startswith("Fixed") else i["status"]))
+    lines.append(END)
     return "\n".join(lines) + "\n\n"
 
 

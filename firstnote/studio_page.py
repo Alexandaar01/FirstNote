@@ -8,7 +8,7 @@ import time
 import tkinter as tk
 from tkinter import filedialog, messagebox
 
-from . import studio
+from . import instruments, studio
 
 ZOOMS = (1, 2, 4, 8)      # how many bars the editor can show at once
 ROWS = 30                 # two and a half octaves of piano-roll rows
@@ -165,11 +165,10 @@ class StudioPage:
             l2 = tk.Frame(strip, bg=strip["bg"])
             l2.pack(fill="x", pady=(4, 0))
             if t.kind == "melody":
-                var = tk.StringVar(value=t.sound)
-                menu = tk.OptionMenu(l2, var, *studio.SOUNDS, command=lambda v, tr=t: self.set_sound(tr, v))
-                menu.config(font=a.f_small, bg=c["entry"], fg=c["text"], highlightthickness=0, relief="flat",
-                            activebackground=c["card2"], activeforeground=c["text"], width=6)
-                menu.pack(side="left")
+                pick = tk.Label(l2, text=instruments.label(t.sound), width=14, anchor="w", padx=6, pady=3, cursor="hand2",
+                                font=a.f_small, bg=c["entry"], fg=c["text"])
+                pick.pack(side="left", padx=(0, 6))
+                pick.bind("<Button-1>", lambda e, tr=t: self.open_sounds(tr))
             self.slider(l2, t)
 
     def slider(self, parent, t):
@@ -367,6 +366,113 @@ class StudioPage:
         self.edit()
         t.sound = value
         self.hear(60, value)
+
+    def open_sounds(self, t):
+        """The sound browser: category, instrument and preset side by side."""
+        a, c = self.app, self.app.c
+        from .gui import FlatButton
+        if getattr(self, "browser", None) is not None:
+            self.browser.destroy()
+        win = self.browser = tk.Toplevel(a.root, bg=c["bg"])
+        win.title(f"Sound for {t.name}")
+        win.transient(a.root)
+        win.protocol("WM_DELETE_WINDOW", win.destroy)
+        body = tk.Frame(win, bg=c["card"], padx=18, pady=16)
+        body.pack(fill="both", expand=True, padx=10, pady=10)
+        a.label(body, "Choose a sound", "h2").pack(anchor="w")
+        a.label(body, "Click a preset to hear it. Press Use this sound (or double-click) to keep it.", "small").pack(anchor="w", pady=(2, 10))
+        cols = tk.Frame(body, bg=c["card"])
+        cols.pack(fill="both", expand=True)
+        boxes = []
+        for title, width in (("Group", 18), ("Instrument", 18), ("Preset", 16)):
+            col = tk.Frame(cols, bg=c["card"])
+            col.pack(side="left", padx=(0, 10))
+            a.label(col, title, "small").pack(anchor="w")
+            lb = tk.Listbox(col, width=width, height=12, exportselection=False, font=a.f_body, bg=c["entry"], fg=c["text"],
+                            selectbackground=c["accent"], selectforeground="#ffffff", highlightthickness=0, relief="flat", activestyle="none")
+            lb.pack()
+            boxes.append(lb)
+        groups, insts, presets = boxes
+        name, preset = instruments.split(t.sound)
+        state = {"inst": name, "preset": preset}
+        for cat in instruments.CATEGORIES:
+            groups.insert("end", cat)
+
+        def names_in(cat):
+            return [k for k, v in instruments.INSTRUMENTS.items() if v["cat"] == cat]
+
+        def fill_instruments(_=None):
+            sel = groups.curselection()
+            if not sel:
+                return
+            insts.delete(0, "end")
+            for k in names_in(instruments.CATEGORIES[sel[0]]):
+                insts.insert("end", instruments.INSTRUMENTS[k]["name"])
+            presets.delete(0, "end")
+
+        def fill_presets(_=None):
+            sel, g = insts.curselection(), groups.curselection()
+            if not sel or not g:
+                return
+            state["inst"] = names_in(instruments.CATEGORIES[g[0]])[sel[0]]
+            presets.delete(0, "end")
+            for p in instruments.INSTRUMENTS[state["inst"]]["presets"]:
+                presets.insert("end", p)
+            presets.selection_set(0)
+            choose()
+
+        def choose(_=None):
+            sel = presets.curselection()
+            if sel:
+                state["preset"] = list(instruments.INSTRUMENTS[state["inst"]]["presets"])[sel[0]]
+                self.hear_phrase(self.sound_name(state))
+
+        def use(_=None):
+            self.set_sound_silently(t, self.sound_name(state))
+            win.destroy()
+            a.show_page("studio")
+
+        groups.bind("<<ListboxSelect>>", fill_instruments)
+        insts.bind("<<ListboxSelect>>", fill_presets)
+        presets.bind("<<ListboxSelect>>", choose)
+        presets.bind("<Double-Button-1>", use)
+        self.browser_use = use
+        self.browser_state = state
+        row = tk.Frame(body, bg=c["card"])
+        row.pack(fill="x", pady=(12, 0))
+        FlatButton(row, "Use this sound", use, a).pack(side="left")
+        FlatButton(row, "Hear it again", lambda: self.hear_phrase(self.sound_name(state)), a, kind="secondary").pack(side="left", padx=8)
+        FlatButton(row, "Cancel", win.destroy, a, kind="secondary").pack(side="right")
+        groups.selection_set(instruments.CATEGORIES.index(instruments.INSTRUMENTS[name]["cat"]))
+        fill_instruments()
+        insts.selection_set(names_in(instruments.INSTRUMENTS[name]["cat"]).index(name))
+        presets.delete(0, "end")
+        for p in instruments.INSTRUMENTS[name]["presets"]:
+            presets.insert("end", p)
+        presets.selection_set(list(instruments.INSTRUMENTS[name]["presets"]).index(preset))
+
+    @staticmethod
+    def sound_name(state):
+        return state["inst"] if state["preset"] == "Default" else f"{state['inst']}/{state['preset']}"
+
+    def set_sound_silently(self, t, value):
+        self.edit()
+        t.sound = value
+
+    def hear_phrase(self, sound):
+        """A short arpeggio so you can judge a sound."""
+        if self.play_started is not None:
+            return
+        import numpy as np
+        from .notation import play_samples
+        notes = [60, 64, 67, 72]
+        y = np.zeros(int(1.6 * studio.SR), np.float32)
+        for i, pitch in enumerate(notes):
+            snd = studio.synth_note(pitch, 0.5, sound)
+            at = int(i * 0.28 * studio.SR)
+            m = min(len(snd), len(y) - at)
+            y[at:at + m] += 0.45 * snd[:m]
+        play_samples(y, "firstnote_note.wav")
 
     def set_volume(self, t, value):
         t.volume = int(float(value)) / 100

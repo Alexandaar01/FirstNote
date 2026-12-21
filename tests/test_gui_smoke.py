@@ -487,3 +487,46 @@ def test_space_bar_in_the_tempo_box_does_not_play(app, monkeypatch):
     entry[0].event_generate("<space>")
     app.root.update()
     assert app.studio.play_started is None
+
+
+def test_sound_browser_picks_an_instrument_and_preset(app, monkeypatch):
+    from firstnote import instruments
+    heard = []
+    monkeypatch.setattr("firstnote.studio_page.StudioPage.hear_phrase", lambda self, s: heard.append(s))
+    app.show_page("studio")
+    app.root.update()
+    t = app.project.tracks[0]
+    app.studio.open_sounds(t)
+    app.root.update()
+    win = app.studio.browser
+    lbs = []
+
+    def find(w):
+        for ch in w.winfo_children():
+            if ch.winfo_class() == "Listbox":
+                lbs.append(ch)
+            find(ch)
+    find(win)
+    groups, insts, presets = lbs
+    assert groups.get(0) == instruments.CATEGORIES[0] and insts.size() >= 3
+    groups.selection_clear(0, "end")
+    groups.selection_set(instruments.CATEGORIES.index("Mallets"))
+    groups.event_generate("<<ListboxSelect>>")
+    app.root.update()
+    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box"]
+    insts.selection_set(0)
+    insts.event_generate("<<ListboxSelect>>")
+    app.root.update()
+    presets.selection_clear(0, "end")
+    presets.selection_set(1)
+    presets.event_generate("<<ListboxSelect>>")
+    app.root.update()
+    assert heard[-1] == "bell/Church"
+    app.studio.browser_use()
+    app.root.update()
+    assert app.project.tracks[0].sound == "bell/Church"
+    assert "Bell - Church" in texts_on_screen(app.main)
+    app.studio.undo()
+    app.root.update()
+    assert app.project.tracks[0].sound == "piano"
+    app.project_dirty = False

@@ -52,9 +52,9 @@ Where "Apps" shows initials: L = Logic Pro, F = FL Studio, G = GarageBand, B = B
 
 | Feature | Apps | FirstNote |
 |---|---|---|
-| Built-in piano | LG | **Done 0.7.0** (plus soft and pluck sounds), richer piano in v0.9.0 |
-| Many built-in instruments (keys, bass, strings, pads, leads...) | LFGB | v0.9.0 (12+ original synthesized instruments) |
-| Presets for every instrument, categorised, searchable | LFGB | v0.9.0 and v0.21.0 (tags, favourites) |
+| Built-in piano | LG | **Done 0.7.0**, richer modelled piano with presets **0.9.0** |
+| Many built-in instruments (keys, bass, strings, pads, leads...) | LFGB | **Done 0.9.0** (19 original synthesized instruments in 7 groups) |
+| Presets for every instrument, categorised | LFGB | **Done 0.9.0** (60+ presets, sound browser); search, tags and favourites v0.21.0 |
 | Synthesizer you can shape (oscillators, filters, envelopes, LFOs) | LF | v0.10.0 (original "sound designer") |
 | FM / wavetable / resynthesis engines | LF | v0.10.0 simple oscillator mixes and FM; wavetable only if tests show it is fast enough |
 | Drum machine with kits and per-pad control | LFG | v0.11.0 (original synthesized kits) |

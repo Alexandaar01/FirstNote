@@ -4,6 +4,31 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.9.0: 19 instruments and over 60 sounds
+
+The Studio now has a proper instrument shelf, all made by FirstNote's own code: no recordings, no sample packs, nothing borrowed.
+
+**What's new**
+- **19 built-in instruments in 7 groups**, each with several presets (over 60 sounds in all):
+  - **Keys:** Piano, Electric piano, Organ
+  - **Plucked:** Clav, Pluck (with Harp and Guitar-style presets)
+  - **Bass:** Sub bass, Synth bass, Plucked bass
+  - **Strings and pads:** Strings, Warm pad, Glass pad
+  - **Leads:** Square lead, Saw lead, Soft lead
+  - **Mallets:** Bell, Marimba, Music box
+  - **Winds and brass:** Brass, Flute
+- **A sound browser.** Click the sound name on any melody track to open it: pick a group, an instrument and a preset. Each preset plays a short phrase as soon as you click it. **Use this sound** (or double-click) keeps it, and Undo brings the old one back.
+- **All instruments are about equally loud**, so switching sounds doesn't make your song jump in volume. Pads and strings fade in and out gently, bells ring out, basses stay round.
+- **Your MIDI export now tells your DAW which instrument you chose** (for example, Strings becomes General MIDI strings), so it opens with a sensible sound.
+- Songs from 0.7.0 and 0.8.0 open exactly as before.
+
+**Still true**
+- Your music never leaves your computer. The internet is only used when you click Add, Update, Search or Check for updates. Nothing records unless you click Start.
+
+**Checked before release:** a full check was run before publishing, with 194 automated tests passing. New tests check that every one of the 60+ sounds is clean and not clipped at low, middle and high notes, that instruments are about equally loud, that a sample of them come out in tune (the app's own listening engine hears back the right notes), that old song files and old sound names still work, that presets are saved in songs and sent in MIDI, that a busy 8-bar song renders quickly, and that the sound browser works in the real window.
+
+**Windows testing:** Windows was tested on GitHub's Windows computers only (full tests, the Studio click-through, and starting the built FirstNote.exe), not on a personal PC. The Mac version is checked on a real Mac right after it is built.
+
 ## 0.8.0: the Studio gets its own workspace
 
 The Studio now takes over the whole window, like a proper music program, and it is easier to drive from the keyboard.

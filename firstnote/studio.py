@@ -20,15 +20,15 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .audio import SAMPLE_RATE, AudioError
+from . import instruments
 from .notes import Note
 
 SR = SAMPLE_RATE
 MAX_TRACKS = 6
 BAR_CHOICES = (1, 2, 4, 8)
-SOUNDS = ("piano", "soft", "square", "saw", "pluck")
+SOUNDS = tuple(instruments.INSTRUMENTS)
 DRUMS = ("kick", "snare", "hat", "clap")
 GM_DRUM = {"kick": 36, "snare": 38, "hat": 42, "clap": 39}
-GM_PROGRAM = {"piano": 0, "soft": 88, "square": 80, "saw": 81, "pluck": 45}
 EXTENSION = ".firstnote"
 FORMAT = 1
 
@@ -88,7 +88,7 @@ def add_track(p, kind="melody", name=None, audio=None):
         t = Track(name or "Recording", "audio", audio=audio)
     else:
         n = sum(1 for t in p.tracks if t.kind == "melody") + 1
-        t = Track(name or f"Melody {n}", "melody", SOUNDS[(n - 1) % len(SOUNDS)])
+        t = Track(name or f"Melody {n}", "melody", ("piano", "synth_bass", "strings", "square_lead", "bell", "pluck")[(n - 1) % 6])
     p.tracks.append(t)
     return t
 
@@ -149,34 +149,9 @@ def toggle_drum(t, drum, step):
 
 # ---------------------------------------------------------------- sounds
 
-def _midi_hz(pitch):
-    return 440.0 * 2 ** ((pitch - 69) / 12)
-
-
 def synth_note(pitch, seconds, sound="piano", sr=SR):
-    """One note as float32 samples."""
-    n = max(1, int(seconds * sr))
-    t = np.arange(n) / sr
-    f = _midi_hz(pitch)
-    ph = 2 * np.pi * f * t
-    if sound == "square":
-        tone = np.sign(np.sin(ph)) * 0.5
-        env = np.exp(-0.8 * t)
-    elif sound == "saw":
-        tone = (2 * ((f * t) % 1.0) - 1) * 0.5
-        env = np.exp(-0.8 * t)
-    elif sound == "soft":
-        tone = np.sin(ph) + 0.2 * np.sin(2 * ph)
-        env = np.minimum(1, t / 0.04)
-    elif sound == "pluck":
-        tone = sum(np.sin(k * ph) / k for k in range(1, 7)) * 0.5
-        env = np.exp(-6.0 * t)
-    else:  # piano-ish
-        tone = np.sin(ph) + 0.4 * np.sin(2 * ph) + 0.15 * np.sin(3 * ph)
-        env = np.exp(-2.0 * t)
-    attack = np.minimum(1, t / 0.008)
-    release = np.minimum(1, np.maximum(0, (seconds - t)) / 0.03)
-    return (tone * env * attack * release).astype(np.float32)
+    """One note as float32 samples (see instruments.py)."""
+    return instruments.synth_note(int(pitch), round(float(seconds), 4), sound, sr)
 
 
 _drum_cache = {}
@@ -359,7 +334,7 @@ def to_midi(p, path):
                 events.append(((s + ln) * step, 0, pitch))
             tr = mido.MidiTrack()
             tr.append(mido.MetaMessage("track_name", name=t.name[:40]))
-            tr.append(mido.Message("program_change", channel=ch, program=GM_PROGRAM.get(t.sound, 0), time=0))
+            tr.append(mido.Message("program_change", channel=ch, program=instruments.program(t.sound), time=0))
             last = 0
             for tick, on, pitch in sorted(events):  # note-offs sort before note-ons at the same time
                 tr.append(mido.Message("note_on" if on else "note_off", channel=ch, note=int(pitch),
@@ -417,7 +392,7 @@ def save_project(p, path):
 
 def _clean_track(d, steps):
     kind = d.get("kind") if d.get("kind") in ("melody", "drums", "audio") else "melody"
-    t = Track(str(d.get("name", "Track"))[:40], kind, d.get("sound") if d.get("sound") in SOUNDS else "piano",
+    t = Track(str(d.get("name", "Track"))[:40], kind, d.get("sound") if instruments.valid(d.get("sound")) else "piano",
               min(1.0, max(0.0, float(d.get("volume", 0.8)))), bool(d.get("mute")), bool(d.get("solo")))
     if kind == "melody":
         for s, pit, ln in d.get("notes", []):

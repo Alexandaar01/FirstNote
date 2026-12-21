@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="icon.png">
-<title>FirstNote: check your melodies before you release them</title>
+<title>FirstNote Studio: make music and check your melodies</title>
 <style>
   :root { --bg:#0f1115; --card:#181b22; --text:#e8e9ec; --muted:#9aa0ab; --accent:#7c9cff; }
   @media (prefers-color-scheme: light) { :root { --bg:#f6f7f9; --card:#fff; --text:#16181d; --muted:#5c6370; --accent:#3557d6; } }
@@ -26,7 +26,7 @@
 </head>
 <body>
 <main>
-  <h1><img src="icon.png" alt="" width="56" height="56" style="vertical-align:middle;border-radius:12px;margin-right:12px">FirstNote</h1>
+  <h1><img src="icon.png" alt="" width="56" height="56" style="vertical-align:middle;border-radius:12px;margin-right:12px">FirstNote Studio</h1>
   <p class="lead">Check your beats and melodies for likeness to existing songs, before you release them. Runs entirely on your own computer.</p>
 
   <div class="card" id="latest">
@@ -36,11 +36,11 @@
 
   <div class="card" id="firstopen">
     <strong>First time opening it?</strong>
-    <p class="meta">FirstNote is free and not signed with a paid certificate, so your computer may warn about an
+    <p class="meta">FirstNote Studio is free and not signed with a paid certificate, so your computer may warn about an
     unverified developer. The app is safe: all its code is public. Do this once:</p>
-    <p class="meta"><strong>Mac:</strong> unzip, drag FirstNote to Applications, then open Terminal, type <code>xattr -cr </code> (with a space), drag FirstNote into the Terminal window and press Return. Now open it. (Or: System Settings &gt; Privacy &amp; Security &gt; <em>Open Anyway</em>.)<br>
-    <strong>Windows:</strong> unzip, double-click FirstNote.exe, click <em>More info</em>, then <em>Run anyway</em>.<br>
-    <strong>Linux:</strong> unpack, run <code>chmod +x FirstNote</code>, then <code>./FirstNote</code>.<br>
+    <p class="meta"><strong>Mac:</strong> unzip, drag FirstNote Studio to Applications, then open Terminal, type <code>xattr -cr </code> (with a space), drag FirstNote Studio into the Terminal window and press Return. Now open it. (Or: System Settings &gt; Privacy &amp; Security &gt; <em>Open Anyway</em>.)<br>
+    <strong>Windows:</strong> unzip, double-click FirstNote-Studio.exe, click <em>More info</em>, then <em>Run anyway</em>.<br>
+    <strong>Linux:</strong> unpack, run <code>chmod +x FirstNote-Studio</code>, then <code>./FirstNote-Studio</code>.<br>
     <strong>Check your download:</strong> each version has a <code>SHA256SUMS.txt</code> file with the fingerprint of
     every download <span id="sums"></span>. <a id="help" href="#">Step-by-step help and how to check it</a>.</p>
     <p class="meta">Removing these warnings completely needs paid Apple and Windows certificates. That is an optional
@@ -71,7 +71,7 @@ const host = location.hostname.split(".")[0];
 const repoName = location.pathname.split("/").filter(Boolean)[0] || "firstnote";
 const repo = `${host}/${repoName}`;
 document.getElementById("source").href = `https://github.com/${repo}`;
-document.getElementById("help").href = `https://github.com/${repo}#opening-firstnote-for-the-first-time`;
+document.getElementById("help").href = `https://github.com/${repo}#opening-firstnote-studio-for-the-first-time`;
 
 const LABELS = [["macos", "Download for Mac"], ["windows", "Download for Windows"], ["linux", "Download for Linux"]];
 

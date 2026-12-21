@@ -84,9 +84,9 @@ def test_leftover_download_files_are_cleaned_up():
 # ---------- updating in place ----------
 
 def test_app_location_for_each_system():
-    assert updater.app_location("/Applications/FirstNote.app/Contents/MacOS/FirstNote", "darwin") == "/Applications/FirstNote.app"
-    assert updater.app_location("/opt/FirstNote", "linux") == "/opt/FirstNote"
-    assert updater.app_location("/not/a/bundle/FirstNote", "darwin") is None
+    assert updater.app_location("/Applications/FirstNote Studio.app/Contents/MacOS/FirstNote Studio", "darwin") == "/Applications/FirstNote Studio.app"
+    assert updater.app_location("/opt/FirstNote-Studio", "linux") == "/opt/FirstNote-Studio"
+    assert updater.app_location("/not/a/bundle/FirstNote-Studio", "darwin") is None
     assert updater.app_location() is None                     # running from source: not an installed app
 
 
@@ -108,10 +108,10 @@ def test_unpack_refuses_files_that_climb_out_of_the_folder(tmp_path):
 
 
 def test_unpack_linux_archive(tmp_path):
-    (tmp_path / "FirstNote").write_text("new")
-    t = tmp_path / "FirstNote-linux.tar.gz"
+    (tmp_path / "FirstNote-Studio").write_text("new")
+    t = tmp_path / "FirstNote-Studio-linux.tar.gz"
     with tarfile.open(t, "w:gz") as tf:
-        tf.add(tmp_path / "FirstNote", arcname="FirstNote")
+        tf.add(tmp_path / "FirstNote-Studio", arcname="FirstNote-Studio")
     new = updater.unpack(str(t), str(tmp_path / "out"))
     assert open(new).read() == "new"
 
@@ -161,3 +161,20 @@ def test_check_full_reports_the_checksum_file(monkeypatch):
     monkeypatch.setattr(updater.urllib.request, "urlopen", lambda *a, **k: Resp(json.dumps(release).encode()))
     found = updater.check_full(current="0.1.0")
     assert found["version"] == "v9.0.0" and found["sums_url"] == "https://example.org/sums" and found["asset"]
+
+
+def test_unpack_still_finds_an_app_with_the_old_name(tmp_path):
+    (tmp_path / "FirstNote").write_text("old name")
+    t = tmp_path / "x.tar.gz"
+    with tarfile.open(t, "w:gz") as tf:
+        tf.add(tmp_path / "FirstNote", arcname="FirstNote")
+    assert open(updater.unpack(str(t), str(tmp_path / "out"))).read() == "old name"
+
+
+def test_unpack_complains_plainly_when_the_app_is_missing(tmp_path):
+    (tmp_path / "readme.txt").write_text("x")
+    t = tmp_path / "x.tar.gz"
+    with tarfile.open(t, "w:gz") as tf:
+        tf.add(tmp_path / "readme.txt", arcname="readme.txt")
+    with pytest.raises(RuntimeError):
+        updater.unpack(str(t), str(tmp_path / "out"))

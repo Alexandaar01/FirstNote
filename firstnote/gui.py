@@ -165,7 +165,7 @@ class App:
         self.came_from = "check"
         self.project = None            # the Studio song (made when the Studio page first opens)
         self.studio = None
-        root.title(f"FirstNote {__version__}")
+        root.title(f"FirstNote Studio {__version__}")
         set_window_icon(root, *settings.palette_colors(self.prefs))
         root.geometry("1060x760")
         root.minsize(1040, 740)
@@ -318,10 +318,10 @@ class App:
         if getattr(self, "header_icon", None):
             cv.create_image(24, 18, image=self.header_icon, anchor="nw")
         left = 104 if getattr(self, "header_icon", None) else 30
-        cv.create_text(left, 40, text="FirstNote", anchor="w", fill="#ffffff", font=self.f_title)
+        cv.create_text(left, 40, text="FirstNote Studio", anchor="w", fill="#ffffff", font=self.f_title)
         cv.create_text(left + 2, 76, text="Make sure your music is all yours.", anchor="w", fill="#f2f0ff", font=self.f_body)
         # The version, in a clear label right beside the name.
-        x = left + self.f_title.measure("FirstNote") + 14
+        x = left + self.f_title.measure("FirstNote Studio") + 14
         chip = f"Version {__version__}"
         rounded(cv, x, 28, x + self.f_small.measure(chip) + 24, 54, 13, fill=mix(c["accent"], "#ffffff", 0.25), outline="")
         cv.create_text(x + 12, 41, text=chip, anchor="w", fill="#ffffff", font=self.f_button)
@@ -494,7 +494,7 @@ class App:
         tools = tk.Frame(self.results, bg=c["card"])
         tools.pack(fill="x", pady=(12, 0))
         if r["notes"]:
-            FlatButton(tools, "Hear what FirstNote heard", self.hear_result, self, kind="secondary").pack(side="left")
+            FlatButton(tools, "Hear what FirstNote Studio heard", self.hear_result, self, kind="secondary").pack(side="left")
         FlatButton(tools, "Save report...", self.save_report, self, kind="secondary").pack(side="left", padx=8)
         self.label(self.results, "An early warning, not legal advice.", "small").pack(anchor="w", pady=(8, 0))
 
@@ -580,7 +580,7 @@ class App:
             messagebox.showerror("Record a melody", str(e), parent=self.rec_window)
             return
         self.rec_active = True
-        self.root.title("●  RECORDING  -  FirstNote")
+        self.root.title("●  RECORDING  -  FirstNote Studio")
         self.draw_header()
         self.rec_label.config(fg=self.c["bad"])
         self._rec_clear_buttons()
@@ -604,7 +604,7 @@ class App:
     def rec_stop(self):
         y = self.recorder.stop()  # the microphone closes here
         self.rec_active = False
-        self.root.title(f"FirstNote {__version__}")
+        self.root.title(f"FirstNote Studio {__version__}")
         self.draw_header()
         self.rec_meter.delete("all")
         self.rec_label.config(fg=self.c["text"])
@@ -663,7 +663,7 @@ class App:
             self.recorder.discard() if not keep else self.recorder.stop()
         self.rec_active = False
         self.recorder = None
-        self.root.title(f"FirstNote {__version__}")
+        self.root.title(f"FirstNote Studio {__version__}")
         if self.rec_window is not None:
             self.rec_window.destroy()
             self.rec_window = None
@@ -674,7 +674,7 @@ class App:
             self.root.after_cancel(self._anim_id)
         except (AttributeError, tk.TclError, ValueError):
             pass
-        if self.studio is not None and self.project is not None and not self.studio.ok_to_leave("close FirstNote"):
+        if self.studio is not None and self.project is not None and not self.studio.ok_to_leave("close FirstNote Studio"):
             return
         if self.studio is not None:
             self.studio.stop()
@@ -1242,7 +1242,7 @@ class App:
         FlatButton(row, "Light", lambda: self.set_theme("light"), self,
                    kind="primary" if self.prefs.get("theme") == "light" else "secondary").pack(side="left", padx=8)
         self.label(look, "Colours (these also colour the app icon, the header and the Dock or taskbar icon while "
-                         "FirstNote is open)", "small", wraplength=640).pack(anchor="w", pady=(14, 6))
+                         "FirstNote Studio is open)", "small", wraplength=640).pack(anchor="w", pady=(14, 6))
         swatches = tk.Frame(look, bg=c["card"])
         swatches.pack(anchor="w")
         from . import settings
@@ -1277,7 +1277,7 @@ class App:
 
         fix = self.card(self.main)
         self.label(fix, "Repair", "body").pack(anchor="w")
-        self.label(fix, "Something odd? You shouldn't need to uninstall. Repair checks FirstNote's own files and fixes "
+        self.label(fix, "Something odd? You shouldn't need to uninstall. Repair checks FirstNote Studio's own files and fixes "
                         "what is damaged. Your songs and your own files are never deleted.", "small",
                    wraplength=640).pack(anchor="w", pady=(2, 8))
         row = tk.Frame(fix, bg=c["card"])
@@ -1289,13 +1289,13 @@ class App:
                         f"{data_dir()}", "small", wraplength=640).pack(anchor="w", pady=(8, 0))
 
         about = self.card(self.main)
-        self.label(about, f"FirstNote {__version__} · Copyright (c) 2026 Jamir Alexander Mack · MIT license", "small").pack(anchor="w")
+        self.label(about, f"FirstNote Studio {__version__} · Copyright (c) 2026 Jamir Alexander Mack · MIT license", "small").pack(anchor="w")
         self.label(about, "Your music is analysed on this computer and never uploaded. The app only goes online "
                           "when you click Download, Search or Check for updates.", "small", wraplength=640).pack(anchor="w", pady=(4, 0))
 
     def repair_now(self):
         from . import repair
-        self.set_status("Checking FirstNote's own files...")
+        self.set_status("Checking FirstNote Studio's own files...")
         self.background(self._repair)
 
     def _repair(self):
@@ -1396,13 +1396,13 @@ class App:
             return
         c = self.c
         win = self.error_box = tk.Toplevel(self.root, bg=c["bg"])
-        win.title("FirstNote hit a problem")
+        win.title("FirstNote Studio hit a problem")
         win.transient(self.root)
         body = tk.Frame(win, bg=c["card"], padx=22, pady=18)
         body.pack(fill="both", expand=True, padx=12, pady=12)
         self.label(body, "Sorry, something went wrong", "h2").pack(anchor="w")
         self.label(body, str(value)[:300] or kind.__name__, "body", wraplength=460).pack(anchor="w", pady=(8, 4))
-        self.label(body, "Nothing was sent anywhere and you can keep using FirstNote. To report it, press Copy error details "
+        self.label(body, "Nothing was sent anywhere and you can keep using FirstNote Studio. To report it, press Copy error details "
                          "and paste them into a new issue on the project page.", "small", wraplength=460).pack(anchor="w", pady=(0, 6))
         if path:
             self.label(body, f"Saved on your computer: {path}", "small", wraplength=460).pack(anchor="w")
@@ -1454,7 +1454,7 @@ class App:
                 from .record import RecordError
                 if isinstance(e, (AudioError, RecordError, OSError)):          # problems with a file, the microphone or the network
                     msg = str(e)
-                    self.ui(lambda: messagebox.showerror("FirstNote", msg))
+                    self.ui(lambda: messagebox.showerror("FirstNote Studio", msg))
                 else:                                                         # a bug: keep the details for a report
                     info = sys.exc_info()
                     self.ui(lambda: self.show_error(*info))
@@ -1503,7 +1503,7 @@ class App:
                 if can_install:
                     if messagebox.askyesno("Update available",
                                            f"Version {found['version']} is out (you have {__version__}).\n\nInstall it now? "
-                                           "FirstNote will close and open again. Your settings and library are kept."):
+                                           "FirstNote Studio will close and open again. Your settings and library are kept."):
                         self.background(self._install_update, found)
                 elif messagebox.askyesno("Update available", f"Version {found['version']} is out. Download it now?"):
                     webbrowser.open(found["url"])
@@ -1679,7 +1679,7 @@ class App:
         ("Getting started", [
             "1. On Song library, add the free song collections. They are what your music gets compared with.",
             "2. On Check a song, choose a file (or a whole folder), or hum into Record a melody.",
-            "3. Read the colour badge and the plain-words note under it. Click Hear what FirstNote heard to make sure "
+            "3. Read the colour badge and the plain-words note under it. Click Hear what FirstNote Studio heard to make sure "
             "it listened to the right part.",
         ]),
         ("Making a song in FirstNote Studio", [
@@ -1711,7 +1711,7 @@ class App:
         ("Your privacy", [
             "Your music never leaves your computer. The internet is only used when you click Add, Update, Search or "
             "Check for updates. Nothing records unless you click Start in the Record window, and a red banner shows while it does.",
-            "FirstNote is an early warning, not legal advice. When in doubt, talk to a music lawyer.",
+            "FirstNote Studio is an early warning, not legal advice. When in doubt, talk to a music lawyer.",
         ]),
     ]
 
@@ -1723,7 +1723,7 @@ class App:
                 self.label(box, line, "body", wraplength=700).pack(anchor="w", pady=2)
         box = self.card(self.main)
         self.label(box, "If something goes wrong", "h2").pack(anchor="w", pady=(0, 6))
-        self.label(box, "If FirstNote shows an error box, nothing is lost and you can keep working. The details are saved on this "
+        self.label(box, "If FirstNote Studio shows an error box, nothing is lost and you can keep working. The details are saved on this "
                         "computer only. Copy them here and paste them into a bug report on the project page.", "body",
                    wraplength=700).pack(anchor="w", pady=2)
         brow = tk.Frame(box, bg=self.c["card"])
@@ -1910,7 +1910,7 @@ def error_details(kind, value, tb):
     import platform
     import time
     import traceback
-    head = (f"FirstNote {__version__} on {platform.platform()} (Python {platform.python_version()}), "
+    head = (f"FirstNote Studio {__version__} on {platform.platform()} (Python {platform.python_version()}), "
             f"{time.strftime('%Y-%m-%d %H:%M:%S')}")
     return head + "\n" + "".join(traceback.format_exception(kind, value, tb))
 

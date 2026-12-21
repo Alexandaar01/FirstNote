@@ -1,21 +1,21 @@
-FirstNote for Mac: opening it the first time
-===========================================
+FirstNote Studio for Mac: opening it the first time
+===================================================
 
-macOS shows a warning for apps that haven't paid Apple for a "verified developer" badge. FirstNote is free
+macOS shows a warning for apps that haven't paid Apple for a "verified developer" badge. FirstNote Studio is free
 and open source, and all its code is public at https://github.com/Alexandaar01/FirstNote . It is safe to open.
 
 The surest way (takes 20 seconds, once):
 
- 1. Drag FirstNote.app into your Applications folder.
+ 1. Drag "FirstNote Studio.app" into your Applications folder.
  2. Open the Terminal app (press Cmd+Space, type Terminal, press Return).
  3. Type  xattr -cr   then a space (don't press Return yet).
- 4. Drag FirstNote.app from Applications into the Terminal window, then press Return.
- 5. Open FirstNote like any other app.
+ 4. Drag "FirstNote Studio.app" from Applications into the Terminal window, then press Return.
+ 5. Open FirstNote Studio like any other app.
 
 What that does: it removes the "downloaded from the internet" mark that makes macOS block the app.
 
-Another way: try to open FirstNote, then go to System Settings > Privacy & Security, scroll down, and click
-"Open Anyway" next to the FirstNote message. (On recent macOS versions, right-click > Open no longer works.)
+Another way: try to open FirstNote Studio, then go to System Settings > Privacy & Security, scroll down, and click
+"Open Anyway" next to the FirstNote Studio message. (On recent macOS versions, right-click > Open no longer works.)
 
 Optional: check your download with the SHA256SUMS.txt file from the release page:
   shasum -a 256 -c SHA256SUMS.txt --ignore-missing

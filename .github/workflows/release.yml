@@ -35,7 +35,7 @@ jobs:
           else
             test -f release-notes/$TAG.md || { echo "Write release-notes/$TAG.md first"; exit 1; }
             cat release-notes/$TAG.md release-notes/first-open.md > notes.md
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "FirstNote $TAG" --notes-file notes.md
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "FirstNote Studio $TAG" --notes-file notes.md
             echo "fresh=yes" >> "$GITHUB_OUTPUT"
           fi
   build:
@@ -45,11 +45,11 @@ jobs:
       matrix:
         include:
           - os: macos-latest
-            asset: FirstNote-macos.zip
+            asset: FirstNote-Studio-macos.zip
           - os: windows-latest
-            asset: FirstNote-windows.zip
+            asset: FirstNote-Studio-windows.zip
           - os: ubuntu-latest
-            asset: FirstNote-linux.tar.gz
+            asset: FirstNote-Studio-linux.tar.gz
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -70,22 +70,22 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath dist/FirstNote.exe -PassThru
+          $p = Start-Process -FilePath dist/FirstNote-Studio.exe -PassThru
           Start-Sleep -Seconds 12
-          if ($p.HasExited) { throw "FirstNote.exe closed by itself (exit code $($p.ExitCode))" }
-          Write-Host "FirstNote.exe is running after 12 seconds"
+          if ($p.HasExited) { throw "FirstNote-Studio.exe closed by itself (exit code $($p.ExitCode))" }
+          Write-Host "FirstNote-Studio.exe is running after 12 seconds"
           Stop-Process -Id $p.Id
       - name: Package (Mac)
         if: runner.os == 'macOS'
         run: |
-          mkdir stage && cp -R dist/FirstNote.app stage/ && cp release-notes/mac-first-open.txt "stage/How to open FirstNote.txt"
+          mkdir stage && cp -R "dist/FirstNote Studio.app" stage/ && cp release-notes/mac-first-open.txt "stage/How to open FirstNote Studio.txt"
           ditto -c -k stage ${{ matrix.asset }}
       - name: Package (Windows)
         if: runner.os == 'Windows'
-        run: Compress-Archive -Path dist/FirstNote.exe -DestinationPath ${{ matrix.asset }}
+        run: Compress-Archive -Path dist/FirstNote-Studio.exe -DestinationPath ${{ matrix.asset }}
       - name: Package (Linux)
         if: runner.os == 'Linux'
-        run: tar -czf ${{ matrix.asset }} -C dist FirstNote
+        run: tar -czf ${{ matrix.asset }} -C dist FirstNote-Studio
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -123,7 +123,7 @@ jobs:
             sha256sum FirstNote-* > SHA256SUMS.txt
             gh release upload "$TAG" SHA256SUMS.txt --clobber
             cd ..
-            if ! gh release view "$TAG" --json body --jq .body | grep -q "Opening FirstNote for the first time"; then
+            if ! gh release view "$TAG" --json body --jq .body | grep -q "for the first time"; then
               gh release view "$TAG" --json body --jq .body > body.md
               cat release-notes/first-open.md >> body.md
               gh release edit "$TAG" --notes-file body.md

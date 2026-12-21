@@ -75,7 +75,7 @@ def app_location(executable=None, platform=None):
     if not exe:
         return None
     if (platform or sys.platform) == "darwin":
-        bundle = os.path.dirname(os.path.dirname(os.path.dirname(exe)))     # FirstNote.app/Contents/MacOS/FirstNote
+        bundle = os.path.dirname(os.path.dirname(os.path.dirname(exe)))     # FirstNote Studio.app/Contents/MacOS/FirstNote Studio
         return bundle if bundle.endswith(".app") else None
     return exe
 
@@ -98,18 +98,26 @@ def verify(path, sums_text, name=None):
     return False
 
 
+def _find(folder, names):
+    """The new program inside an unpacked download (the app was called FirstNote before it became FirstNote Studio)."""
+    for n in names:
+        if os.path.exists(os.path.join(folder, n)):
+            return os.path.join(folder, n)
+    raise RuntimeError("The download doesn't contain the app. Download the update by hand instead.")
+
+
 def unpack(archive, folder):
     """Unpack the download and return the path of the new app inside it."""
     if archive.endswith(".tar.gz"):
         with tarfile.open(archive) as t:
             t.extractall(folder, filter="data") if hasattr(tarfile, "data_filter") else t.extractall(folder)
-        return os.path.join(folder, "FirstNote")
+        return _find(folder, ("FirstNote-Studio", "FirstNote"))
     with zipfile.ZipFile(archive) as z:
         for member in z.namelist():                       # refuse paths that climb out of the folder
             if os.path.isabs(member) or ".." in member.replace("\\", "/").split("/"):
                 raise ValueError("unsafe path in the download")
         z.extractall(folder)
-    return os.path.join(folder, "FirstNote.exe" if os.name == "nt" else "FirstNote.app")
+    return _find(folder, ("FirstNote-Studio.exe", "FirstNote.exe") if os.name == "nt" else ("FirstNote Studio.app", "FirstNote.app"))
 
 
 def swap_script(platform, new, target):

@@ -297,7 +297,7 @@ class StudioPage:
                 if pitch % 12 == 0:
                     cv.create_text(x0 - 6, y + ROW_H / 2, text=f"C{pitch // 12 - 1}", anchor="e", font=a.f_small, fill=c["muted"])
             for n in t.notes:
-                s, pitch, ln = n
+                s, pitch, ln = n[0], n[1], n[2]
                 s -= base
                 r = a.studio_low + ROWS - 1 - pitch
                 if 0 <= r < ROWS and -ln < s < steps:

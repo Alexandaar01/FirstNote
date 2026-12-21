@@ -1,8 +1,23 @@
-# What's new in FirstNote
+# What's new in FirstNote Studio
 
 Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
+
+## 0.11.1: the new name, FirstNote Studio
+
+The app is now called **FirstNote Studio**.
+
+**What's new**
+- **New name everywhere in the app:** the window title, the big header, the About line, the Studio page, the Help page, the error boxes and the self-check all say FirstNote Studio.
+- **New file names.** The downloads are now `FirstNote-Studio-macos.zip`, `FirstNote-Studio-windows.zip` and `FirstNote-Studio-linux.tar.gz`. Inside: **FirstNote Studio.app** on a Mac, **FirstNote-Studio.exe** on Windows and **FirstNote-Studio** on Linux. The first-open steps (including the Mac `xattr -cr` step) use the new names.
+- **Your things are kept.** Settings, history, your library and My sounds stay exactly where they were, so updating changes nothing about your data. The mic permission and the icon carry over too.
+- **Error box you can copy.** If something goes wrong, you now get one clear box (not a pile of them) with **Copy error details**, a link to the project page and OK. Help > "If something goes wrong" can copy or clear the saved error log. Nothing is sent anywhere.
+- **Bug fixes** found by a new random-click test: a piano drawing error after leaving Write notes, a confusing error when opening a missing or damaged MIDI file, and the recorder window breaking after a colour change.
+
+**One-time note about updating:** older versions' *Update now* button looks for the old app name inside the download, so it may show an error this once. If it does, download FirstNote Studio from the release page by hand. From this version on, *Update now* works as before.
+
+**Repo and website:** the GitHub address is moving to `FirstNote-Studio` (the old address keeps redirecting, so update checks still work). The website follows the new name.
 
 ## 0.11.0: the beat maker
 

@@ -1,6 +1,6 @@
-<p align="center"><img src="assets/icon-256.png" width="128" alt="FirstNote icon"></p>
+<p align="center"><img src="assets/icon-256.png" width="128" alt="FirstNote Studio icon"></p>
 
-# FirstNote
+# FirstNote Studio
 
 Check your melodies and beats for likeness to existing songs, before you release them.
 **Your music never leaves your computer.** All listening and comparing happens on your desktop:
@@ -29,13 +29,13 @@ Click **Record a melody...** to hum, sing or play a tune into your microphone an
 - **It stays on your computer.** The recording is held in memory only. It is never uploaded or forwarded, and
   it is never saved unless you click **Save WAV**. Close the window and it is gone.
 - **It can't be left running.** A recording stops by itself after 5 minutes.
-- On a Mac the permission box says: "FirstNote uses the microphone only when you click Record..."
+- On a Mac the permission box says: "FirstNote Studio uses the microphone only when you click Record..."
 - Recording needs the free `sounddevice` add-on (already included in the downloadable apps). On Linux, install
   `libportaudio2` too. `tests/test_record.py` checks all of the above.
 
 ## Shortcuts
 
-**Ctrl+O** (Cmd+O on a Mac) open a file, **Ctrl+1 to 7** switch pages, **Ctrl+Enter** check the melody you are writing. After a check you can **Hear what FirstNote heard** and **Save report**, and your **Recent files** are listed on the first page. **Check a folder** checks up to 50 files at once, and the **History** page keeps the results (on your computer only; save them as a spreadsheet). The **Help** page explains every result.
+**Ctrl+O** (Cmd+O on a Mac) open a file, **Ctrl+1 to 7** switch pages, **Ctrl+Enter** check the melody you are writing. After a check you can **Hear what FirstNote Studio heard** and **Save report**, and your **Recent files** are listed on the first page. **Check a folder** checks up to 50 files at once, and the **History** page keeps the results (on your computer only; save them as a spreadsheet). The **Help** page explains every result.
 
 ## Write notes by hand
 
@@ -61,18 +61,18 @@ library like the other pages do.
 - **Save** keeps the whole song in one `.firstnote` file (a zip with a JSON description and your recordings). Drop one
   on the app icon, or use Open, to open it. **WAV...** exports the mix and **MIDI...** exports every track (drums on channel 10) for your DAW.
 - Keys: **Space** plays/stops, **Ctrl+Z / Cmd+Z** undo, **Ctrl+S / Cmd+S** save, **arrow keys** move between bars; **Zoom** shows 1 to 8 bars.
-- All sounds are made by FirstNote's own code. No samples, nothing to download, nothing copied from any other program.
+- All sounds are made by FirstNote Studio's own code. No samples, nothing to download, nothing copied from any other program.
 
 The plan for the next versions (more instruments, mixer and effects, arrangement, automation, sampler, lessons...) is in
-[ROADMAP.md](ROADMAP.md), and [FEATURES.md](FEATURES.md) lists what the big music apps have and what FirstNote does about each.
+[ROADMAP.md](ROADMAP.md), and [FEATURES.md](FEATURES.md) lists what the big music apps have and what FirstNote Studio does about each.
 
 ## Works with your music software
 
-FirstNote talks to every DAW through standard files, so nothing needs installing inside your DAW:
+FirstNote Studio talks to every DAW through standard files, so nothing needs installing inside your DAW:
 **MIDI** (`.mid`) and **audio** (WAV, AIFF, MP3, M4A, FLAC, OGG, CAF) in, **MIDI and WAV** out.
-Drop a file on the FirstNote icon to check it straight away.
+Drop a file on the FirstNote Studio icon to check it straight away.
 
-| Software | Get your idea into FirstNote | Bring FirstNote ideas back |
+| Software | Get your idea into FirstNote Studio | Bring FirstNote Studio ideas back |
 |---|---|---|
 | **BandLab** | Right-click a MIDI region > Export Region > As MIDI. For audio, export/download your mix as WAV or MP3. | Drag the saved `.mid` or `.wav` onto a track. |
 | **GarageBand** (Mac) | Share > Export Song to Disk (AIFF, WAV or MP3). GarageBand can't export MIDI, so check the audio. | Drag the `.mid` or `.wav` from Finder onto the tracks area. |
@@ -136,48 +136,48 @@ public domain), and the optional song library is CC-BY 4.0 and credited. Full li
 ## Install
 
 Download the file for your computer from the Releases page:
-`FirstNote-macos.zip`, `FirstNote-windows.zip` or `FirstNote-linux.tar.gz`.
+`FirstNote-Studio-macos.zip`, `FirstNote-Studio-windows.zip` or `FirstNote-Studio-linux.tar.gz`.
 No Java or Python needed.
 
 For MP3/M4A files, install ffmpeg once (Mac: `brew install ffmpeg`, Windows: `winget install ffmpeg`,
 Linux: `sudo apt install ffmpeg`). WAV and MIDI work without it.
 
-## Opening FirstNote for the first time
+## Opening FirstNote Studio for the first time
 
-FirstNote is free and open source, and we haven't paid Apple or Microsoft for a "verified developer" badge,
+FirstNote Studio is free and open source, and we haven't paid Apple or Microsoft for a "verified developer" badge,
 so your computer shows a warning the first time. The app is safe to open: its code is all in this repository.
 
-**Mac** ("FirstNote can't be opened because Apple cannot check it for malware", or it just won't open):
-1. Unzip `FirstNote-macos.zip` and drag **FirstNote** into your **Applications** folder.
-2. The surest fix: open **Terminal**, type `xattr -cr ` (with a space after it), drag FirstNote from Applications into the Terminal window, press Return, then open FirstNote. You only do this once.
+**Mac** ("FirstNote Studio can't be opened because Apple cannot check it for malware", or it just won't open):
+1. Unzip `FirstNote-Studio-macos.zip` and drag **FirstNote Studio** into your **Applications** folder.
+2. The surest fix: open **Terminal**, type `xattr -cr ` (with a space after it), drag FirstNote Studio from Applications into the Terminal window, press Return, then open FirstNote Studio. You only do this once.
 3. Another way: try to open it, then open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. (On recent macOS versions the old right-click > Open trick no longer works.)
 
-**Windows** ("Windows protected your PC"): unzip `FirstNote-windows.zip`, double-click **FirstNote.exe**, click **More info**, then **Run anyway**.
+**Windows** ("Windows protected your PC"): unzip `FirstNote-Studio-windows.zip`, double-click **FirstNote-Studio.exe**, click **More info**, then **Run anyway**.
 
-**Linux:** unpack the file (`tar -xzf FirstNote-linux.tar.gz`), then `chmod +x FirstNote` and run `./FirstNote`.
+**Linux:** unpack the file (`tar -xzf FirstNote-Studio-linux.tar.gz`), then `chmod +x FirstNote-Studio` and run `./FirstNote-Studio`.
 
 **Check your download is genuine (optional):** every release includes `SHA256SUMS.txt`, the fingerprint of each download.
 Put it next to your download and run `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` (Mac),
-`sha256sum -c SHA256SUMS.txt --ignore-missing` (Linux), or on Windows `certutil -hashfile FirstNote-windows.zip SHA256`
+`sha256sum -c SHA256SUMS.txt --ignore-missing` (Linux), or on Windows `certutil -hashfile FirstNote-Studio-windows.zip SHA256`
 and compare the result with the matching line. If they match, the file is exactly what was published.
 
 Removing these warnings completely needs the maker to pay for an Apple Developer ID (US$99 a year) and a
-Windows code-signing certificate. That is an optional step for later; FirstNote works the same either way.
+Windows code-signing certificate. That is an optional step for later; FirstNote Studio works the same either way.
 
 ## If something goes wrong
 
-- A file won't open: FirstNote says why in plain words (damaged file, or a type that needs ffmpeg). Convert it to WAV and try again.
+- A file won't open: FirstNote Studio says why in plain words (damaged file, or a type that needs ffmpeg). Convert it to WAV and try again.
 - The app runs a self-check at start-up and repairs a damaged library by itself (Self-check button, or `firstnote selfcheck`).
-- If a bug happens inside the app, you get a message and the app keeps running. The details are saved to an `error.log` file in FirstNote's data folder on your computer. It is never sent anywhere, and has no music in it. Attach it if you report the problem.
+- If a bug happens inside the app, you get a message and the app keeps running. The details are saved to an `error.log` file in FirstNote Studio's data folder on your computer. It is never sent anywhere, and has no music in it. Attach it if you report the problem.
 
 ## Updating and repairing (no need to uninstall)
 
-- **Update now:** Settings > *Check for updates / Update now*. If a newer version exists, FirstNote downloads it,
+- **Update now:** Settings > *Check for updates / Update now*. If a newer version exists, FirstNote Studio downloads it,
   checks it against the release's `SHA256SUMS.txt`, replaces itself and opens again. The old copy is kept until
   the new one is in place and put back if anything goes wrong. This only happens when you click, and only after you say yes.
 - **Your data is kept apart from the app.** Settings, history and your song library live in their own folder
   (shown at the bottom of Settings), so updates and reinstalls never touch them.
-- **Repair now:** Settings > *Repair* checks FirstNote's own files, moves anything damaged aside (never deleting it),
+- **Repair now:** Settings > *Repair* checks FirstNote Studio's own files, moves anything damaged aside (never deleting it),
   rebuilds the library's search index, and cleans up leftovers from an interrupted download.
   **Rebuild library index** and **Reset settings** do those two jobs on their own. Your songs are never deleted.
 - You only need to uninstall if the app itself won't start. Then just download it again; your data is still there.

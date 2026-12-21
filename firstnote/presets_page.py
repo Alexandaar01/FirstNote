@@ -43,7 +43,8 @@ class PresetWindow:
         self.list = tk.Listbox(mid, width=64, height=15, exportselection=False, font=a.f_body, bg=c["entry"], fg=c["text"], selectbackground=c["accent"],
                                selectforeground="#ffffff", highlightthickness=0, relief="flat", activestyle="none")
         self.list.pack(side="left", fill="both", expand=True)
-        bar = tk.Scrollbar(mid, command=self.list.yview)
+        from .gui import FlatScrollbar
+        bar = FlatScrollbar(mid, self.list.yview, c)
         bar.pack(side="left", fill="y")
         self.list.config(yscrollcommand=bar.set)
         self.detail = a.label(body, "", "small", wraplength=640)

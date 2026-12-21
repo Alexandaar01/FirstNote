@@ -146,6 +146,45 @@ class FlatButton(tk.Canvas):
     config = configure
 
 
+class FlatScrollbar(tk.Canvas):
+    """A slim scrollbar drawn in the app's colours (the system one stays bright white in the dark theme on a Mac)."""
+
+    def __init__(self, master, command, c, **kw):
+        super().__init__(master, width=12, bg=c["bg"], highlightthickness=0, bd=0, **kw)
+        self.command, self.c = command, c
+        self.lo, self.hi = 0.0, 1.0
+        self._grab = None
+        self.bind("<Configure>", lambda e: self._draw())
+        self.bind("<Button-1>", self._press)
+        self.bind("<B1-Motion>", self._drag)
+        self.bind("<ButtonRelease-1>", lambda e: setattr(self, "_grab", None))
+
+    def set(self, lo, hi):
+        self.lo, self.hi = float(lo), float(hi)
+        self._draw()
+
+    def _draw(self):
+        self.delete("all")
+        h = max(self.winfo_height(), 1)
+        y0, y1 = 2 + self.lo * (h - 4), 2 + self.hi * (h - 4)
+        rounded(self, 3, y0, 9, max(y1, y0 + 18), 3, fill=mix(self.c["bg"], self.c["muted"], 0.55), outline="")
+
+    def _press(self, e):
+        h = max(self.winfo_height(), 1)
+        frac = e.y / h
+        if self.lo <= frac <= self.hi:
+            self._grab = frac - self.lo
+        else:
+            self._grab = (self.hi - self.lo) / 2
+            self._drag(e)
+
+    def _drag(self, e):
+        if self._grab is None:
+            return
+        h = max(self.winfo_height(), 1)
+        self.command("moveto", min(max(e.y / h - self._grab, 0.0), 1.0))
+
+
 class App:
     def __init__(self, root):
         from . import settings
@@ -234,7 +273,7 @@ class App:
         outer = self.outer = tk.Frame(body, bg=c["bg"])
         outer.pack(side="left", fill="both", expand=True, padx=(18, 8), pady=18)
         self.scroll = tk.Canvas(outer, bg=c["bg"], highlightthickness=0, bd=0, yscrollincrement=1)
-        self.scrollbar = tk.Scrollbar(outer, orient="vertical", command=self.scroll.yview)
+        self.scrollbar = FlatScrollbar(outer, self.scroll.yview, c)
         self.scroll.configure(yscrollcommand=self.scrollbar.set)
         self.scroll.pack(side="left", fill="both", expand=True)
         self.main = tk.Frame(self.scroll, bg=c["bg"])

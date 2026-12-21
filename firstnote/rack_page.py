@@ -131,7 +131,7 @@ class RackWindow:
             if e["type"] == "autotune":
                 FlatButton(row, "Show pitch graph", self.show_graph, a, kind="secondary").pack(side="left", padx=8)
             self.key_note.pack(anchor="w")
-            self.graph = tk.Canvas(self.panel, width=420, height=150, bg=c["entry"], highlightthickness=0)
+            self.graph = tk.Canvas(self.panel, width=420, height=170, bg=c["entry"], highlightthickness=0)
 
     # ---- actions ----
 
@@ -231,9 +231,10 @@ class RackWindow:
         lo, hi = float(np.nanmin(mi)) - 1.5, float(np.nanmax(mi)) + 1.5
         if hi - lo < 5:
             lo, hi = lo - 1.5, hi + 1.5
-        W, H = 420, 150
+        W, H = 420, 170
+        top = 26                                                      # a strip for the legend, above the notes
         X = lambda t: 6 + (W - 12) * (t - times[0]) / max(times[-1] - times[0], 1e-6)
-        Y = lambda m: H - 6 - (H - 12) * (m - lo) / max(hi - lo, 1e-6)
+        Y = lambda m: H - 6 - (H - 6 - top) * (m - lo) / max(hi - lo, 1e-6)
         allowed = set((int(e["p"]["key"]) + s) % 12 for s in vocal.SCALE_NOTES[vocal.SCALE_NAMES[int(e["p"]["scale"]) % len(vocal.SCALE_NAMES)]])
         last = -1e9
         for m in range(int(np.ceil(hi)), int(np.floor(lo)) - 1, -1):
@@ -254,6 +255,7 @@ class RackWindow:
                 pts += [X(t), Y(m)]
             if len(pts) >= 4:
                 cv.create_line(pts, fill=colour, width=width)
+        cv.create_rectangle(0, 0, W, top - 4, fill=c["entry"], outline="")
         cv.create_text(8, 6, anchor="nw", text="grey: as sung   colour: corrected", fill=c["muted"], font=a.f_small)
 
     def hear_dry(self):

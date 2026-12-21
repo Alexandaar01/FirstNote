@@ -4,7 +4,11 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
-## 0.14.0: auto-tune, voice effects and comping
+## 0.14.1: auto-tune, voice effects and comping (0.14.0 was a test version only)
+
+Same as the 0.14.0 test version below, plus two look fixes found by the Mac check: the Auto-tune pitch graph has its own strip for the legend, and the page scrollbar is slim and drawn in the app's colours (the white track in the dark theme is gone). The notes for 0.14.1 hold the full list.
+
+## 0.14.0 (test version, never made public): auto-tune, voice effects and comping
 
 **118 instruments, 24 effects, 697 factory presets.** This version is about the voice: pitch correction, harmonies, voice effects and combining your best takes.
 

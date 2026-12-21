@@ -1024,7 +1024,26 @@ def test_autotune_pitch_graph_draws_for_a_voice_and_explains_when_empty(app):
     w.show_graph()
     app.root.update()
     assert len(w.graph.find_all()) > 5                                  # note lines and two pitch lines
+    legend = [i for i in w.graph.find_all() if w.graph.type(i) == "text" and "as sung" in w.graph.itemcget(i, "text")][0]
+    lowest_y = min(w.graph.bbox(i)[1] for i in w.graph.find_all() if w.graph.type(i) == "line")
+    assert w.graph.bbox(legend)[3] <= lowest_y + 1                      # the legend sits above every line, not on one
     tr.audio = np.zeros(2000, np.float32)
     w.show_graph()
     assert any("Nothing to show" in w.graph.itemcget(i, "text") for i in w.graph.find_all() if w.graph.type(i) == "text")
     w.close()
+
+
+def test_flat_scrollbar_draws_and_moves_the_view(app):
+    from firstnote.gui import FlatScrollbar
+    moved = []
+    bar = FlatScrollbar(app.root, lambda *a: moved.append(a), app.c)
+    bar.place(x=0, y=0, width=12, height=200)
+    app.root.update()
+    bar.set(0.25, 0.5)
+    app.root.update()
+    assert len(bar.find_all()) == 1                                     # one drawn thumb
+    class E:  # a click on the empty track jumps there
+        y = 180
+    bar._press(E)
+    assert moved and moved[-1][0] == "moveto"
+    bar.destroy()

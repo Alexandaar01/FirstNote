@@ -83,10 +83,15 @@ Each line is a theme plus the other things that ship with it. The standing items
 improvements) are in every version and are not repeated below.
 
 - **0.13.1 Polish and fixes.** Fixes for anything found by the Mac check of 0.13.0, icon v3, cleaner Studio look, more presets and effect presets. *Then pause until Alex says continue.*
-- **0.14.0 Vocal tuning, voice effects and comping.** *Test version pushed (see docs/RESUME.md).*
+- **0.14.1 (= 0.14.0 + two look fixes)**: see docs/RESUME.md for its gate state.
+- **0.14.0 Vocal tuning, voice effects and comping.** *Held back (Mac check found two small look issues); shipped as 0.14.1.*
   **Auto-tune version 1** as a rack effect (key and scale with key finder, 10 genre presets, amount, retune speed, humanize, vibrato keep, note range, bypass and A/B,
   formants kept), harmonizer, robot voice, vocoder, 19 vocal chains, **comping** (pick the best bar from each take), 14 more instruments, tidier look.
 - **0.15.0 Channel rack, patterns and the mixer (the FL Studio-style core).**
+  **Alex's asks of 2026-12-21, all starting here (0.14.x is meant to look clearly dated next to 0.15.0 and later):**
+  **(1) A whole new look:** a new original pro-studio design (new colour system and depth, new type, new panels, buttons, knobs, meters and navigation) applied to every page, not a repaint of the old one; screenshots of old and new side by side in the notes.
+  **(2) A new logo and icon (version 4)** that matches the new look: a redesigned mark, not a small tweak.
+  **(3) Write notes becomes a real writing page:** it uses **every studio instrument and drum kit** (pick from the same sound browser, hear it as you write), not only the piano; more writing options (chords, scale lock, velocity, note lengths, several tracks, tempo, key, time signature); and **Save to the studio** so a written piece opens as tracks in the Studio (and still saves MIDI/WAV).
   *Engine first:* 44.1 kHz **stereo** (pan, stereo effects) instead of 22 kHz mono, so the sound is studio-grade in the highs.
   **Channel rack:** one row per instrument or drum sound with mute, solo, volume, pan, a 16-step sequencer on the row, a button for its piano roll and a selector for its mixer channel.
   **Patterns:** Pattern 1, 2, 3... each holding the notes and steps of every channel; copy, rename, colour.

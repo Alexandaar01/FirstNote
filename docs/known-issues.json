@@ -210,26 +210,26 @@
  },
  {
   "id": "v0140-graph-legend",
-  "versions": "0.14.0",
+  "versions": "0.14.0 (test version, never made public)",
   "from": "0.14.0",
   "to": "0.14.0",
   "systems": [
    "Mac"
   ],
-  "problem": "In the Auto-tune pitch graph the \"grey: as sung\" label can sit on top of the highest note line. Only the look is affected. Seen on a Mac (not checked on Windows or Linux).",
-  "status": "Open, cosmetic",
-  "fixed_in": "Planned for 0.15.0"
+  "problem": "In the Auto-tune pitch graph the \"grey: as sung\" label can sit on top of the highest note line. Only the look is affected. Found by the Mac check before release.",
+  "status": "Fixed before release",
+  "fixed_in": "0.14.1"
  },
  {
   "id": "v0140-dark-scrollbar",
-  "versions": "0.14.0",
+  "versions": "0.14.0 (test version, never made public)",
   "from": "0.14.0",
   "to": "0.14.0",
   "systems": [
    "Mac"
   ],
-  "problem": "In the dark theme the page scrollbar has a bright white track that stands out. Only the look is affected. Seen on a Mac (not checked on Windows or Linux).",
-  "status": "Open, cosmetic",
-  "fixed_in": "Planned for 0.15.0"
+  "problem": "In the dark theme the page scrollbar has a bright white track that stands out. Only the look is affected. Found by the Mac check before release.",
+  "status": "Fixed before release",
+  "fixed_in": "0.14.1"
  }
 ]

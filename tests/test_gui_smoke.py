@@ -1856,4 +1856,4 @@ def test_chord_menu_and_whole_song_key_change_in_the_studio(app):
     app.root.update()
     app.set_theme("dark")
     page.popup = None
-    app.popup_menu(chords[0][1], types.SimpleNamespace(x_root=-2000, y_root=-2000))      # builds a real menu with a sub-menu without showing it
+    app._build_menu(app.root, chords[0][1])      # builds a real menu with a sub-menu (never shown: on Windows a shown pop-up menu waits for a click and would hang the test)

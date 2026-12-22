@@ -12,6 +12,8 @@ The rules this file keeps:
     keeps nothing, and closes when you click it again or leave the Record page.
 """
 
+from collections import deque
+
 import numpy as np
 
 from .audio import SAMPLE_RATE, _resample
@@ -115,6 +117,9 @@ class Recorder:
         self.clipped = False
         self.truncated = False
         self.channel_audio = []      # after stop(): one array per input channel, at the app's rate
+        self._out = None             # the headphone output when "hear yourself" is on
+        self._monitor = deque()
+        self.monitor_error = ""      # why hearing yourself could not start (recording itself still works)
 
     @property
     def recording(self):
@@ -124,7 +129,7 @@ class Recorder:
     def seconds(self):
         return sum(len(c) for c in self._chunks) / self._rate
 
-    def start(self, device=None, channels=1, keep=True):
+    def start(self, device=None, channels=1, keep=True, monitor=False):
         """Open the microphone. Only call this from a click. With keep=False it only listens (meter and tuner) and keeps nothing."""
         if self._stream is not None:
             return
@@ -138,6 +143,7 @@ class Recorder:
         self._keep, self.channels = keep, max(1, int(channels))
         self.levels, self.channel_audio = [0.0] * self.channels, []
         self._recent = np.zeros(0, np.float32)
+        self.monitor_error = ""
         try:
             if device is None:
                 self._rate = int(sd.query_devices(kind="input")["default_samplerate"])
@@ -147,12 +153,49 @@ class Recorder:
                 extra = {"device": device}
             self._stream = sd.InputStream(samplerate=self._rate, channels=self.channels, dtype="float32",
                                           callback=self._on_audio, **extra)
+            if monitor:
+                self._open_monitor(sd)
             self._stream.start()
         except Exception as e:
             self._stream = None
+            self._close_monitor()
             raise RecordError(
                 f"Couldn't open the microphone: {e}. Check that one is connected and that FirstNote is allowed "
                 "to use it (Mac: System Settings > Privacy & Security > Microphone).") from e
+
+    def _open_monitor(self, sd):
+        """Play what the microphone hears to the default output ("hear yourself"). Off unless asked for; use headphones."""
+        try:
+            self._monitor.clear()
+            self._out = sd.OutputStream(samplerate=self._rate, channels=1, dtype="float32", callback=self._on_output)
+            self._out.start()
+        except Exception as e:
+            self._out = None
+            self.monitor_error = f"Hearing yourself could not start ({e}). Recording still works."
+
+    def _on_output(self, outdata, frames, time, status):
+        outdata[:] = 0.0
+        need, at = frames, 0
+        while need > 0 and self._monitor:
+            block = self._monitor[0]
+            take = min(need, len(block))
+            outdata[at:at + take, 0] = block[:take]
+            at += take
+            need -= take
+            if take == len(block):
+                self._monitor.popleft()
+            else:
+                self._monitor[0] = block[take:]
+
+    def _close_monitor(self):
+        out, self._out = self._out, None
+        self._monitor.clear()
+        if out is not None:
+            try:
+                out.stop()
+                out.close()
+            except Exception:
+                pass
 
     def _on_audio(self, data, frames, time, status):
         block = np.asarray(data, np.float32).reshape(len(data), -1)[:, :self.channels]
@@ -165,7 +208,12 @@ class Recorder:
         self.peak = max(self.peak, top)
         if top >= 0.999:
             self.clipped = True
-        self._recent = np.concatenate([self._recent, block.mean(axis=1)])[-4096:]
+        mono = block.mean(axis=1)
+        self._recent = np.concatenate([self._recent, mono])[-4096:]
+        if self._out is not None:
+            self._monitor.append(mono * 0.9)
+            while len(self._monitor) > 6:               # never let the delay grow: drop the oldest sound instead
+                self._monitor.popleft()
         if not self._keep:
             return
         if self.seconds >= MAX_SECONDS:
@@ -180,6 +228,7 @@ class Recorder:
     def stop(self):
         """Close the microphone and return the recording (all inputs mixed) as samples at the app's sample rate."""
         stream, self._stream = self._stream, None
+        self._close_monitor()
         if stream is not None:
             stream.stop()
             stream.close()

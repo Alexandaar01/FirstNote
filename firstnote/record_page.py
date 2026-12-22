@@ -28,6 +28,7 @@ class RecordView:
         self.count_var = tk.StringVar(value=s["count"])
         self.click_var = tk.StringVar(value=s["click"])
         self.clean_var = tk.StringVar(value=s["clean"])
+        self.monitor_var = tk.StringVar(value=s.get("monitor", "0"))
         self.bpm_var = tk.StringVar(value=str(s["bpm"]))
         self.arm = [tk.StringVar(value="1") for _ in range(MAX_INPUTS)]
         self.devices = record.devices() if record.available() else []
@@ -80,8 +81,30 @@ class RecordView:
 
         self.takes_card = a.card(left, expand=True)
         self.draw_takes()
+        self.build_lyrics(left)
         self.side = a.card(right)
         self.build_setup()
+
+    def build_lyrics(self, parent):
+        """A notepad for words that sits beside the recording. It is saved inside the song file, never anywhere else."""
+        a, c = self.app, self.app.c
+        if a.project is None:
+            a._studio()                                   # the song is made the first time anything needs it
+        box = a.card(parent)
+        a.caption(box, "Lyrics pad").pack(anchor="w")
+        self.lyrics = tk.Text(box, height=6, wrap="word", font=a.f_body, bg=c["entry"], fg=c["text"], insertbackground=c["text"],
+                              relief="flat", highlightthickness=1, highlightbackground=c["line"], highlightcolor=c["accent"], padx=8, pady=6)
+        self.lyrics.pack(fill="x", pady=(6, 4))
+        self.lyrics.insert("1.0", a.project.lyrics)
+        self.lyrics.bind("<KeyRelease>", self.lyrics_changed)
+        a.label(box, "Words for your song. They are saved inside the song file (Save in the Studio) and nowhere else.", "small").pack(anchor="w")
+
+    def lyrics_changed(self, event=None):
+        a = self.app
+        text = self.lyrics.get("1.0", "end-1c")[:studio.MAX_LYRICS]
+        if a.project is not None and text != a.project.lyrics:
+            a.project.lyrics = text
+            a.project_dirty = True
 
     def build_setup(self):
         a, c = self.app, self.app.c
@@ -120,6 +143,11 @@ class RecordView:
         self.gain_label = a.label(row, self.gain_text(), "small")
         FlatSlider(row, a, GAIN_RANGE[0], GAIN_RANGE[1], a.rec_settings["gain"], self.set_gain, width=190).pack(side="left")
         self.gain_label.pack(side="left", padx=6)
+
+        a.caption(box, "Hear yourself").pack(anchor="w", pady=(12, 0))
+        a.segment(box, [("0", "Off"), ("1", "On")], self.monitor_var, self.changed).pack(anchor="w", pady=(3, 0))
+        a.label(box, "Plays the microphone to your headphones while you record. Use headphones, or you will hear a loud squeal.", "small",
+                wraplength=270).pack(anchor="w", pady=(4, 0))
 
         a.caption(box, "Tuner").pack(anchor="w", pady=(12, 0))
         self.tuner = tk.Canvas(box, width=270, height=44, bg=c["card"], highlightthickness=0)
@@ -179,7 +207,7 @@ class RecordView:
     def changed(self, *_):
         s = self.app.rec_settings
         s.update(device=self.device_var.get(), mode=self.mode_var.get(), count=self.count_var.get(),
-                 click=self.click_var.get(), clean=self.clean_var.get())
+                 click=self.click_var.get(), clean=self.clean_var.get(), monitor=self.monitor_var.get())
         try:
             s["bpm"] = min(240, max(40, int(float(self.bpm_var.get()))))
         except ValueError:
@@ -269,7 +297,8 @@ class RecordView:
         d = self.chosen_device()
         channels = self.channel_count()
         try:
-            rec.start(device=d["index"] if d else None, channels=channels, keep=keep)  # the microphone opens here, and only here
+            rec.start(device=d["index"] if d else None, channels=channels, keep=keep,
+                      monitor=s.get("monitor") == "1")  # the microphone opens here, and only here
         except record.RecordError as e:
             a.rec_mode = None
             self.show_state()
@@ -283,6 +312,8 @@ class RecordView:
         self.show_state()
         a.set_status("Recording from the microphone. Click Stop when you're done." if keep
                      else "The microphone is on to show your level. Nothing is being kept.")
+        if rec.monitor_error:
+            a.set_status(rec.monitor_error)
         self.tick()
 
     def stop_test(self):

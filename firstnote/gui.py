@@ -192,6 +192,9 @@ def draw_glyph(cv, name, cx, cy, s, colour, width=2):
         cv.create_oval(cx - s * 0.4, cy - s, cx + s * 0.4, cy + s * 0.25, outline=colour, width=width)
         cv.create_arc(cx - s * 0.8, cy - s * 0.45, cx + s * 0.8, cy + s * 0.75, start=200, extent=140, style="arc", outline=colour, width=width)
         cv.create_line(cx, cy + s * 0.75, cx, cy + s, **k)
+    elif name == "learn":                                         # a graduation cap
+        cv.create_polygon(cx - s, cy - s * 0.3, cx, cy - s * 0.85, cx + s, cy - s * 0.3, cx, cy + s * 0.25, outline=colour, fill="", width=width)
+        cv.create_line(cx - s * 0.55, cy + s * 0.05, cx - s * 0.55, cy + s * 0.55, cx, cy + s * 0.85, cx + s * 0.55, cy + s * 0.55, cx + s * 0.55, cy + s * 0.05, **k)
     elif name == "library":                                       # a stack of records
         for i in range(3):
             y = cy - s * 0.7 + i * s * 0.7
@@ -359,7 +362,7 @@ class App:
         self.nav, self.nav_strip = {}, {}
         tk.Frame(self.sidebar, bg=c["rail"], height=14).pack()
         for key, label in [("check", "Check a song"), ("write", "Write notes"),
-                           ("studio", "FirstNote Studio"), ("record", "Record"), ("library", "Song library"), ("history", "History"),
+                           ("studio", "FirstNote Studio"), ("record", "Record"), ("learn", "Learn"), ("library", "Song library"), ("history", "History"),
                            ("help", "Help"), ("settings", "Settings")]:
             item = NavItem(self.sidebar, self, key, label, self.show_page)
             item.pack(fill="x", padx=10, pady=1)
@@ -841,6 +844,10 @@ class App:
     def open_recorder(self):
         """Go to the Record page. The microphone stays closed until Record or Test the microphone is clicked."""
         self.show_page("record")
+
+    def page_learn(self):
+        from .learn_page import LearnView
+        self.learn_view = LearnView(self, self.main)
 
     def page_record(self):
         from .record_page import RecordView
@@ -1742,7 +1749,7 @@ class App:
         """Ctrl (Cmd on a Mac) + O opens a file, 1-4 switch pages, Enter checks the melody you are writing."""
         mod = "Command" if sys.platform == "darwin" else "Control"
         self.root.bind(f"<{mod}-o>", lambda e: self.pick_and_check())
-        for n, page in enumerate(("check", "write", "studio", "record", "library", "history", "help", "settings"), 1):
+        for n, page in enumerate(("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"), 1):
             self.root.bind(f"<{mod}-Key-{n}>", lambda e, k=page: self.show_page(k))
         self.root.bind(f"<{mod}-Return>", lambda e: self.page_name == "write" and self.check_typed())
         # Studio keys (they do nothing while you are typing in a box)
@@ -1911,7 +1918,7 @@ class App:
             "No luck with MP3 or M4A? Install the free ffmpeg tool, or export a WAV from your DAW.",
         ]),
         ("Shortcuts", [
-            "Ctrl+O (Cmd+O on a Mac): open a file.   Ctrl+1 to 8: switch pages.   In FirstNote Studio: Space plays or stops, Ctrl+Z (Cmd+Z) undoes, Ctrl+S (Cmd+S) saves, arrow keys move between bars.",
+            "Ctrl+O (Cmd+O on a Mac): open a file.   Ctrl+1 to 9: switch pages.   In FirstNote Studio: Space plays or stops, Ctrl+Z (Cmd+Z) undoes, Ctrl+S (Cmd+S) saves, arrow keys move between bars.",
             "Write notes: a piece has parts (up to 6). Each notes part has its own Studio sound; write chords as C4+E4+G4:2 or pick Chords above the piano; pick a Scale to dim keys outside it. A S D F G H J are the white keys, W E T Y U the black keys. Save to the Studio sends the piece to the Studio. Ctrl+Enter checks your melody.",
         ]),
         ("Your privacy", [

@@ -185,3 +185,64 @@ def test_listening_keeps_nothing(fake_mic):
     y, sr = rec.hearing()
     assert len(y) == 4096 and rec.seconds == 0
     assert len(rec.stop()) == 0
+
+
+def make_monitor_sound(monkeypatch, fail_output=False):
+    outs = []
+
+    class Out:
+        def __init__(self, samplerate, channels, dtype, callback):
+            if fail_output:
+                raise OSError("no output device")
+            self.cb, self.started, self.closed = callback, False, False
+            outs.append(self)
+
+        def start(self):
+            self.started = True
+
+        def stop(self):
+            self.started = False
+
+        def close(self):
+            self.closed = True
+
+    FakeStream.instances = []
+    sd = types.SimpleNamespace(InputStream=FakeStream, OutputStream=Out, query_devices=lambda kind: {"default_samplerate": 22050})
+    monkeypatch.setitem(sys.modules, "sounddevice", sd)
+    return outs
+
+
+def test_hearing_yourself_is_off_unless_asked_for(monkeypatch):
+    outs = make_monitor_sound(monkeypatch)
+    rec = record.Recorder()
+    rec.start()
+    assert outs == []                                          # nothing is played back by default
+    rec.discard()
+
+
+def test_hearing_yourself_plays_the_microphone_to_the_output_and_closes(monkeypatch):
+    outs = make_monitor_sound(monkeypatch)
+    rec = record.Recorder()
+    rec.start(monitor=True)
+    assert len(outs) == 1 and outs[0].started
+    FakeStream.instances[0].feed(np.full(2048, 0.3))
+    out = np.zeros((1024, 1), np.float32)
+    outs[0].cb(out, 1024, None, None)
+    assert abs(float(out.max()) - 0.27) < 0.01                 # what the microphone heard, a little lower
+    for _ in range(30):                                        # a long wait must not build up a delay: the queue stays short
+        FakeStream.instances[0].feed(np.full(1024, 0.1))
+    assert len(rec._monitor) <= 6
+    rec.stop()
+    assert outs[0].closed and not rec.recording
+    quiet = np.ones((512, 1), np.float32)
+    outs[0].cb(quiet, 512, None, None)
+    assert float(np.abs(quiet).max()) == 0                     # nothing left to play after stopping
+
+
+def test_recording_still_works_when_the_output_cannot_open(monkeypatch):
+    make_monitor_sound(monkeypatch, fail_output=True)
+    rec = record.Recorder()
+    rec.start(monitor=True)
+    assert rec.recording and "could not start" in rec.monitor_error
+    FakeStream.instances[0].feed(np.full(8192, 0.2))
+    assert len(rec.stop()) > 0

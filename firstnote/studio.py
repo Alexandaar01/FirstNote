@@ -62,6 +62,7 @@ class Project:
     tracks: list = field(default_factory=list)
     swing: float = 0.0              # 0..0.5: how late every second 16th note lands (0.33 is a triplet feel)
     master: list = field(default_factory=list)      # effects on the whole song (a rack)
+    lyrics: str = ""                # a notepad for words, kept inside the song file
 
     @property
     def steps(self):
@@ -241,7 +242,7 @@ def copy_project(p):
     return Project(p.bpm, p.bars, [Track(t.name, t.kind, t.sound, t.volume, t.mute, t.solo,
                                          [list(n) for n in t.notes], {k: list(v) for k, v in t.pattern.items()}, t.audio,
                                          t.kit, {k: dict(v) for k, v in t.pads.items()}, dict(t.tune), copy_rack(t.rack), t.pan, [list(x) for x in t.auto])
-                                   for t in p.tracks], p.swing, copy_rack(p.master))
+                                   for t in p.tracks], p.swing, copy_rack(p.master), p.lyrics)
 
 
 # ---- things the right-click menus do (all return plain results; the page handles undo and redraw) ----
@@ -470,6 +471,7 @@ def render_project(p, sr=SR, tail=0.5, stems=None):
 
 
 MAX_AUTO = 64
+MAX_LYRICS = 20000
 
 
 def clean_auto(points, steps):
@@ -728,6 +730,8 @@ def save_project(p, path):
     doc = {"format": FORMAT, "app": "FirstNote", "bpm": p.bpm, "bars": p.bars, "swing": p.swing, "tracks": tracks}
     if p.master:
         doc["master"] = rack.clean_rack(p.master)
+    if p.lyrics:
+        doc["lyrics"] = p.lyrics[:MAX_LYRICS]
     tmp = path + ".tmp"
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("project.json", json.dumps(doc, indent=1))
@@ -779,6 +783,7 @@ def load_project(path):
             p = Project(bpm=min(300.0, max(40.0, float(doc.get("bpm", 100)))), bars=bars if bars in BAR_CHOICES else 2,
                         swing=min(0.5, max(0.0, float(doc.get("swing", 0.0)))))
             p.master = rack.clean_rack(doc.get("master"))
+            p.lyrics = str(doc.get("lyrics", ""))[:MAX_LYRICS] if isinstance(doc.get("lyrics", ""), str) else ""
             for d in doc.get("tracks", [])[:MAX_TRACKS]:
                 t = _clean_track(d, p.steps)
                 if t.kind == "audio" and d.get("audio") in z.namelist():

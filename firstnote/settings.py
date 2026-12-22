@@ -14,6 +14,9 @@ DEFAULTS = {
     "palette": "signal",               # colour scheme: a name from PALETTES, or "custom"
     "custom_accent": "#2ee6a8",        # the two colours used when palette is "custom"
     "custom_accent2": "#5b8cff",
+    "learn": {},                       # ear-training scores (how many answers were right), kept on this computer
+    "learn_kind": "interval",
+    "learn_level": 1,
     "recent": [],                      # files you checked lately (names only stay on this computer)
 }
 

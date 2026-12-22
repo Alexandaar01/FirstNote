@@ -93,7 +93,7 @@ def pick(top=None):
 
 KEYS = ["space", "Left", "Right", "Up", "Down", "Return", "Escape", "a", "s", "d", "f", "g", "w", "e", "1", "2", "3", "4", "5", "6", "7",
         "Control-z", "Control-s", "Control-o", "Control-3", "Control-1", "Command-z", "Command-3", "Delete", "BackSpace"]
-PAGES = ["check", "write", "studio", "record", "library", "history", "help", "settings"]
+PAGES = ["check", "write", "studio", "record", "learn", "library", "history", "help", "settings"]
 
 
 def step():

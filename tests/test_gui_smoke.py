@@ -43,7 +43,7 @@ def app(tmp_path, monkeypatch):
 def test_every_page_and_both_themes_open(app):
     for theme in ("dark", "studio", "light"):
         app.set_theme(theme)
-        for page in ("check", "write", "studio", "record", "library", "history", "help", "settings"):
+        for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
             app.root.update()
     assert app.page_name == "settings"
@@ -344,6 +344,9 @@ def test_shortcuts_switch_pages(app):
     app.root.update()
     assert app.page_name == "record"
     app.root.event_generate(f"<{mod}-Key-5>")
+    app.root.update()
+    assert app.page_name == "learn"
+    app.root.event_generate(f"<{mod}-Key-6>")
     app.root.update()
     assert app.page_name == "library"
 
@@ -1564,4 +1567,48 @@ def test_volume_lane_in_the_studio_adds_drags_and_removes_points(app):
     app.studio.undo()
     app.studio.undo()
     app.studio_lane = False
+    app.project_dirty = False
+
+
+def test_learn_page_asks_plays_scores_and_remembers(app, monkeypatch):
+    heard = []
+    monkeypatch.setattr("firstnote.notation.play_samples", lambda y, *a, **k: heard.append(len(y)))
+    app.show_page("learn")
+    v = app.learn_view
+    assert v.q["kind"] == "interval" and heard == []              # nothing plays until you press Play
+    v.play()
+    assert heard and heard[0] > 22050
+    wrong = [n for n in v.q["choices"] if n != v.q["answer"]][0]
+    v.answer(wrong)
+    assert "Not this time" in v.feedback.cget("text")
+    v.answer(v.q["answer"])                                       # a second answer to the same question is ignored
+    s = app.prefs["learn"]["interval:1"]
+    assert s["asked"] == 1 and s["right"] == 0
+    v.next_question(play=False)
+    v.answer(v.q["answer"])
+    s = app.prefs["learn"]["interval:1"]
+    assert s["asked"] == 2 and s["right"] == 1 and s["streak"] == 1
+    v.kind.set("chord")
+    v.level.set("3")
+    v.changed()
+    assert v.q["kind"] == "chord" and len(v.q["choices"]) == 7 and app.prefs["learn_level"] == 3
+    app.show_page("check")
+    app.prefs["learn"] = {}
+
+
+def test_lyrics_pad_on_the_record_page_is_saved_with_the_song(app, tmp_path):
+    from firstnote import studio
+    app.show_page("record")
+    v = app.record_view
+    v.lyrics.insert("end", "la la la")
+    v.lyrics_changed()
+    assert app.project.lyrics == "la la la" and app.project_dirty
+    path = str(tmp_path / "words.firstnote")
+    studio.save_project(app.project, path)
+    assert studio.load_project(path).lyrics == "la la la"
+    assert studio.copy_project(app.project).lyrics == "la la la"
+    app.show_page("check")
+    app.show_page("record")
+    assert app.record_view.lyrics.get("1.0", "end-1c") == "la la la"       # it is still there when you come back
+    app.project.lyrics = ""
     app.project_dirty = False

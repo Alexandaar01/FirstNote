@@ -30,6 +30,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--new-keypair", action="store_true")
     ap.add_argument("--seed-file")
+    ap.add_argument("--creator", action="store_true", help="make the creator key (for Alex only, works in every version)")
     ap.add_argument("--buyer", help="buyer email or order number (only a fingerprint goes in the key)")
     a = ap.parse_args()
     if a.new_keypair:
@@ -41,7 +42,7 @@ def main():
     if ed25519.public_key(seed).hex() != lic.PUBLIC_KEY_HEX:
         sys.exit("This seed does not match the public key in the app. Keys made with it would not work.")
     tag = hashlib.sha256(a.buyer.strip().lower().encode()).digest()[:8] if a.buyer else None
-    print(lic.make_key(seed, tag))
+    print(lic.make_key(seed, tag, edition=lic.EDITION_CREATOR if a.creator else lic.EDITION_BUYER))
 
 
 if __name__ == "__main__":

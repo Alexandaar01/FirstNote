@@ -30,7 +30,7 @@ def test_made_key_checks_out():
     key = lic.make_key(SEED, b"12345678", datetime.date(2027, 3, 1))
     assert key.startswith("FNS1-")
     info = lic.check_key(key, PUB)
-    assert info == {"buyer": "3132333435363738", "issued": datetime.date(2027, 3, 1)}
+    assert info == {"creator": False, "buyer": "3132333435363738", "issued": datetime.date(2027, 3, 1)}
 
 
 def test_key_survives_spaces_and_lowercase():
@@ -114,3 +114,22 @@ def test_settings_shows_license_card_only_when_switched_on(tmp_path, monkeypatch
         assert any("Activate key" in t for t in texts_on_screen(app.main))
     finally:
         root.destroy()
+
+
+def test_creator_key_is_its_own_edition(monkeypatch, tmp_path):
+    key = lic.make_key(SEED, edition=lic.EDITION_CREATOR)
+    assert lic.check_key(key, PUB)["creator"] is True
+    assert lic.check_key(lic.make_key(SEED), PUB)["creator"] is False
+    assert lic.check_key(lic.make_key(SEED, edition=9), PUB) is None      # unknown editions are refused
+
+
+def test_gate_lets_a_licensed_or_off_app_through(monkeypatch, tmp_path):
+    pytest.importorskip("tkinter")
+    from firstnote import license_page
+    assert license_page.gate(None)                                       # off: no window, no key needed
+    monkeypatch.setattr(lic, "LICENSE_REQUIRED", True)
+    monkeypatch.setattr(lic, "PUBLIC_KEY_HEX", PUB.hex())
+    f = str(tmp_path / "license.json")
+    monkeypatch.setattr(lic, "license_file", lambda: f)
+    assert lic.activate(lic.make_key(SEED, edition=lic.EDITION_CREATOR), f)
+    assert license_page.gate(None)                                       # saved key: straight in

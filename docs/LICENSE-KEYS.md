@@ -15,7 +15,10 @@
 | `BUY_URL` | empty (Buy button says "not open yet") | Alex's payment page address |
 | `PRICE_USD` | 65 | 65 |
 
-While `LICENSE_REQUIRED` is off, Settings shows no License card and nothing changes for anyone. When it is on, Settings gets a **License** card with **Activate key...** and **Buy ($65)** (opens `BUY_URL` only when clicked). Enforcing the lock (what a non-activated app may do) is a decision for the 1.0 release.
+While `LICENSE_REQUIRED` is off, Settings shows no License card and nothing changes for anyone. When it is on, Settings gets a **License** card with **Activate key...** and **Buy ($65)** (opens `BUY_URL` only when clicked). When it is on, the app shows an **Activate** window at start and does nothing else until a valid key is pasted (closing the window quits). The buyer pastes the key from their email.
+
+## Creator key
+A separate key type that works in every version, made only by Alex's private key (`tools/make_license_key.py --creator`). It is kept in the project's private folder, never in git.
 
 ## Making a key for a buyer
 `python tools/make_license_key.py --seed-file <private-key-file> --buyer buyer@example.com` prints one key. A payment page hook can run this (or the same two lines of Python: `license.make_key(seed, tag)`) after a payment and put the result on the receipt/email. Only a short fingerprint of the email goes in the key, never the email. The tool refuses a seed that does not match the app's public key.

@@ -161,6 +161,22 @@ end = time.time() + 0.8
 while time.time() < end:                    # let the cards settle their size
     root.update()
     time.sleep(0.02)
-print([ (w.winfo_class(), w.winfo_geometry()) for w in root.winfo_children()][:8])
 shot("inspector", root)
+
+# the Record page with a few takes and the mic setup panel
+t = np.arange(22050 * 4) / 22050
+rng = np.random.default_rng(3)
+for n, f in enumerate((220, 262, 330), 1):
+    env = np.minimum(1, t / 0.2) * np.exp(-t * 0.4) * (0.6 + 0.4 * np.sin(t * (3 + n)))
+    app.takes.append({"name": f"Take {n}", "audio": (np.sin(2 * np.pi * f * t) * env * 0.5 + rng.normal(0, 0.004, len(t))).astype(np.float32),
+                      "cleaned": n == 3})
+app.take_count = 3
+app.rec_settings.update(count="4", click="1", clean="Light")
+root.geometry("1180x800+0+0")
+app.show_page("record")
+end = time.time() + 0.8
+while time.time() < end:
+    root.update()
+    time.sleep(0.02)
+shot("record", root)
 root.destroy()

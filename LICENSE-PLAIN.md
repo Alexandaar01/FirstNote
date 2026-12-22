@@ -4,7 +4,7 @@ FirstNote Studio is **source-available**, not open source in the usual sense. Th
 what the app does, and anyone may use the app for their own non-commercial purposes. The legal text is in [LICENSE](LICENSE)
 (PolyForm Strict 1.0.0). It is Copyright (c) 2026 Jamir Alexander Mack, who owns it.
 
-**A friendly note about price.** FirstNote Studio will be a paid product when version 1.0 comes out. Until then you are welcome
+**A friendly note about price.** FirstNote Studio will be a paid product when version 1.0 comes out: a one-time purchase, no subscription. Until then you are welcome
 to read the code and try the test versions. Thank you for being here and for supporting an independent music app. The code is
 public so you can see what the app does and trust it, but that doesn't make it free to sell, share or copy. Every purchase
 helps keep it growing. (The price will be announced with 1.0.)

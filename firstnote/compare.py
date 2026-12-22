@@ -45,6 +45,7 @@ def _step_scores(qi, ri, qr, rr):
     return s
 
 
+FULL_LENGTH = 11   # a match of this many steps (plus 2 notes) counts at full strength; shorter ones are scaled down
 MERGE = 0.75   # score when a left-out (or added) note leaves the surrounding steps adding up to the same total
 
 
@@ -129,7 +130,7 @@ def melody_similarity(query, ref):
     # short runs like part of a scale turn up everywhere, so the score grows with
     # length and only reaches full strength at 12 notes (a typical hook).
     purity = min(1.0, h / (2.5 * steps))
-    length_factor = min(1.0, (steps + 1 - 3) / 9)
+    length_factor = min(1.0, (steps + 1 - 3) / FULL_LENGTH)
     return MelodyMatch(round(float(purity * length_factor), 3), steps + 1, i - steps, j - steps)
 
 

@@ -159,6 +159,44 @@ def set_bars(p, bars):
             t.pattern = {d: (list(t.pattern.get(d, []))[:n] + [0] * n)[:n] for d in DRUMS}
 
 
+def copy_bars(p, first, count, dest):
+    """Copy `count` bars of every note and drum track, starting at bar `first`, over the bars from `dest` on (what was there is replaced).
+    Stops at the end of the song. Recordings and volume lanes are left alone. Returns how many bars were copied."""
+    first, count, dest = int(first), int(count), int(dest)
+    count = min(count, p.bars - dest, p.bars - first)
+    if first < 0 or dest < 0 or count <= 0 or dest == first:
+        return 0
+    a0, d0, n = first * 16, dest * 16, count * 16
+    for t in p.tracks:
+        if t.kind == "melody":
+            source = [list(x) for x in t.notes if a0 <= x[0] < a0 + n]                 # taken before anything is replaced
+            t.notes = [x for x in t.notes if not d0 <= x[0] < d0 + n]
+            for x in source:
+                x[0] = _num(x[0] - a0 + d0)
+                if x[0] + x[2] > d0 + n:
+                    x[2] = _num(d0 + n - x[0])
+                t.notes.append(x)
+            t.notes.sort()
+        elif t.kind == "drums":
+            for d, row in t.pattern.items():
+                row = list(row)
+                row[d0:d0 + n] = row[a0:a0 + n]
+                t.pattern[d] = row
+    return count
+
+
+def bar_density(p, bar):
+    """How busy each note or drum track is in a bar (hits or notes starting in it), for the overview strip: [(track index, count)]."""
+    out = []
+    lo, hi = bar * 16, bar * 16 + 16
+    for i, t in enumerate(p.tracks):
+        if t.kind == "melody":
+            out.append((i, sum(1 for x in t.notes if lo <= x[0] < hi)))
+        elif t.kind == "drums":
+            out.append((i, sum(1 for row in t.pattern.values() for v in row[lo:hi] if v)))
+    return out
+
+
 def section_set(p, bar, name):
     """Name the part of the song that starts at a bar (Intro, Verse, Chorus...). A bar holds one name; a new name replaces the old one."""
     bar = int(bar)

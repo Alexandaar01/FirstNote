@@ -670,7 +670,7 @@ def test_sound_browser_picks_an_instrument_and_preset(app, monkeypatch):
     groups.selection_set(instruments.CATEGORIES.index("Mallets"))
     groups.event_generate("<<ListboxSelect>>")
     app.root.update()
-    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica", "Tuned cowbell"]
+    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica", "Tuned cowbell", "Wind-up box", "Handbells"]
     insts.selection_set(0)
     insts.event_generate("<<ListboxSelect>>")
     app.root.update()
@@ -1708,5 +1708,30 @@ def test_a_32_bar_song_pages_and_play_from_a_bar_skips_the_start(app, monkeypatc
     app.studio.play(16)
     app.studio.stop()
     assert played[1] < played[0] * 0.6                               # starting at bar 17 of 32 plays about half
+    app.project.bars = 2
+    app.studio_page_start = 0
+
+
+def test_song_overview_shows_long_songs_and_clicking_it_jumps(app):
+    app.show_page("studio")
+    app.root.update()
+    assert app.studio.overview is None                                   # a 2-bar song needs no overview
+    app.studio.bars.set(32)
+    app.studio.set_bars()
+    studio.toggle_note(app.project.tracks[0], 16 * 20, 60, 2)
+    app.show_page("studio")
+    app.root.update()
+    s = app.studio
+    assert s.overview is not None
+    s.draw_overview()
+    x0 = 56 + (s.overview.winfo_width() - 58) * 20.5 / 32                 # the middle of bar 21
+    s.overview_click(types.SimpleNamespace(x=x0))
+    assert app.studio_page_start == 20 - 20 % s.view
+    items = [i[0] for i in s.sections_menu(types.SimpleNamespace(x=200, y=5)) if i]
+    assert any(x.startswith("Copy bar") for x in items) and any(x.startswith("Fill the rest") for x in items)
+    s.copy_edit(20, 1, 21)
+    assert [16 * 21, 60, 2] in app.project.tracks[0].notes
+    s.undo()
+    assert [16 * 21, 60, 2] not in app.studio.p.tracks[0].notes
     app.project.bars = 2
     app.studio_page_start = 0

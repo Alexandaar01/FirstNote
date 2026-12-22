@@ -375,3 +375,33 @@ def test_every_bar_of_a_32_bar_song_can_be_a_part_and_damaged_lists_are_cleaned(
     assert len(p.sections) == 32
     assert studio.clean_sections([[1, "A"], ["x", "B"], [99, "C"], [2, ""], "junk", [3, "D" * 50]], 8) == [[1, "A"], [3, "D" * 20]]
     assert studio.clean_sections("nonsense", 8) == []
+
+
+def test_copy_bars_repeats_notes_and_drums_and_stops_at_the_end():
+    p = song()
+    studio.set_bars(p, 4)
+    t = p.tracks[0]
+    t.notes = []
+    studio.toggle_note(t, 0, 60, 2)
+    studio.toggle_note(t, 12, 64, 8)                     # runs over the end of bar 1
+    studio.toggle_note(t, 40, 67, 2)                     # bar 3: will be replaced
+    drums = p.tracks[1]
+    drums.pattern["kick"][0] = 1
+    assert studio.copy_bars(p, 0, 1, 2) == 1
+    assert [0, 60, 2] in t.notes and [32, 60, 2] in t.notes and [44, 64, 4] in t.notes   # the long note is cut at the end of the copied bar
+    assert [40, 67, 2] not in t.notes                                                     # what was there is replaced
+    assert drums.pattern["kick"][32] == 1
+    assert studio.copy_bars(p, 0, 2, 3) == 1                                              # only one bar of room is left
+    assert studio.copy_bars(p, 0, 1, 0) == 0 and studio.copy_bars(p, 0, 1, 9) == 0
+    before = [list(x) for x in t.notes]
+    assert studio.copy_bars(p, 0, 3, 2) == 2 and len(t.notes) >= len(before) - 2         # overlapping source and target keep the source whole
+    assert studio.bar_density(p, 0)[0] == (0, 2)
+
+
+def test_every_new_instrument_makes_sound():
+    import numpy as np
+    from firstnote import instruments
+    for k in ("windup_box", "handbells", "handpan", "string_machine", "squelch_bass", "square_arp"):
+        for preset in instruments.INSTRUMENTS[k]["presets"]:
+            y = instruments.synth_note(60, 0.6, k if preset == "Default" else f"{k}/{preset}")
+            assert np.isfinite(y).all() and np.abs(y).max() > 0.01

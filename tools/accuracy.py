@@ -181,5 +181,27 @@ def report(r):
     return "\n".join(lines)
 
 
+def big_library(others=3000, tries=200, seed=11):
+    """How often is a brand-new random melody wrongly flagged when the library is big (3,000 other songs)? (added in 0.22.0)"""
+    rng = random.Random(seed)
+    with tempfile.TemporaryDirectory() as tmp:
+        lib = Library(os.path.join(tmp, "big.sqlite"))
+        for name, text in TUNES.items():
+            lib.add(name, notation.parse_melody(text, 120))
+        for i in range(others):
+            lib.add(f"Other song {i + 1}", random_melody(rng))
+        lib.db.commit()
+        flagged = 0
+        for _ in range(tries):
+            hits = [h for h in lib.search(random_melody(rng)) if h.kind == "melody"]
+            flagged += bool(hits) and hits[0].score >= FLAG
+        lib.close()
+    return flagged, tries
+
+
 if __name__ == "__main__":
-    print(report(run()))
+    if "--big" in sys.argv:
+        f, n = big_library()
+        print(f"Big library (3,000 other songs): {f} of {n} brand-new random melodies wrongly flagged")
+    else:
+        print(report(run()))

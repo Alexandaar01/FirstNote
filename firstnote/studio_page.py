@@ -26,6 +26,7 @@ def track_color(i):
 
 
 INSPECTOR_W = 230               # the side panel about the picked track
+OVER_H = 34                      # height of the whole-song overview strip
 SECT_H = 28                      # height of the strip with bar numbers and the named parts of the song
 LANE_H = 60                      # height of the volume lane above the piano roll
 INSPECTOR_MIN_WINDOW = 1240     # it only opens when the window is wide enough to keep the piano roll roomy
@@ -156,7 +157,7 @@ class StudioPage:
         a.label(row, "Swing", "small").pack(side="left", padx=(8, 0))
         from .widgets import FlatSlider
         self.swing_label = tk.Label(row, text=f"{p.swing * 100:.0f}%", width=3, font=a.f_small, bg=c["card"], fg=c["muted"])
-        FlatSlider(row, a, 0, 50, p.swing * 100, self.set_swing, width=24, on_press=self.edit).pack(side="left", padx=(4, 0))
+        FlatSlider(row, a, 0, 50, p.swing * 100, self.set_swing, width=34, on_press=self.edit).pack(side="left", padx=(4, 0))
         self.swing_label.pack(side="left")
         self.mode = tk.StringVar(value=getattr(a, "studio_mode", "edit"))
         a.segment(row, (("edit", "Edit"), ("mixer", "Mixer")), self.mode, self.set_mode).pack(side="right")
@@ -447,10 +448,17 @@ class StudioPage:
         self.canvas.bind("<Configure>", lambda e: self.draw())
         self.canvas.bind("<Button-1>", self.click)
         a.bind_context(self.canvas, lambda e: self.roll_menu(e))
+        self.overview = None
+        if t.kind != "audio" and self.p.bars >= 4:
+            self.overview = tk.Canvas(self.editor_card, height=OVER_H, bg=c["entry"], highlightthickness=0, cursor="hand2")
+            self.overview.pack(fill="x", pady=(10, 0), before=self.canvas)            # the whole song at a glance, click to jump
+            self.overview.bind("<Configure>", lambda e: self.draw_overview())
+            self.overview.bind("<Button-1>", self.overview_click)
+            self.overview.bind("<B1-Motion>", self.overview_click)
         self.sections = None
         if t.kind != "audio":
             self.sections = tk.Canvas(self.editor_card, height=SECT_H, bg=c["entry"], highlightthickness=0, cursor="hand2")
-            self.sections.pack(fill="x", pady=(10, 0), before=self.canvas)          # bar numbers and the named parts, right above the notes
+            self.sections.pack(fill="x", pady=(6 if self.overview is not None else 10, 0), before=self.canvas)          # bar numbers and the named parts, right above the notes
             self.sections.bind("<Configure>", lambda e: self.draw_sections())
             self.sections.bind("<Button-1>", lambda e: self.app.popup_menu(self.sections_menu(e), e))
             a.bind_context(self.sections, self.sections_menu)
@@ -472,6 +480,38 @@ class StudioPage:
         self.update_bar_label()
 
     # ---- the strip with bar numbers and the named parts of the song (Intro, Verse, Chorus...) ----
+
+    def draw_overview(self):
+        """The whole song in one strip: a row per note or drum track, a block per bar (brighter when busier), and the bars on screen outlined."""
+        cv = getattr(self, "overview", None)
+        if cv is None:
+            return
+        a, c, p = self.app, self.app.c, self.p
+        from .gui import mix
+        cv.delete("all")
+        w = max(cv.winfo_width(), 200)
+        cv.create_text(6, OVER_H / 2, text="Song", anchor="w", fill=c["muted"], font=a.f_small)
+        x0 = KEY_W if self.track().kind != "drums" else PAD_KEY_W
+        cw = (w - x0 - 2) / p.bars
+        rows = [i for i, t in enumerate(p.tracks) if t.kind in ("melody", "drums")]
+        rh = (OVER_H - 8) / max(1, len(rows))
+        for b in range(p.bars):
+            for r, (i, n) in enumerate(x for x in studio.bar_density(p, b)):
+                level = min(1.0, n / 8)
+                if level > 0:
+                    cv.create_rectangle(x0 + b * cw + 1, 4 + r * rh, x0 + (b + 1) * cw - 1, 4 + (r + 1) * rh - 1,
+                                        fill=mix(track_color(i), c["entry"], 0.25 + 0.75 * level), outline="")
+        first, shown = a.studio_page_start, self.view
+        cv.create_rectangle(x0 + first * cw, 1, x0 + min(p.bars, first + shown) * cw, OVER_H - 1, outline=c["accent"], width=2)
+
+    def overview_click(self, event):
+        a, p = self.app, self.p
+        x0 = KEY_W if self.track().kind != "drums" else PAD_KEY_W
+        cw = (max(self.overview.winfo_width(), 200) - x0 - 2) / p.bars
+        bar = max(0, min(p.bars - 1, int((event.x - x0) // cw)))
+        a.studio_page_start = bar - bar % self.view
+        self.update_bar_label()
+        self.draw()
 
     def section_bar(self, x):
         steps, x0, sw = self.geometry()
@@ -512,12 +552,36 @@ class StudioPage:
         here = next((n for b, n in self.p.sections if b == bar), None)
         items = [(f"{n} starts at bar {bar + 1}", lambda n=n: self.section_edit("set", bar, n)) for n in studio.SECTION_NAMES]
         items.append((f"Name it myself (bar {bar + 1})...", lambda: self.section_edit("ask", bar)))
-        items = [(f"Play from bar {bar + 1}", lambda: (self.stop(), self.play(bar))), None] + items
+        part = None
+        for k, (b0, nm) in enumerate(self.p.sections):
+            if b0 <= bar:
+                part = (b0, self.p.sections[k + 1][0] if k + 1 < len(self.p.sections) else self.p.bars, nm)
+        copies = [(f"Copy bar {bar + 1} to the next bar", lambda: self.copy_edit(bar, 1, bar + 1)),
+                  (f"Fill the rest of the song with bar {bar + 1}", lambda: self.copy_edit(bar, 1, "fill"))]
+        if part is not None:
+            copies.insert(0, (f"Repeat '{part[2]}' (bars {part[0] + 1} to {part[1]}) right after it", lambda: self.copy_edit(part[0], part[1] - part[0], part[1])))
+        items = [(f"Play from bar {bar + 1}", lambda: (self.stop(), self.play(bar))), None] + copies + [None] + items
         if here is not None:
             items += [None, (f"Remove '{here}' at bar {bar + 1}", lambda: self.section_edit("remove", bar))]
         if self.p.sections:
             items += [None, ("Remove all parts", lambda: self.section_edit("clear", bar))]
         return items
+
+    def copy_edit(self, first, count, dest):
+        self.edit()
+        if dest == "fill":
+            done = 0
+            for d in range(first + 1, self.p.bars):
+                done += studio.copy_bars(self.p, first, 1, d)
+        else:
+            done = studio.copy_bars(self.p, first, count, dest)
+        if not done:
+            self.app.studio_undo.pop()
+            self.app.set_status("There is no room: make the song longer first (the Bars switch).")
+            return
+        self.app.project_dirty = True
+        self.app.set_status(f"Copied {done} bar{'s' if done != 1 else ''}.")
+        self.draw()
 
     def section_edit(self, what, bar, name=None):
         p = self.p
@@ -678,6 +742,7 @@ class StudioPage:
         if cv is None:
             return
         self.draw_sections()
+        self.draw_overview()
         cv.delete("all")
         t = self.track()
         from .gui import mix

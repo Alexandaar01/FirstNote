@@ -74,8 +74,20 @@ for _ in range(15):
     _t.sleep(0.03)
 shot("lane", root)
 app.studio_lane = False
-p.bars = 2
 p.tracks[0].auto = []
+# a long song: 16 bars with named parts and the overview strip (0.22.0)
+studio.set_bars(p, 16)
+for first, count, dest in ((0, 2, 2), (0, 4, 4), (4, 4, 8), (0, 4, 12)):
+    studio.copy_bars(p, first, count, dest)
+p.sections = [[0, "Intro"], [2, "Verse"], [6, "Chorus"], [10, "Verse"], [12, "Chorus"], [15, "Outro"]]
+app.show_page("studio")
+for _ in range(15):
+    root.update()
+    import time as _t
+    _t.sleep(0.03)
+shot("overview", root)
+studio.set_bars(p, 2)
+p.sections = [[0, "Intro"], [1, "Verse"]]
 app.show_page("studio")
 root.update()
 # the mixer, with the meters caught mid-song

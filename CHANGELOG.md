@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.22.0: song overview, copy and repeat bars, 6 new instruments, fewer false alarms
+
+A Song overview strip for long songs (click to jump), Copy/Repeat bars and parts from the Parts strip, 6 new instruments (136) and 860 presets, and "Check my song" wrongly flags 7 of 200 random melodies in a 3,000-song library (21 before) with the same 705 of 720 changed copies found. The notes for 0.22.0 hold the full list.
+
 ## 0.21.0: songs up to 32 bars, named song parts, play from any bar, a four-bar icon, and a check that finds tunes with many notes left out
 
 The Bars switch goes up to 16 and 32; a Parts strip above the notes names the parts of a song (Intro, Verse, Chorus...) and plays from any bar; the icon's level meter has four bars; 21 more presets (836); and "Check my song" now finds 39 of 48 tunes with a quarter of the notes left out (21 before), 705 of 720 changed copies overall (687 before). The notes for 0.21.0 hold the full list.

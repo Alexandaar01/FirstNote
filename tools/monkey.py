@@ -104,6 +104,20 @@ def step():
         tr = app.project.tracks[rnd.randrange(len(app.project.tracks))]
         rnd.choice([lambda: app.studio.open_tune(tr), lambda: app.studio.open_rack(tr), lambda: app.studio.open_rack("master"),
                     lambda: app.studio.open_presets(), lambda: app.studio.open_sounds(tr)])()
+    elif r < 0.958 and app.studio is not None:
+        # the right-click menus: build one and run one of its actions (not the ones that ask a question in a pop-up)
+        import types
+        studio_page = app.studio
+        if rnd.random() < 0.6:
+            menu = studio_page.track_menu(rnd.randrange(len(app.project.tracks)))
+        else:
+            menu = studio_page.roll_menu(types.SimpleNamespace(x=rnd.randrange(0, 900), y=rnd.randrange(0, 600)))
+        acts = [i for i in menu if i and not i[0].startswith(("Rename", "Delete track"))]
+        if acts:
+            rnd.choice(acts)[1]()
+        if rnd.random() < 0.15:
+            app.studio_inspector = not getattr(app, "studio_inspector", False)
+            app.show_page("studio")
     elif r < 0.96:
         root.geometry(f"{rnd.choice([1040, 1100, 1300])}x{rnd.choice([740, 800, 900])}")
     else:

@@ -232,3 +232,29 @@ def test_humanize_moves_notes_a_little_and_quantize_puts_them_back():
     assert any(s != round(s) for s in starts) and all(abs(s - round(s)) <= 0.2 + 1e-9 for s in starts) and min(starts) >= 0
     studio.quantize_track(t)
     assert [n[0] for n in t.notes] == [0, 4, 8, 12]
+
+
+def test_audio_gain_split_and_loop():
+    import numpy as np
+    from firstnote import studio
+    p = studio.new_project()
+    p.bpm, p.bars = 120, 2
+    y = (np.sin(np.arange(44100 * 2) / 30.0) * 0.4).astype(np.float32)          # 4 seconds
+    t = studio.add_track(p, "audio", "Take", y)
+    peak = float(np.abs(t.audio).max())
+    studio.audio_gain(t, 6)
+    assert abs(float(np.abs(t.audio).max()) / peak - 2.0) < 0.02
+    studio.audio_gain(t, 40)
+    assert float(np.abs(t.audio).max()) <= 1.0                                   # never overloads
+    t.audio = y.copy()
+    k = p.tracks.index(t)
+    new = studio.audio_split(p, k)
+    assert new is not None and p.tracks[k + 1] is new and new.name == "Take part 2"
+    assert len(t.audio) == len(y) // 2 and len(new.audio) == len(y)             # the second part keeps its place in the song
+    assert float(np.abs(new.audio[:len(y) // 2]).max()) == 0 and float(np.abs(new.audio[len(y) // 2:]).max()) > 0.3
+    assert studio.audio_split(p, k, at=0.05) is None                            # too close to the start
+    short = studio.add_track(p, "audio", "Short", y[:22050])
+    total = int(p.bars * 16 * p.step_seconds * studio.SR)
+    n = studio.audio_loop(p, short)
+    assert n >= 2 and len(short.audio) == total
+    assert studio.audio_loop(p, short) == 1

@@ -16,6 +16,7 @@ MAX_TAKES = 8
 GAIN_RANGE = (-12, 24)
 MAX_INPUTS = 8
 CLICK_SECONDS = 180
+MIC_CHAINS = ["Mic - Podcast voice", "Mic - Demo vocal", "Mic - Acoustic guitar", "Mic - Phone recording rescue", "Mic - Hum a melody"]
 
 
 class RecordView:
@@ -491,6 +492,7 @@ class RecordView:
                 ("Check it", lambda: a.rec_check(a.takes[k]["audio"])), None,
                 ("Denoise", lambda: self.edit(k, "denoise")), ("Normalize", lambda: self.edit(k, "normalize")),
                 ("Fade in and out", lambda: self.edit(k, "fade")), ("Trim silence at the ends", lambda: self.edit(k, "trim")),
+                None] + [(f"Chain: {name[6:]}", lambda n=name: self.chain(k, n)) for name in MIC_CHAINS] + [
                 None, ("Save as WAV...", lambda: self.save(k)), ("Delete this take", lambda: self.delete(k))]
 
     def edit(self, k, what):
@@ -507,6 +509,16 @@ class RecordView:
         elif what == "trim":
             studio.audio_trim_silence(box)
         t["audio"] = np.asarray(box.audio, np.float32)
+        self.draw_takes()
+
+    def chain(self, k, name):
+        """Run a take through one of the factory mic chains (the same chains the Preset menu has)."""
+        from . import presets_data
+        t = self.app.takes[k]
+        effects = presets_data.CHAINS[name][1]
+        t["audio"] = np.asarray(rack.apply(t["audio"], effects), np.float32)
+        t["cleaned"] = True
+        self.app.set_status(f"Ran the take through {name}.")
         self.draw_takes()
 
     def save(self, k):

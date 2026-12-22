@@ -41,9 +41,9 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "light"):
+    for theme in ("dark", "studio", "light"):
         app.set_theme(theme)
-        for page in ("check", "write", "studio", "library", "history", "help", "settings"):
+        for page in ("check", "write", "studio", "record", "library", "history", "help", "settings"):
             app.show_page(page)
             app.root.update()
     assert app.page_name == "settings"
@@ -160,6 +160,10 @@ def test_record_page_takes_menu_and_clean_up(app, monkeypatch):
     assert len(app.takes) == 1 and app.takes[0]["cleaned"]
     menu = {i[0]: i[1] for i in app.record_view.take_menu(0) if i}
     assert {"Denoise", "Normalize", "Use in Studio", "Delete this take", "Check it"} <= set(menu)
+    assert "Chain: Podcast voice" in menu
+    n0 = len(app.takes[0]["audio"])
+    menu["Chain: Podcast voice"]()
+    assert app.takes[0]["audio"].dtype.name == "float32" and len(app.takes[0]["audio"]) == n0
     before = float(np.abs(app.takes[0]["audio"]).max())
     menu["Normalize"]()
     assert float(np.abs(app.takes[0]["audio"]).max()) >= before
@@ -337,6 +341,9 @@ def test_shortcuts_switch_pages(app):
     app.root.update()
     assert app.page_name == "studio"
     app.root.event_generate(f"<{mod}-Key-4>")
+    app.root.update()
+    assert app.page_name == "record"
+    app.root.event_generate(f"<{mod}-Key-5>")
     app.root.update()
     assert app.page_name == "library"
 
@@ -1407,6 +1414,16 @@ def test_right_click_menus_on_tracks_and_the_roll_do_their_jobs(app, monkeypatch
     assert any(x.startswith("Denoise") for x in labels) and any(x.startswith("Normalize") for x in labels)
     acts(app.studio.track_menu(len(app.project.tracks) - 1))[[x for x in labels if x.startswith("Denoise")][0]]()
     assert app.project.tracks[-1].rack[0]["type"] == "denoise"
+    last = len(app.project.tracks) - 1
+    before = float(np.abs(app.project.tracks[last].audio).max())
+    acts(app.studio.track_menu(last))["Louder (+3 dB)"]()
+    assert float(np.abs(app.project.tracks[last].audio).max()) > before * 1.3
+    n_before = len(app.project.tracks)
+    acts(app.studio.track_menu(last))["Repeat to fill the song"]()
+    assert len(app.project.tracks[last].audio) >= before and app.studio is not None
+    app.project.tracks[last].audio = np.tile(app.project.tracks[last].audio, 3)
+    acts(app.studio.track_menu(last))["Split in the middle (two tracks)"]()
+    assert len(app.project.tracks) == n_before + 1 and app.project.tracks[last + 1].name.endswith("part 2")
     # right-clicking the roll
     app.studio_selected = 0
     app.show_page("studio")

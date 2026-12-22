@@ -44,6 +44,30 @@ studio_page.StudioPage.hear = lambda *a: None
 studio_page.StudioPage.hear_drum = lambda *a: None
 studio_page.StudioPage.hear_phrase = lambda *a: None
 
+# a pretend sound library, so random clicks on the Record page never open a real microphone
+import types as _types  # noqa: E402
+import numpy as _np  # noqa: E402
+
+
+class _FakeStream:
+    def __init__(self, samplerate, channels, dtype, callback, device=None):
+        self.cb, self.ch = callback, channels
+
+    def start(self):
+        pass
+
+    def stop(self):
+        pass
+
+    def close(self):
+        pass
+
+
+_devs = [{"name": "Pretend mic", "max_input_channels": 1, "default_samplerate": 22050},
+         {"name": "Pretend interface", "max_input_channels": 4, "default_samplerate": 22050}]
+sys.modules["sounddevice"] = _types.SimpleNamespace(
+    InputStream=_FakeStream, query_devices=lambda *a, **k: _devs if not a and not k else (_devs[a[0]] if a and isinstance(a[0], int) else _devs[0]))
+
 errors = []
 root = tk.Tk()
 root.geometry("1100x800+0+0")
@@ -69,7 +93,7 @@ def pick(top=None):
 
 KEYS = ["space", "Left", "Right", "Up", "Down", "Return", "Escape", "a", "s", "d", "f", "g", "w", "e", "1", "2", "3", "4", "5", "6", "7",
         "Control-z", "Control-s", "Control-o", "Control-3", "Control-1", "Command-z", "Command-3", "Delete", "BackSpace"]
-PAGES = ["check", "write", "studio", "library", "history", "help", "settings"]
+PAGES = ["check", "write", "studio", "record", "library", "history", "help", "settings"]
 
 
 def step():

@@ -310,6 +310,43 @@ def audio_normalize(t, peak_db=-1.0):
     return 20 * float(np.log10(gain))
 
 
+def audio_gain(t, db):
+    """Make a recording louder or quieter by `db` decibels (clipped at full scale so it can never overload)."""
+    import numpy as np
+    t.audio = np.clip(np.asarray(t.audio, np.float64) * 10 ** (db / 20), -1.0, 1.0).astype(np.float32)
+
+
+def audio_split(p, k, at=None, sr=SR):
+    """Cut a recording track in two at `at` seconds (default: the middle). The second part becomes a new track right after it,
+    with quiet in front so it still starts at the same place in the song. Returns the new track, or None if it can't be split."""
+    import numpy as np
+    t = p.tracks[k]
+    if t.kind != "audio" or t.audio is None or len(p.tracks) >= MAX_TRACKS:
+        return None
+    y = np.asarray(t.audio, np.float32)
+    cut = int((len(y) / sr / 2 if at is None else at) * sr)
+    if not 0.2 * sr < cut < len(y) - 0.2 * sr:
+        return None
+    new = copy_project(Project(p.bpm, p.bars, [t])).tracks[0]
+    new.name = f"{t.name} part 2"
+    new.audio = np.concatenate([np.zeros(cut, np.float32), y[cut:]])
+    t.audio = y[:cut].copy()
+    p.tracks.insert(k + 1, new)
+    return new
+
+
+def audio_loop(p, t, sr=SR):
+    """Repeat a recording until it fills the whole song. Returns how many times it now plays (1 when it already fills the song)."""
+    import numpy as np
+    y = np.asarray(t.audio, np.float32)
+    total = int(p.bars * 16 * p.step_seconds * sr)
+    if len(y) < sr * 0.2 or len(y) >= total:
+        return 1
+    times = -(-total // len(y))
+    t.audio = np.tile(y, times)[:total]
+    return times
+
+
 def audio_reverse(t):
     import numpy as np
     t.audio = np.ascontiguousarray(np.asarray(t.audio)[::-1])

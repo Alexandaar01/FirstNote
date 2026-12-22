@@ -311,7 +311,7 @@ class StudioPage:
             l1 = tk.Frame(strip, bg=strip["bg"])
             l1.pack(fill="x")
             kind = {"melody": "notes", "drums": "drums", "audio": "audio"}[t.kind]
-            name = tk.Label(l1, text=t.name if len(t.name) <= 10 else t.name[:9] + "…", anchor="w", cursor="hand2", font=a.f_button,
+            name = tk.Label(l1, text=t.name if len(t.name) <= 9 else t.name[:8] + "…", anchor="w", cursor="hand2", font=a.f_button,
                             bg=strip["bg"], fg=c["text"] if sel else c["muted"])
             name.pack(side="left")
             tk.Label(l1, text=kind, font=a.f_small, bg=strip["bg"], fg=c["muted"]).pack(side="left", padx=6)
@@ -698,6 +698,10 @@ class StudioPage:
                       ("Fade in and out", lambda: self.audio_edit(t, "fade")),
                       ("Trim silence at the ends", lambda: self.audio_edit(t, "trim")),
                       ("Reverse", lambda: self.audio_edit(t, "reverse")),
+                      ("Louder (+3 dB)", lambda: self.audio_edit(t, "louder")),
+                      ("Quieter (-3 dB)", lambda: self.audio_edit(t, "quieter")),
+                      ("Repeat to fill the song", lambda: self.audio_edit(t, "loop")),
+                      ("Split in the middle (two tracks)", lambda: self.audio_edit(t, "split")),
                       ("Turn into notes", lambda: self.app.audio_track_to_notes(t)),
                       ("Effects rack...", lambda: self.open_rack(t))]
         else:
@@ -780,6 +784,20 @@ class StudioPage:
         elif what == "trim":
             cut = studio.audio_trim_silence(t)
             self.app.set_status(f"Trimmed {cut:.1f} seconds of quiet from the ends." if cut > 0.01 else "Nothing quiet enough to trim.")
+        elif what in ("louder", "quieter"):
+            studio.audio_gain(t, 3 if what == "louder" else -3)
+            self.app.set_status("Made the recording 3 dB " + what + ".")
+        elif what == "loop":
+            n = studio.audio_loop(self.p, t)
+            self.app.set_status(f"Repeated the recording to fill the song ({n} times)." if n > 1 else "The recording already fills the song.")
+        elif what == "split":
+            k = self.p.tracks.index(t)
+            new = studio.audio_split(self.p, k)
+            if new is None:
+                self.app.studio_undo.pop()
+                self.app.set_status("This recording can't be split (too short, or the song has the most tracks it can hold).")
+            else:
+                self.app.set_status("Split the recording in two tracks. Both still start where they did.")
         else:
             studio.audio_reverse(t)
             self.app.set_status("Reversed the recording.")

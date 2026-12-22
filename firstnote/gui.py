@@ -27,6 +27,9 @@ THEMES = {
     "dark": dict(bg="#07080b", card="#0f1116", card2="#171a22", text="#e8ebf2", muted="#7b8396",
                  accent="#2ee6a8", accent2="#5b8cff", line="#222632", entry="#0a0b0f", rail="#0b0c10",
                  good="#3ecf8e", warn="#f5b74e", bad="#ff5d6c", key_white="#eceef3", key_black="#15171e"),
+    "studio": dict(bg="#1a1c21", card="#23262d", card2="#2d313a", text="#e9ecf1", muted="#8d95a5",     # a mid-dark graphite, like a hardware desk
+                   accent="#2ee6a8", accent2="#5b8cff", line="#383c48", entry="#16181c", rail="#1f2126",
+                   good="#3ecf8e", warn="#f5b74e", bad="#ff5d6c", key_white="#eceef3", key_black="#15171e"),
     "light": dict(bg="#e8eaf0", card="#ffffff", card2="#eef0f6", text="#14171f", muted="#5a6275",
                   accent="#0fa87c", accent2="#3a63e0", line="#d9dde8", entry="#f4f5f9", rail="#f6f7fa",
                   good="#1f9d63", warn="#c98500", bad="#e0384a", key_white="#ffffff", key_black="#232734"),
@@ -1433,8 +1436,10 @@ class App:
         row.pack(anchor="w", pady=(8, 0))
         FlatButton(row, "Dark", lambda: self.set_theme("dark"), self,
                    kind="primary" if self.prefs.get("theme", "dark") == "dark" else "secondary").pack(side="left")
+        FlatButton(row, "Studio grey", lambda: self.set_theme("studio"), self,
+                   kind="primary" if self.prefs.get("theme") == "studio" else "secondary").pack(side="left", padx=8)
         FlatButton(row, "Light", lambda: self.set_theme("light"), self,
-                   kind="primary" if self.prefs.get("theme") == "light" else "secondary").pack(side="left", padx=8)
+                   kind="primary" if self.prefs.get("theme") == "light" else "secondary").pack(side="left")
         self.label(look, "Colours (these also colour the app icon, the header and the Dock or taskbar icon while "
                          "FirstNote Studio is open)", "small", wraplength=640).pack(anchor="w", pady=(14, 6))
         from . import settings
@@ -1882,7 +1887,7 @@ class App:
             "FirstNote Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
             "grid (or pick a preset), and press Play.",
             "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 130 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
-            "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (29 effects, including Denoise, Auto-tune with a key finder and pitch graph, Harmonizer, Robot voice, Vocoder, Gater, Octaver, Auto-wah and Resonator; up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Comp takes... (when you have two or more recordings) lets you pick the best bar from each take. Presets... opens the Preset menu: 782 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
+            "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (29 effects, including Denoise, Auto-tune with a key finder and pitch graph, Harmonizer, Robot voice, Vocoder, Gater, Octaver, Auto-wah and Resonator; up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Comp takes... (when you have two or more recordings) lets you pick the best bar from each take. Presets... opens the Preset menu: 796 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
             "Record a take, then choose Use in FirstNote Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit).",
             "Save keeps the whole song in one .firstnote file. Export WAV or Export MIDI sends it to GarageBand, Logic, FL Studio or BandLab.",
             "Check this project looks at each melody track and at the whole song, and compares them with the library, the same as Check a song does.",

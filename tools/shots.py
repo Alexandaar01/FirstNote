@@ -179,4 +179,14 @@ while time.time() < end:
     root.update()
     time.sleep(0.02)
 shot("record", root)
+
+# the new Studio grey look
+app.set_theme("studio")
+root.geometry("1180x800+0+0")
+app.show_page("studio")
+end = time.time() + 0.8
+while time.time() < end:
+    root.update()
+    time.sleep(0.02)
+shot("studiogrey", root)
 root.destroy()

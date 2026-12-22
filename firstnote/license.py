@@ -4,7 +4,7 @@ A key is a small signed note ("this key was issued"), made with a private key on
 The app contains only the matching PUBLIC key, which can check a key but cannot make one.
 One key unlocks every version of FirstNote Studio, old and new.
 
-The whole system is OFF until version 1.0: LICENSE_REQUIRED is False, so no version asks for a key.
+Switched ON (Alex, Dec 22): LICENSE_REQUIRED is True, so the app asks for a key at start. Set it False to turn the system off.
 See docs/LICENSE-KEYS.md.
 """
 
@@ -16,7 +16,7 @@ import os
 from . import ed25519
 
 # --- Switches Alex fills in / flips for 1.0 -------------------------------------------------------
-LICENSE_REQUIRED = False          # OFF. Set True at 1.0 and the app asks for a key.
+LICENSE_REQUIRED = True           # ON (Alex, Dec 22): the app asks for a key before it does anything.
 PRICE_USD = 65                    # the one fixed price
 BUY_URL = ""                      # Alex's payment page. Empty = the Buy button says "coming soon".
 # The public half of the signing key (safe to publish). The private half is never in this repository.

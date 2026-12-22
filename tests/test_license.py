@@ -49,9 +49,10 @@ def test_edited_or_foreign_keys_fail():
     assert lic.check_key(key, other) is None
 
 
-def test_system_is_off_in_this_version():
-    assert lic.LICENSE_REQUIRED is False
+def test_off_switch_lets_everyone_in(monkeypatch):
+    monkeypatch.setattr(lic, "LICENSE_REQUIRED", False)
     assert lic.is_unlocked(file="/nonexistent/license.json")
+    assert "Purchase keys start" in lic.status_text("/nonexistent/license.json")
 
 
 def test_when_on_a_key_is_needed(monkeypatch, tmp_path):
@@ -107,6 +108,9 @@ def test_settings_shows_license_card_only_when_switched_on(tmp_path, monkeypatch
     try:
         app.show_page("settings")
         root.update()
+        monkeypatch.setattr(lic, "LICENSE_REQUIRED", False)
+        app.show_page("settings")
+        root.update()
         assert not any("Activate key" in t for t in texts_on_screen(app.main))
         monkeypatch.setattr(lic, "LICENSE_REQUIRED", True)
         app.show_page("settings")
@@ -126,6 +130,7 @@ def test_creator_key_is_its_own_edition(monkeypatch, tmp_path):
 def test_gate_lets_a_licensed_or_off_app_through(monkeypatch, tmp_path):
     pytest.importorskip("tkinter")
     from firstnote import license_page
+    monkeypatch.setattr(lic, "LICENSE_REQUIRED", False)
     assert license_page.gate(None)                                       # off: no window, no key needed
     monkeypatch.setattr(lic, "LICENSE_REQUIRED", True)
     monkeypatch.setattr(lic, "PUBLIC_KEY_HEX", PUB.hex())

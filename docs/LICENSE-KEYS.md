@@ -1,4 +1,4 @@
-# Purchase license keys (built now, switched OFF until 1.0)
+# Purchase license keys (switched ON from Alex's Dec 22 decision)
 
 **Price:** $65, one fixed price. **One key unlocks every version** of FirstNote Studio.
 
@@ -11,7 +11,7 @@
 ## The switches (all in `firstnote/license.py`)
 | Setting | Now | At 1.0 |
 |---|---|---|
-| `LICENSE_REQUIRED` | `False` (no version asks for a key) | `True` |
+| `LICENSE_REQUIRED` | `True`: the app asks for a key at start | `True` (set `False` to turn the system off) |
 | `BUY_URL` | empty (Buy button says "not open yet") | Alex's payment page address |
 | `PRICE_USD` | 65 | 65 |
 
@@ -29,3 +29,6 @@ A separate key type that works in every version, made only by Alex's private key
 
 ## Older versions (backdating), honestly
 Releases already published cannot be changed or taken back, and they stay under the MIT license they were published with. So nothing is "locked" retroactively. What this does: **every future version accepts the same keys**, and a key bought once works in all of them. Old MIT versions remain free to use.
+
+## Checking the app with keys on
+The window only appears when the real app starts (`run()`). Tests, the random-click test and the studio smoke test build the app directly, so they are unaffected. A built app that is started for a check shows the Activate window and stays running, which counts as "started". For a hands-on check, paste the creator key. There is deliberately no skip switch in the app: anyone could set it.

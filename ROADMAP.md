@@ -229,3 +229,21 @@ Only working versions are published, and fixes happen before publishing, not aft
 | 4 | Importers/exporters, CLAP hosting, collaboration by file | later in 0.19 to 0.20 as planned |
 
 **Honest limits.** We copy no assets, so it will look like *our* studio that works the way these apps work. Logic's and FL's depth (thousands of sounds, years of plugins) cannot be matched; the aim is a coherent, fast, local studio with the same kinds of tools in the same kinds of places.
+
+## The road to 1.0 (Alex, 2026-12-22: "continue until version 1.0 ... almost 80 versions down the line ... keep making it better and looking better with each update until it is better than all the others")
+
+Versions after 0.20.1 are numbered 0.21.0, 0.22.0 ... up to 0.99.x, then **1.0.0**. Every one follows "The rules every version follows" and the release gate above: several features, a visibly better look, a refined icon, bigger catalogue with counts, tests, random-click test, Mac check on the official build, 4-system build on GitHub, plain release notes with before/after pictures, Known issues update, and "Check my song" more accurate (real numbers from `tools/accuracy.py`). No publish questions: a version that passes the whole gate with no bugs is published; bugs are fixed first. This is a plan by stage; each version's exact list is written when it starts, from what Alex has asked for and what the last Mac check showed.
+
+| Stage | Versions | Theme (what Alex will notice) |
+|---|---|---|
+| A. Finish the basics | 0.20.1 to 0.29 | Fixes from Mac checks, honest summary (docs/STATUS.md), channel rack and patterns, playlist/arrangement, markers, layout presets (FL-style / BandLab-style / Logic-style), MIDI learn, undo everywhere |
+| B. Sound | 0.30 to 0.39 | Sampler and SF2/SFZ import, more original instruments (target 300), drum kits, synth with modulation, arpeggiator, session players, loop packs we write ourselves |
+| C. Audio | 0.40 to 0.49 | Take lanes and comping, time-stretch, pitch correction v2, vocal tools, freeze/bounce, better denoise, latency tuning, stereo everywhere |
+| D. Mixing and mastering | 0.50 to 0.59 | Sends/buses, sidechain, EQ analyser, loudness meter, mastering chain with reference compare, 1,500+ presets, plugin importer/exporter (reads only files the user owns) |
+| E. Look and feel | 0.60 to 0.69 | New design pass every version: spacing, motion, themes, icons per feature, smooth vector logo at every size, big-screen and small-screen layouts, accessibility (keyboard-only, contrast, text size) |
+| F. Check my song 2 | spread across all stages | Chord and rhythm similarity, bigger fingerprint library (open data only), audio-to-audio matching, plain-language "what to change" hints; accuracy numbers go up in every release notes |
+| G. Learn and share | 0.70 to 0.79 | Ear training and theory lessons, templates, project export to open formats (MIDI, MusicXML, DAWproject, stems), collaboration by file |
+| H. Polish for 1.0 | 0.80 to 0.99 | Speed and memory on old laptops, installer sizes, every page fit-tested on small screens, full Known-issues clean-up, documentation and website rewrite, long random-click runs, final Mac/Windows/Linux/Ubuntu checks |
+| 1.0.0 | | The release: everything above stable, honest comparison page ("what it does well, what others do better"), no open Known issues that lose user work |
+
+**Honest note.** "Better than all the others" is a direction, not something a number proves: bigger commercial apps will keep more sounds and plugins. FirstNote Studio aims to win on being fully local, free and open, simple, fast to learn, and having the originality check built in. Each version's notes say plainly what is done and what is not.

@@ -379,6 +379,17 @@ NEW = {
                          presets={"Soft": dict(spectrum=[1, .25, .05]), "Long": dict(decay=3.0), "Hollow": dict(ratios=[1, 3.0, 7.0])}),
     "bell_pad": _voice("Synth pads", "Bell pad", 88, ratios=[1, 2.0, 3.0, 4.2], spectrum=[1, .4, .3, .2], floor=1.0, decay=0.0, attack=0.5, release=1.2, unison=[-6, 0, 6],
                        presets={"Slow": dict(attack=1.0), "Dark": dict(spectrum=[1, .2, .1, .05]), "Bright": dict(spectrum=[1, .6, .5, .4])}),
+    # ---- added in 0.29.0
+    "duduk": _voice("Woodwinds", "Duduk", 109, spectrum=[1, .08, .5, .06, .3, .04], floor=1.0, decay=0.0, attack=0.08, release=0.2, vibrato=(5.0, 12, 0.4), breath=0.02,
+                    presets={"Soft": dict(spectrum=[1, .05, .25, .03]), "Plain": dict(vibrato=None), "Airy": dict(breath=0.07)}),
+    "melodica": _voice("Keys", "Melodica", 22, spectrum=[1, .5, .35, .2, .1], floor=1.0, decay=0.0, attack=0.03, release=0.1, breath=0.012,
+                       presets={"Soft": dict(spectrum=[1, .3, .15]), "Reedy": dict(spectrum=[1, .7, .6, .4, .3]), "Airy": dict(breath=0.06)}),
+    "flugelhorn": _voice("Brass", "Flugelhorn", 56, spectrum=[1, .35, .12, .05], floor=1.0, decay=0.0, attack=0.07, release=0.18, vibrato=(5.2, 9, 0.5),
+                         presets={"Soft": dict(attack=0.14), "Bright": dict(spectrum=[1, .55, .3, .15]), "Plain": dict(vibrato=None)}),
+    "tremolo_strings": _voice("Strings", "Tremolo strings", 44, spectrum="saw", floor=1.0, decay=0.0, attack=0.12, release=0.3, tremolo=(9.0, 0.45), unison=[-6, 6],
+                              presets={"Slow": dict(tremolo=(6.0, 0.4)), "Fast": dict(tremolo=(12.0, 0.5)), "Soft": dict(attack=0.3)}),
+    "lap_steel": _string(G, "Lap steel", 26, 2.8, 0.2, "wood", pick=0.1, vibrato=(5.0, 14, 0.5), presets={"Plain": dict(vibrato=None), "Soft": dict(soft=0.5), "Long": dict(ring=4.2)}),
+    "cimbalom": _string("World", "Cimbalom", 15, 2.0, 0.12, "wood", pick=0.06, presets={"Soft": dict(soft=0.45), "Bright": dict(soft=0.05), "Long": dict(ring=3.2)}),
 }
 
 # Sound groups, in the order the sound browser shows them.

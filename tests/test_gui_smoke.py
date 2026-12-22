@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -1954,3 +1954,46 @@ def test_count_in_adds_one_bar_of_clicks_before_the_song(app, monkeypatch):
     labels = [i[0] for i in page.sections_menu(types.SimpleNamespace(x=100, y=5)) if i]
     assert any(x.startswith("Count-in (one bar of clicks first): turn off") for x in labels)
     app.studio_countin = False
+
+
+def test_notes_can_be_picked_copied_pasted_and_moved_in_the_roll(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    studio.toggle_note(t, 0, app.studio_low + 5, 2)
+    studio.toggle_note(t, 4, app.studio_low + 7, 2)
+    steps, x0, sw = page.geometry()
+    y = page.row_h * (28 - 1 - 5) + 2
+    page.click(types.SimpleNamespace(x=x0 + 1, y=y, state=1))          # Shift+click picks the note and changes nothing else
+    assert app.studio_sel == {(0, app.studio_low + 5)} and len(t.notes) == 2
+    page.draw()
+    items = {i[0]: i[1] for i in page.roll_menu(types.SimpleNamespace(x=x0 + 8 * sw + 1, y=5)) if i}
+    assert "Copy the picked notes" in items and "Pick every note" in items and "Paste notes here" not in items
+    page.copy_picked()
+    assert app.studio_clip == [[0, app.studio_low + 5, 2]]
+    items = {i[0]: i[1] for i in page.roll_menu(types.SimpleNamespace(x=x0 + 8 * sw + 1, y=5)) if i}
+    items["Paste notes here"]()
+    assert len(t.notes) == 3 and [8, app.studio_low + 5, 2] in t.notes
+    assert page.move_picked(1, 0) and [9, app.studio_low + 5, 2] in t.notes
+    page.delete_picked()
+    assert len(t.notes) == 2 and not app.studio_sel
+    assert not page.move_picked(1, 0)                                   # nothing picked: the arrow keeps its usual job
+    page.pick("all")
+    assert len(app.studio_sel) == 2
+    app.studio_sel = set()
+
+
+def test_a_track_can_be_given_its_own_colour(app):
+    from firstnote import studio_page
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    labels = {i[0]: i[1] for i in page.track_menu(0) if i}
+    assert "Track colour" in labels and isinstance(labels["Track colour"], list)
+    colours = {i[0].lstrip("• "): i[1] for i in labels["Track colour"] if i}
+    colours["Orange"]()
+    assert page.p.tracks[0].color == 6
+    assert studio_page.track_color(0, page.p.tracks[0]) == "#ff8a3d" and studio_page.track_color(0) == "#2ee6a8"
+    page.p.tracks[0].color = -1

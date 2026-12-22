@@ -125,6 +125,18 @@ def variants(notes, rng):
     out["only the last half of the tune"] = _rebuild(base[len(base) // 2 - 1:])
     out["a fourth lower and one and a half times as fast"] = _rebuild([(p - 5, d / 1.5) for p, d in base])
     out["every note ornamented with a quick note a step above"] = _rebuild([x for p, d in base for x in (((p + 2, d / 4), (p, d * 3 / 4)) if d >= 1.0 else ((p, d),))])
+    # harder ones (added in 0.29.0)
+    swapped = list(base)
+    for i in rng.sample(range(2, len(base) - 3, 3), 2):
+        swapped[i], swapped[i + 1] = swapped[i + 1], swapped[i]
+    out["two pairs of neighbouring notes swapped"] = _rebuild(swapped)
+    mid = sorted(d for _, d in base)[len(base) // 2]
+    out["same notes but every note the same length"] = _rebuild([(p, mid) for p, d in base])
+    joined = list(base)
+    for i in sorted(rng.sample(range(2, len(base) - 3, 3), 2), reverse=True):
+        joined[i] = (joined[i][0], joined[i][1] + joined[i + 1][1])
+        del joined[i + 1]
+    out["two pairs of notes joined into one long note each"] = _rebuild(joined)
     return out
 
 

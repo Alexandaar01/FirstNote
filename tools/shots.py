@@ -55,6 +55,9 @@ for i, pitch in enumerate([55, 57, 55, 53]):
 app.show_page("studio")                 # this sets the Studio up; then the demo song replaces the empty one
 app.project, app.project_path, app.project_dirty = p, None, False
 app.studio_selected = 0
+bass.color = 6                          # Orange, picked from the track menu
+pad.color = 8                           # Magenta
+app.studio_sel = {(n[0], n[1]) for n in lead.notes if n[0] < 8}     # the first notes picked (Shift+click) to show the pick
 app.show_page("studio")
 root.update()
 app.studio.levels = studio.loudness_curve(studio.render_project(p))

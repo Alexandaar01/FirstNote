@@ -33,7 +33,7 @@ class MixerView:
         row.pack(fill="both", expand=True, pady=(10, 0))
         for i, t in enumerate(page.p.tracks):
             sel = i == a.studio_selected
-            col = track_color(i)
+            col = track_color(i, t)
             strip = tk.Frame(row, bg=c["card2"] if sel else c["entry"], width=STRIP_W, height=STRIP_H, highlightthickness=1,
                              highlightbackground=col if sel else c["line"])
             strip.pack(side="left", fill="y", padx=(0, 6))

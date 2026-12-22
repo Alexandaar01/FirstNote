@@ -526,3 +526,38 @@ def test_note_loudness_tools_keep_old_files_the_same():
     p.tracks = [b]
     yb = studio.render_track(p, b, studio.SR)
     assert np.abs(yb).max() < np.abs(ya).max() * 0.6                                # a soft note really is quieter
+
+
+def test_picked_notes_can_be_copied_pasted_moved_and_deleted():
+    t = studio.Track("m")
+    t.notes = [[0, 60, 2], [4, 64, 2, 80], [8, 67, 2]]
+    sel = studio.pick_where(t, 0, 5)
+    assert sel == {(0, 60), (4, 64)}
+    clip = studio.copy_notes(t, sel)
+    assert clip == [[0, 60, 2], [4, 64, 2, 80]]                       # counted from the first note, loudness kept
+    new = studio.paste_notes(t, clip, 8, 16)                          # the note at step 8 pitch 67 is a different pitch, so both stay
+    assert new == {(8, 60), (12, 64)} and len(t.notes) == 5
+    new = studio.paste_notes(t, clip, 14, 16)                         # the second note would start at step 18: left out
+    assert new == {(14, 60)} and [14, 60, 2] in t.notes
+    moved = studio.move_picked(t, {(0, 60)}, 1, 2, 16)
+    assert moved == {(1, 62)} and [1, 62, 2] in t.notes
+    assert studio.move_picked(t, {(1, 62)}, -5, 0, 16) == {(1, 62)}   # would leave the song: nothing moves
+    assert studio.delete_picked(t, {(1, 62), (4, 64)}) == 2
+
+
+def test_pasting_over_a_note_replaces_it():
+    t = studio.Track("m")
+    t.notes = [[4, 60, 4]]
+    studio.paste_notes(t, [[0, 60, 1]], 4, 16)
+    assert t.notes == [[4, 60, 1]]
+
+
+def test_a_chosen_track_colour_is_saved_and_old_songs_have_none(tmp_path):
+    p = studio.new_project()
+    assert p.tracks[0].color == -1
+    p.tracks[0].color = 7
+    path = str(tmp_path / "c.firstnote")
+    studio.save_project(p, path)
+    q = studio.load_project(path)
+    assert q.tracks[0].color == 7 and q.tracks[1].color == -1
+    assert studio.copy_project(p).tracks[0].color == 7

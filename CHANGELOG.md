@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.29.0: pick, copy, paste and move notes, track colours, a Dusk look, a glowing icon
+
+Shift+click picks notes in the piano roll, then Ctrl+C, Ctrl+X, Ctrl+V, Delete and the arrow keys copy, cut, paste, remove and move them; 10 colours to give each track; a warm Dusk look; a soft glow round the F of the icon; 6 instruments and 50 presets (172 and 1,136 in all); the accuracy test now has 25 kinds of change (1,164 of 1,200 found, 0 of 90 false alarms, 1 of 200 in the big library). The notes for 0.29.0 hold the full list.
+
 ## 0.28.0: note loudness, a count-in, a lit icon, far fewer false alarms in the check
 
 Make single notes louder or softer, accent the beats, vary or even out the loudness, a one-bar count-in before Play, a light line along the top of the icon's F, 6 instruments and 44 presets (166 and 1,086 in all), and "Check my song" now flags 1 of 200 random melodies in the big library instead of 8 (1,026 of 1,056 copies still found). The notes for 0.28.0 hold the full list.

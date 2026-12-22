@@ -55,6 +55,7 @@ class Track:
     rack: list = field(default_factory=list)        # the plugin rack: effects that run in order (see rack.py)
     pan: float = 0.0                                # -1 (left) .. 0 (centre) .. +1 (right)
     auto: list = field(default_factory=list)        # volume lane: [[step, level 0..1], ...] sorted by step (empty = no automation)
+    color: int = -1                                 # the colour the user picked (a place in the palette), or -1 for the usual one by position
 
 
 @dataclass
@@ -356,7 +357,7 @@ def copy_project(p):
     """A copy for undo: lists are copied, recordings are shared (they never change)."""
     return Project(p.bpm, p.bars, [Track(t.name, t.kind, t.sound, t.volume, t.mute, t.solo,
                                          [list(n) for n in t.notes], {k: list(v) for k, v in t.pattern.items()}, t.audio,
-                                         t.kit, {k: dict(v) for k, v in t.pads.items()}, dict(t.tune), copy_rack(t.rack), t.pan, [list(x) for x in t.auto])
+                                         t.kit, {k: dict(v) for k, v in t.pads.items()}, dict(t.tune), copy_rack(t.rack), t.pan, [list(x) for x in t.auto], t.color)
                                    for t in p.tracks], p.swing, copy_rack(p.master), p.lyrics, [list(x) for x in p.sections])
 
 
@@ -518,6 +519,65 @@ def quantize_track(t):
     for n in t.notes:
         n[0] = _num(round(n[0]))
     t.notes.sort()
+
+
+# ---- picking notes, then copy / cut / paste / move them (a pick is a set of (step, pitch) pairs) ----
+
+def picked_notes(t, sel):
+    """The notes of a melody track that are in the pick."""
+    return [n for n in t.notes if (n[0], n[1]) in sel]
+
+
+def pick_where(t, first=None, last=None):
+    """Pick every note, or the ones that start from step `first` up to (not including) step `last`."""
+    return {(n[0], n[1]) for n in t.notes if (first is None or n[0] >= first) and (last is None or n[0] < last)}
+
+
+def copy_notes(t, sel):
+    """What a copy remembers: the picked notes, with their steps counted from the first one."""
+    got = picked_notes(t, sel)
+    if not got:
+        return []
+    start = min(n[0] for n in got)
+    return [[_num(n[0] - start)] + list(n[1:]) for n in got]
+
+
+def paste_notes(t, clip, step, steps):
+    """Put copied notes in at `step`. A note that would start in the same place as one already there replaces it, and notes
+    past the end of the song are left out. Returns the new pick."""
+    new = set()
+    for c in clip:
+        s = _num(step + c[0])
+        if s >= steps:
+            continue
+        t.notes[:] = [n for n in t.notes if not (n[0] == s and n[1] == c[1])]
+        n = [s, c[1], _num(min(c[2], steps - s))] + list(c[3:])
+        t.notes.append(n)
+        new.add((s, c[1]))
+    t.notes.sort()
+    return new
+
+
+def delete_picked(t, sel):
+    """Remove the picked notes. Returns how many went."""
+    before = len(t.notes)
+    t.notes[:] = [n for n in t.notes if (n[0], n[1]) not in sel]
+    return before - len(t.notes)
+
+
+def move_picked(t, sel, dstep, dpitch, steps):
+    """Move the picked notes by whole steps and semitones (all of them or none, if one would leave the song or the keyboard).
+    Returns the new pick."""
+    got = picked_notes(t, sel)
+    for n in got:
+        if not 0 <= n[0] + dstep < steps or not 0 <= n[1] + dpitch <= 127:
+            return set(sel)
+    moved = {(n[0] + dstep, n[1] + dpitch) for n in got}
+    for n in got:
+        n[0], n[1] = _num(n[0] + dstep), n[1] + dpitch
+        n[2] = _num(min(n[2], steps - n[0]))
+    t.notes.sort()
+    return {(_num(a), b) for a, b in moved}
 
 
 def note_at(t, step, pitch):
@@ -1006,6 +1066,8 @@ def save_project(p, path):
             d["pan"] = round(float(t.pan), 3)
         if t.auto:
             d["auto"] = clean_auto(t.auto, p.steps)
+        if t.color >= 0:
+            d["color"] = int(t.color)
         if t.kind == "audio" and t.audio is not None:
             d["audio"] = f"audio/{i}.wav"
             blobs[d["audio"]] = _wav_bytes(t.audio)
@@ -1030,6 +1092,12 @@ def _clean_track(d, steps):
     t = Track(str(d.get("name", "Track"))[:40], kind, d.get("sound") if instruments.valid(d.get("sound")) else "piano",
               min(1.0, max(0.0, float(d.get("volume", 0.8)))), bool(d.get("mute")), bool(d.get("solo")))
     t.auto = clean_auto(d.get("auto"), steps)
+    try:
+        t.color = int(d.get("color", -1))
+    except (TypeError, ValueError):
+        t.color = -1
+    if not -1 <= t.color < 10:
+        t.color = -1
     try:
         t.pan = min(1.0, max(-1.0, float(d.get("pan", 0.0))))
     except (TypeError, ValueError):

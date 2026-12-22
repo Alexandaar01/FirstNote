@@ -18,11 +18,16 @@ PAD_KEY_W = 82            # room for the pad names in the drum editor
 PAD_H = 19                # height of a drum row
 BLACK = {1, 3, 6, 8, 10}
 # Each track has its own colour (by its place in the list). They are our own picks, bright enough for dark and light themes.
-TRACK_COLORS = ("#2ee6a8", "#5b8cff", "#ff6b8b", "#ffc24a", "#b17dff", "#4adbe8")
+TRACK_COLORS = ("#2ee6a8", "#5b8cff", "#ff6b8b", "#ffc24a", "#b17dff", "#4adbe8", "#ff8a3d", "#9be15d", "#e86bd8", "#8f9bb3")
+COLOR_NAMES = ("Mint", "Blue", "Rose", "Gold", "Violet", "Sky", "Orange", "Lime", "Magenta", "Slate")
+USUAL_COLORS = 6                # tracks without a chosen colour cycle through the first six
 
 
-def track_color(i):
-    return TRACK_COLORS[i % len(TRACK_COLORS)]
+def track_color(i, t=None):
+    """The colour of track number i. A track the user gave a colour (t.color) keeps it; the rest go by position."""
+    if t is not None and 0 <= getattr(t, "color", -1) < len(TRACK_COLORS):
+        return TRACK_COLORS[t.color]
+    return TRACK_COLORS[i % USUAL_COLORS]
 
 
 INSPECTOR_W = 230               # the side panel about the picked track
@@ -252,7 +257,7 @@ class StudioPage:
         t, k = self.track(), a.studio_selected
         box = a.card(self.inspector_box, pady=(0, 0))
         a.caption(box, "Inspector").pack(anchor="w")
-        tk.Frame(box, bg=track_color(k), height=3).pack(fill="x", pady=(6, 8))
+        tk.Frame(box, bg=track_color(k, t), height=3).pack(fill="x", pady=(6, 8))
         name = tk.Label(box, text=t.name, anchor="w", cursor="hand2", font=a.f_h2, bg=c["card"], fg=c["text"])
         name.pack(fill="x")
         name.bind("<Button-1>", lambda e: self.rename(k))
@@ -357,7 +362,7 @@ class StudioPage:
             sel = i == a.studio_selected
             outer = tk.Frame(box, bg=c["card2"] if sel else c["card"])
             outer.pack(fill="x", pady=3)
-            tk.Frame(outer, bg=track_color(i), width=6).pack(side="left", fill="y")
+            tk.Frame(outer, bg=track_color(i, t), width=6).pack(side="left", fill="y")
             strip = tk.Frame(outer, bg=outer["bg"], padx=8, pady=6)
             strip.pack(side="left", fill="x", expand=True)
             l1 = tk.Frame(strip, bg=strip["bg"])
@@ -540,7 +545,7 @@ class StudioPage:
                 level = min(1.0, n / 8)
                 if level > 0:
                     cv.create_rectangle(x0 + b * cw + 1, 4 + r * rh, x0 + (b + 1) * cw - 1, 4 + (r + 1) * rh - 1,
-                                        fill=mix(track_color(i), c["entry"], 0.25 + 0.75 * level), outline="")
+                                        fill=mix(track_color(i, p.tracks[i]), c["entry"], 0.25 + 0.75 * level), outline="")
         first, shown = a.studio_page_start, self.view
         cv.create_rectangle(x0 + first * cw, 1, x0 + min(p.bars, first + shown) * cw, OVER_H - 1, outline=c["accent"], width=2)
 
@@ -701,7 +706,7 @@ class StudioPage:
         for s in range(0, steps + 1, 16):
             cv.create_line(x0 + s * sw, 0, x0 + s * sw, LANE_H, fill=mix(c["line"], c["muted"], 0.55))
         cv.create_text(6, LANE_H / 2, text="Volume", anchor="w", fill=c["muted"], font=a.f_small)
-        col = track_color(a.studio_selected)
+        col = track_color(a.studio_selected, self.track())
         if not t.auto:
             cv.create_text(x0 + 12, LANE_H / 2, text="Click to place volume points. They draw a line the track follows.", anchor="w",
                            fill=c["muted"], font=a.f_small)
@@ -809,7 +814,7 @@ class StudioPage:
         cv.delete("all")
         t = self.track()
         from .gui import mix
-        col = track_color(a.studio_selected)
+        col = track_color(a.studio_selected, self.track())
         steps, x0, sw = self.geometry()
         base = a.studio_page_start * 16
         if t.kind == "melody":
@@ -846,7 +851,9 @@ class StudioPage:
                     rounded(cv, nx0 - 2, ny - 1, nx1 + 2, ny + self.row_h + 1, 6, fill=mix(col, c["entry"], 0.62), outline="")     # a soft glow round the note
                     soft = max(0.0, (100 - studio.note_velocity(n)) / 100.0)          # a softer note is drawn fainter, a louder one brighter
                     body = mix(col, "#000000", 0.12) if studio.note_velocity(n) <= 100 else mix(col, "#ffffff", min(0.35, (studio.note_velocity(n) - 100) / 80.0))
-                    rounded(cv, nx0, ny + 1, nx1, ny + self.row_h - 1, 4, fill=mix(body, c["entry"], min(0.6, soft * 0.9)), outline=mix(col, "#ffffff", 0.25))
+                    picked = (n[0], n[1]) in getattr(a, "studio_sel", ())
+                    rounded(cv, nx0, ny + 1, nx1, ny + self.row_h - 1, 4, fill=mix(body, c["entry"], min(0.6, soft * 0.9)) if not picked else mix(col, "#ffffff", 0.55),
+                            outline=mix(col, "#ffffff", 0.25) if not picked else "#ffffff")
                     if nx1 - nx0 > 10:                          # a soft highlight along the top
                         cv.create_line(nx0 + 4, ny + 3, nx1 - 4, ny + 3, fill=mix(col, "#ffffff", 0.5))
             height = ROWS * self.row_h
@@ -895,12 +902,19 @@ class StudioPage:
         if not 0 <= s < steps:
             return
         step = a.studio_page_start * 16 + s
+        self.last_step = step
         if t.kind == "melody":
             r = int(event.y // self.row_h)
             if not 0 <= r < ROWS:
                 return
-            self.edit()
             pitch = a.studio_low + ROWS - 1 - r
+            hit = studio.note_at(t, step, pitch)
+            if getattr(event, "state", 0) & 0x1 and hit is not None:                   # Shift+click picks a note (or lets go of it)
+                a.studio_sel = set(getattr(a, "studio_sel", ())) ^ {(hit[0], hit[1])}
+                self.draw()
+                return
+            a.studio_sel = set()
+            self.edit()
             added = studio.toggle_note(t, step, pitch, min(a.studio_len.get(), self.p.steps - step))
             if added:
                 self.hear(pitch, t.sound)
@@ -1000,7 +1014,7 @@ class StudioPage:
         a, c = self.app, self.app.c
         card = tk.Frame(self.editor_card, bg=c["card2"])
         card.pack(fill="x", pady=(8, 0))
-        tk.Frame(card, bg=track_color(a.studio_selected), width=6).pack(side="left", fill="y")
+        tk.Frame(card, bg=track_color(a.studio_selected, self.track()), width=6).pack(side="left", fill="y")
         info = tk.Frame(card, bg=c["card2"], padx=12, pady=7)
         info.pack(side="left")
         if t.kind == "melody":
@@ -1049,6 +1063,8 @@ class StudioPage:
                  ("Unmute" if t.mute else "Mute", lambda: self.flip(t, "mute")),
                  ("Unsolo" if t.solo else "Solo", lambda: self.flip(t, "solo")),
                  ("Reset volume", lambda: self.reset_volume(t)),
+                 ("Track colour", clean_menu([(("• " if t.color == j else "") + COLOR_NAMES[j], lambda j=j: self.set_color(t, j)) for j in range(len(TRACK_COLORS))]
+                                             + [None, ("The usual colour", lambda: self.set_color(t, -1)) if t.color >= 0 else False])),
                  ("Pan left", lambda: self.pan_to(t, -1.0)) if t.pan > -0.99 else False,
                  ("Pan to the centre", lambda: self.pan_to(t, 0.0)) if abs(t.pan) > 0.01 else False,
                  ("Pan right", lambda: self.pan_to(t, 1.0)) if t.pan < 0.99 else False,
@@ -1094,6 +1110,15 @@ class StudioPage:
                           ("Make note longer", lambda: self.note_edit(t, n, "longer")), ("Make note shorter", lambda: self.note_edit(t, n, "shorter")),
                           ("Play this note louder", lambda: self.note_edit(t, n, "louder")), ("Play this note softer", lambda: self.note_edit(t, n, "softer")),
                           None]
+            if 0 <= s < steps:
+                self.last_step = step
+            picked = getattr(self.app, "studio_sel", set())
+            items += [("Pick every note", lambda: self.pick("all")), ("Pick the notes in the first bar on show", lambda: self.pick("bar")),
+                      ("Copy the picked notes", lambda: self.copy_picked()) if picked else False,
+                      ("Cut the picked notes", lambda: self.copy_picked(cut=True)) if picked else False,
+                      ("Paste notes here", lambda: self.paste_picked(step)) if getattr(self.app, "studio_clip", None) and 0 <= s < steps else False,
+                      ("Delete the picked notes", self.delete_picked) if picked else False,
+                      ("Let go of the pick", lambda: self.pick("none")) if picked else False, None]
             if n is None and 0 <= s < steps and 0 <= r < ROWS:
                 name = studio.NOTE_NAMES[pitch % 12]
                 items += [(f"Add a chord on {name}", [(f"{name} {kind}", lambda kind=kind: self.add_chord(t, step, pitch, kind)) for kind in studio.CHORDS]), None]
@@ -1208,6 +1233,69 @@ class StudioPage:
         t.notes.sort()
         self.draw()
 
+    # ---- pick notes, then copy, cut, paste, delete or move them ----
+
+    def pick(self, what):
+        """Choose notes: 'all', 'bar' (the first bar on show) or 'none'."""
+        a, t = self.app, self.track()
+        if t.kind != "melody":
+            return
+        start = a.studio_page_start * 16
+        a.studio_sel = (studio.pick_where(t) if what == "all" else studio.pick_where(t, start, start + 16) if what == "bar" else set())
+        n = len(a.studio_sel)
+        a.set_status("Picked %d note%s. Ctrl+C copies, Ctrl+X cuts, Delete removes, the arrow keys move them." % (n, "" if n == 1 else "s")
+                     if n else "No notes picked. Shift+click a note to pick it.")
+        self.draw()
+
+    def copy_picked(self, cut=False):
+        a, t = self.app, self.track()
+        sel = getattr(a, "studio_sel", set())
+        clip = studio.copy_notes(t, sel) if t.kind == "melody" else []
+        if not clip:
+            a.set_status("Pick some notes first: Shift+click a note, or choose Pick every note in the roll menu.")
+            return
+        a.studio_clip = clip
+        if cut:
+            self.edit()
+            studio.delete_picked(t, sel)
+            a.studio_sel = set()
+        a.set_status("%s %d note%s. Right-click the roll and choose Paste notes here (or press Ctrl+V)." % ("Cut" if cut else "Copied", len(clip), "" if len(clip) == 1 else "s"))
+        self.draw()
+
+    def paste_picked(self, step=None):
+        a, t = self.app, self.track()
+        clip = getattr(a, "studio_clip", [])
+        if t.kind != "melody" or not clip:
+            a.set_status("Nothing to paste yet. Pick notes and copy them first (Ctrl+C).")
+            return
+        if step is None:
+            step = getattr(self, "last_step", a.studio_page_start * 16)
+        self.edit()
+        a.studio_sel = studio.paste_notes(t, clip, step, self.p.steps)
+        a.set_status("Pasted %d note%s at step %d." % (len(clip), "" if len(clip) == 1 else "s", step + 1))
+        self.draw()
+
+    def delete_picked(self):
+        a, t = self.app, self.track()
+        sel = getattr(a, "studio_sel", set())
+        if t.kind == "melody" and sel:
+            self.edit()
+            n = studio.delete_picked(t, sel)
+            a.studio_sel = set()
+            a.set_status("Removed %d note%s." % (n, "" if n == 1 else "s"))
+            self.draw()
+
+    def move_picked(self, dstep, dpitch):
+        """Arrow keys: move the picked notes. Returns False when nothing is picked (so the arrow can do its usual job)."""
+        a, t = self.app, self.track()
+        sel = getattr(a, "studio_sel", set())
+        if t.kind != "melody" or not sel:
+            return False
+        self.edit()
+        a.studio_sel = studio.move_picked(t, sel, dstep, dpitch, self.p.steps)
+        self.draw()
+        return True
+
     def track_notes(self, t, what):
         self.edit()
         if what == "clear":
@@ -1280,6 +1368,7 @@ class StudioPage:
 
     def select(self, k):
         self.app.studio_selected = k
+        self.app.studio_sel = set()
         self.app.show_page("studio")
 
     def add(self, kind):
@@ -1479,6 +1568,11 @@ class StudioPage:
         mixer = getattr(self, "mixer", None)
         if mixer is not None and id(t) in mixer.pans:
             mixer.pans[id(t)].set(t.pan * 100)
+
+    def set_color(self, t, j):
+        self.edit()
+        t.color = j
+        self.app.show_page("studio")
 
     def pan_to(self, t, value):
         self.edit()

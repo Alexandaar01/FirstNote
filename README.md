@@ -127,7 +127,7 @@ are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Licensing and sources
 
-FirstNote Studio will be a paid product when 1.0 comes out: a one-time purchase, no subscription. Until then you're welcome to read the code and try the test versions, and thank you for the support! It isn't free to sell, share or copy. FirstNote Studio itself is source-available under the PolyForm Strict license (see [LICENSE-PLAIN.md](LICENSE-PLAIN.md)):
+FirstNote Studio will be a paid product when 1.0 comes out: a one-time purchase of $65, no subscription. Until then you're welcome to read the code and try the test versions, and thank you for the support! It isn't free to sell, share or copy. FirstNote Studio itself is source-available under the PolyForm Strict license (see [LICENSE-PLAIN.md](LICENSE-PLAIN.md)):
 free to read and use non-commercially, but not to sell, share or fork. The code libraries it uses are permissive open source
 (MIT, BSD, PSF, public domain), and the optional song library is CC-BY 4.0 and credited. Full list and credits:
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). FFmpeg is never bundled; the app only uses it if you install it.

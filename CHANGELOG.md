@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.20.0: Learn (ear training), a lyrics pad, hear yourself, and a plain status page
+
+A Learn page with ear training (intervals, chords, higher or lower; three levels; a saved score), a lyrics pad on the Record page saved inside the song, optional hearing yourself in headphones while recording, and docs/STATUS.md with an honest list of what the app can and cannot do. The notes for 0.20.0 hold the full list.
+
 ## 0.19.0: stereo with Pan, a volume lane, "where to change it" hints, 815 presets
 
 Songs play and export in stereo with a Pan control for every track (Mixer, Inspector, right-click), a volume lane you draw on above the piano roll (fade in, fade out, duck), "To change it" hints for close matches in Check my song, and 19 new presets (815 in all). The notes for 0.19.0 hold the full list.

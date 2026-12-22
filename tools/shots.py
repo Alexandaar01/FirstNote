@@ -197,6 +197,22 @@ while time.time() < end:
     time.sleep(0.02)
 shot("record", root)
 
+# the Learn page after a few answers
+from firstnote import learn  # noqa: E402
+for ok in (True, True, True, False, True, True, True, True, False, True, True, True):
+    learn.record_answer(app.prefs, "interval", 2, ok)
+app.prefs["learn_kind"], app.prefs["learn_level"] = "interval", 2
+app.show_page("learn")
+end = time.time() + 0.6
+while time.time() < end:
+    root.update()
+    time.sleep(0.02)
+v = app.learn_view
+v.answer(v.q["choices"][-1])
+root.update()
+shot("learn", root)
+app.prefs["learn"] = {}
+
 # the new Studio grey look
 app.set_theme("studio")
 root.geometry("1180x800+0+0")

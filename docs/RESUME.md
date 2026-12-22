@@ -6,8 +6,8 @@
 - **Public latest: 0.16.0** (published 2026-12-22 after the gate; 0.15.0 and 0.14.0 were never public).
 - **0.17.0 (right-click menus, Denoise, inspector, Ubuntu as the 4th build):** on main, 4 builds green as a pre-release; Mac check via Remote Control running (needs Alex's Allow tap). If it passes clean, publish it with the publish workflow and confirm `releases/latest`.
 - **0.18.0 (Record page + mic setup panel, takes + mic chains, audio menu extras, Studio grey look, matcher handles left-out/added notes; 796 presets) is on branch v018**, version bumped to 0.18.0, notes written. Merge v018 into main only after 0.17.0 is published (release.yml reads `__version__`).
-- **0.19.0 (stereo + pan, volume lane, "to change it" hints, 815 presets) is on branch v019** (stacked on v018); version bumped to 0.19.0, notes written. Order to ship: publish 0.17.0, then merge v018 into main (push -> build -> Mac check -> publish), then v019 the same way.
-- **Next after 0.19.0:** 0.20.0 = polish, lessons/ear training, layout presets, lyrics pad, headphone monitoring and latency test, final audit; then 0.20.1 (final fixes and the honest summary to Alex). See the end of ROADMAP.md.
+- **0.19.0 (stereo + pan, volume lane, "to change it" hints, 815 presets) is on branch v019; 0.20.0 (Learn page, lyrics pad, hear yourself, docs/STATUS.md) is on branch v020** (stacked: v018 < v019 < v020). Order to ship: publish 0.17.0 (pre-release built, Mac check pending Alex's Allow tap), then 0.18.0 (already on main, building), then merge v019 into main, wait for the build and Mac check, publish; then v020 the same way. Each merge: push, wait for the 4 builds, re-dispatch release.yml if a job stalls, Mac check, publish.
+- **0.20.1 (last):** only fixes for what the Mac checks or users find, then the final honest summary to Alex (use docs/STATUS.md).
 - Alex's standing asks: every version looks visibly different and better (before/after shots in notes); originality check improves every version with real numbers (`python tools/accuracy.py`); Musipedia only as a browser link (API only with its owner's OK).
 
 ## The gate (every version)

@@ -9,6 +9,9 @@ Thank you for helping! FirstNote is a small, friendly project. Fixes, new ideas,
 3. **Keep it simple.** Plain Python, few dependencies (numpy, mido). If a short clear version and a clever version both work, choose the short clear one. A new person should be able to read any file in a few minutes.
 4. **Every change comes with a test**, and all tests pass.
 
+## Who owns contributions
+FirstNote Studio is owned by Jamir Alexander Mack and licensed under PolyForm Strict (see LICENSE-PLAIN.md), which does not allow forks or copies. By opening a pull request you give the owner the right to include your change in FirstNote Studio under its license. Please do not publish forks or copies of the code.
+
 ## Try it
 
 ```

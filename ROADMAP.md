@@ -46,7 +46,7 @@ misleading. What is realistic, for one open-source Python app:
 - **Possible but limited:** live low-latency playing (depends on each computer's audio system), time-stretch and pitch tools
   (good, not studio-grade), "auto-mastering" (loudness and tone matching, not AI), chord detection (simple music only).
 - **Out of reach (and why):** loading third-party VST/AU/CLAP plug-ins (needs C++ hosting code and the usual host libraries are
-  GPL, which clashes with FirstNote's MIT licence); Dolby Atmos/spatial audio; MainStage-style live rigs; iPad/iPhone/Android
+  GPL, which clashes with FirstNote's own license); Dolby Atmos/spatial audio; MainStage-style live rigs; iPad/iPhone/Android
   apps; cloud sound libraries, cloud collaboration or social features (FirstNote is local-only on purpose); AI stem splitting
   as a built-in (the open models are hundreds of megabytes plus heavy libraries; may come later as an optional add-on);
   Apple's or Image-Line's sound libraries (not ours to use). Real "AI session musicians" are replaced by honest rule-based
@@ -177,7 +177,7 @@ the tools only read the user's own files.
 
 Loading outside plugins would use an open standard such as CLAP (MIT licence), only for open plugins the user owns. Realistic limits:
 hosting native plugins from Python is hard, VST and Audio Units are out of reach (licensing and host libraries), and any plugin host library must be
-MIT-compatible. This is a study first; FirstNote Studio does not claim to load Logic, FL Studio or BandLab plugins or preset files.
+license-compatible with FirstNote (permissive, e.g. MIT or BSD). This is a study first; FirstNote Studio does not claim to load Logic, FL Studio or BandLab plugins or preset files.
 
 ### After 0.20.0
 

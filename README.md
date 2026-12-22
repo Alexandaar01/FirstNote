@@ -127,8 +127,9 @@ are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Licensing and sources
 
-Every part is free and open to use: the code libraries are permissive open source (MIT, BSD, PSF,
-public domain), and the optional song library is CC-BY 4.0 and credited. Full list and credits:
+FirstNote Studio itself is source-available under the PolyForm Strict license (see [LICENSE-PLAIN.md](LICENSE-PLAIN.md)):
+free to read and use non-commercially, but not to sell, share or fork. The code libraries it uses are permissive open source
+(MIT, BSD, PSF, public domain), and the optional song library is CC-BY 4.0 and credited. Full list and credits:
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). FFmpeg is never bundled; the app only uses it if you install it.
 
 ## Light on storage
@@ -151,7 +152,7 @@ Linux: `sudo apt install ffmpeg`). WAV and MIDI work without it.
 
 ## Opening FirstNote Studio for the first time
 
-FirstNote Studio is free and open source, and we haven't paid Apple or Microsoft for a "verified developer" badge,
+FirstNote Studio is free to use, its code is public to read, and we haven't paid Apple or Microsoft for a "verified developer" badge,
 so your computer shows a warning the first time. The app is safe to open: its code is all in this repository.
 
 **Mac** ("FirstNote Studio can't be opened because Apple cannot check it for malware", or it just won't open):
@@ -251,4 +252,4 @@ GitHub Actions runs every test on Mac, Windows and Linux on each change and nigh
 GitHub builds the Mac, Windows and Linux apps (tests, a random-click test and a real launch of each built app) and puts the version up as a **test version** (a pre-release, hidden from the download page and from Update now). After the Mac check passes it is made the public release by the `publish` workflow (`release.yml`, `publish.yml`). A second workflow, `sync-release-notes.yml`, keeps the "Known issues" block in every release's notes in step with `docs/known-issues.json`. Both only change release notes and the pre-release/latest flag, and use the repository's own token (`contents: write`).
 Every version's notes also show on the download site.
 
-Copyright (c) 2026 Jamir Alexander Mack. Released under the MIT license (see LICENSE): others may use and share the code, and must keep this copyright notice.
+Copyright (c) 2026 Jamir Alexander Mack. Source-available under the PolyForm Strict license (see LICENSE and LICENSE-PLAIN.md): free to use non-commercially; no selling, sharing, forks or copies without the owner's permission. Releases before this change stay under the MIT license.

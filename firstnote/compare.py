@@ -41,7 +41,7 @@ def _step_scores(qi, ri, qr, rr):
     rb = np.full(m, 9)
     rb[1:1 + len(rr)] = rr
     both = (ra[:, None] != 9) & (rb[None, :] != 9)
-    s += np.where(s > 0, np.where(both, np.where(ra[:, None] == rb[None, :], 0.5, -0.25), 0.0), 0.0)
+    s += np.where(s > 0, np.where(both, np.where(ra[:, None] == rb[None, :], 0.5, -0.5), 0.0), 0.0)
     return s
 
 

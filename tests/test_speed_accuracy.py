@@ -41,7 +41,7 @@ def _slow_similarity(query, ref):
             else:
                 s = compare.MISMATCH
             if s > 0 and ra is not None and rb is not None:
-                s += 0.5 if ra == rb else -0.25
+                s += 0.5 if ra == rb else -0.5
             diag = H[i - 1, j - 1] + s
             up, left = H[i - 1, j] - compare.GAP, H[i, j - 1] - compare.GAP
             h = max(0.0, diag, up, left)

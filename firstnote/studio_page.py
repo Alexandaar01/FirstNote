@@ -584,7 +584,7 @@ class StudioPage:
             x = x0 + i * 16 * sw
             cv.create_line(x, SECT_H - 7, x, SECT_H, fill=c["muted"])
             cv.create_text(x + 3, SECT_H - 3, text=str(first + i + 1), anchor="sw", fill=c["muted"], font=a.f_small) if not any(first + i == b for b, _ in p.sections) else None
-        tags = [t for t, on in (("LOOP", getattr(a, "studio_loop", False)), ("CLICK", getattr(a, "studio_click", False))) if on]
+        tags = [t for t, on in (("LOOP", getattr(a, "studio_loop", False)), ("CLICK", getattr(a, "studio_click", False)), ("COUNT-IN", getattr(a, "studio_countin", False))) if on]
         if tags:
             cv.create_text(w - 8, SECT_H / 2, text="  ".join(tags), anchor="e", fill=c["accent"], font=a.f_small)
         if not p.sections:
@@ -605,7 +605,8 @@ class StudioPage:
             copies.insert(0, (f"Repeat '{part[2]}' (bars {part[0] + 1} to {part[1]}) right after it", lambda: self.copy_edit(part[0], part[1] - part[0], part[1])))
         a = self.app
         switches = [("Loop the song: " + ("turn off" if getattr(a, "studio_loop", False) else "turn on"), lambda: self.switch("studio_loop", "Loop")),
-                    ("Click (metronome) while playing: " + ("turn off" if getattr(a, "studio_click", False) else "turn on"), lambda: self.switch("studio_click", "Click"))]
+                    ("Click (metronome) while playing: " + ("turn off" if getattr(a, "studio_click", False) else "turn on"), lambda: self.switch("studio_click", "Click")),
+                    ("Count-in (one bar of clicks first): " + ("turn off" if getattr(a, "studio_countin", False) else "turn on"), lambda: self.switch("studio_countin", "Count-in"))]
         keys = [("Move the whole song to another key", [("Up a step (2 semitones)", lambda: self.song_key(2)),
                                                           ("Down a step (2 semitones)", lambda: self.song_key(-2)),
                                                           ("Up a fifth (7 semitones)", lambda: self.song_key(7)),
@@ -843,7 +844,9 @@ class StudioPage:
                     from .gui import rounded
                     nx0, nx1, ny = x0 + s0 * sw + 1, x0 + s1 * sw - 1, r * self.row_h
                     rounded(cv, nx0 - 2, ny - 1, nx1 + 2, ny + self.row_h + 1, 6, fill=mix(col, c["entry"], 0.62), outline="")     # a soft glow round the note
-                    rounded(cv, nx0, ny + 1, nx1, ny + self.row_h - 1, 4, fill=mix(col, "#000000", 0.12), outline=mix(col, "#ffffff", 0.25))
+                    soft = max(0.0, (100 - studio.note_velocity(n)) / 100.0)          # a softer note is drawn fainter, a louder one brighter
+                    body = mix(col, "#000000", 0.12) if studio.note_velocity(n) <= 100 else mix(col, "#ffffff", min(0.35, (studio.note_velocity(n) - 100) / 80.0))
+                    rounded(cv, nx0, ny + 1, nx1, ny + self.row_h - 1, 4, fill=mix(body, c["entry"], min(0.6, soft * 0.9)), outline=mix(col, "#ffffff", 0.25))
                     if nx1 - nx0 > 10:                          # a soft highlight along the top
                         cv.create_line(nx0 + 4, ny + 3, nx1 - 4, ny + 3, fill=mix(col, "#ffffff", 0.5))
             height = ROWS * self.row_h
@@ -1089,6 +1092,7 @@ class StudioPage:
                           ("Note up a step", lambda: self.note_edit(t, n, "up")), ("Note down a step", lambda: self.note_edit(t, n, "down")),
                           ("Note up an octave", lambda: self.note_edit(t, n, "oct_up")), ("Note down an octave", lambda: self.note_edit(t, n, "oct_down")),
                           ("Make note longer", lambda: self.note_edit(t, n, "longer")), ("Make note shorter", lambda: self.note_edit(t, n, "shorter")),
+                          ("Play this note louder", lambda: self.note_edit(t, n, "louder")), ("Play this note softer", lambda: self.note_edit(t, n, "softer")),
                           None]
             if n is None and 0 <= s < steps and 0 <= r < ROWS:
                 name = studio.NOTE_NAMES[pitch % 12]
@@ -1108,6 +1112,9 @@ class StudioPage:
                       ("Play the notes backwards", lambda: self.track_notes(t, "reverse")),
                       ("Make the notes flow (each lasts until the next)", lambda: self.track_notes(t, "legato")),
                       ("Make the notes short and detached", lambda: self.track_notes(t, "staccato")),
+                      ("Accent the beats (louder on the beat, softer between)", lambda: self.track_notes(t, "accent")),
+                      ("Vary the loudness a little (sounds played)", lambda: self.track_notes(t, "vary")),
+                      ("Give every note the same loudness", lambda: self.track_notes(t, "even")),
                       ("Add a harmony on a new track (a third above)", self.add_harmony),
                       ("Turn chords into an arpeggio (notes one after another)", lambda: self.track_notes(t, "arpeggio")),
                       None, ("Clear all notes", lambda: self.track_notes(t, "clear"))]
@@ -1195,6 +1202,9 @@ class StudioPage:
             n[2] = min(self.p.steps - n[0], n[2] * 2)
         elif what == "shorter":
             n[2] = max(0.25, n[2] / 2)
+        elif what in ("louder", "softer"):
+            studio.set_note_velocity(n, studio.note_velocity(n) + (16 if what == "louder" else -16))
+            self.app.set_status(f"This note is now at loudness {studio.note_velocity(n)} of 127 (the usual is 100).")
         t.notes.sort()
         self.draw()
 
@@ -1213,6 +1223,12 @@ class StudioPage:
         elif what == "ghost":
             n = studio.ghost_hits(t)
             self.app.set_status(f"Added {n} quiet hi-hat hit{'s' if n != 1 else ''}." if n else "There was no room for ghost hits (or no hi-hat steps free).")
+        elif what == "accent":
+            studio.accent_beats(t)
+        elif what == "even":
+            studio.even_out_notes(t)
+        elif what == "vary":
+            studio.vary_velocity(t)
         elif what == "arpeggio":
             n = studio.arpeggiate(t, self.p.steps)
             self.app.set_status(f"Turned {n} chord{'s' if n != 1 else ''} into arpeggios." if n else "There are no chords (three or more notes at the same moment) to turn into arpeggios.")
@@ -1580,7 +1596,16 @@ class StudioPage:
             y = y.copy()
             y[:len(click)] += (click * 0.5)[:, None]
         skip = int(max(0, min(from_bar, self.p.bars - 1)) * 16 * self.p.step_seconds * studio.SR)
-        play_samples(y[skip:] if skip else y)
+        out = y[skip:] if skip else y
+        self.count_in = 0.0
+        if getattr(a, "studio_countin", False):                       # one bar of clicks (four beats, the first one louder) before the song starts
+            import numpy as np
+            from . import record
+            bar = 4 * 60.0 / self.p.bpm
+            cin = record.click_track(self.p.bpm, bar, 0, 4, studio.SR)[:int(bar * studio.SR)]
+            out = np.concatenate([np.repeat((cin * 0.6)[:, None], out.shape[1], axis=1).astype(out.dtype), out])
+            self.count_in = len(cin) / studio.SR
+        play_samples(out)
         self.play_started = time.time() - skip / studio.SR              # the counters and meters keep the whole song's time
         self.play_len = len(y) / studio.SR
         self.tick()
@@ -1616,7 +1641,11 @@ class StudioPage:
         if a.page_name != "studio":              # leaving the Studio stops the sound
             self.stop()
             return
-        now = time.time() - self.play_started
+        now = time.time() - self.play_started - getattr(self, "count_in", 0.0)
+        if now < 0:                                                 # the count-in is playing: the song has not started yet
+            self.clock.config(text="count")
+            a.root.after(40, self.tick)
+            return
         if now > self.play_len:
             self.stop()
             return

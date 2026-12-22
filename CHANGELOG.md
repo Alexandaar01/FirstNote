@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.28.0: note loudness, a count-in, a lit icon, far fewer false alarms in the check
+
+Make single notes louder or softer, accent the beats, vary or even out the loudness, a one-bar count-in before Play, a light line along the top of the icon's F, 6 instruments and 44 presets (166 and 1,086 in all), and "Check my song" now flags 1 of 200 random melodies in the big library instead of 8 (1,026 of 1,056 copies still found). The notes for 0.28.0 hold the full list.
+
 ## 0.27.0: Redo, taller or shorter piano-roll rows, drum tools, a better check for tunes with notes left out
 
 Undo | Redo side by side (Ctrl+Shift+Z or Ctrl+Y redoes), make the piano-roll rows taller or shorter, move drum hits a step and add ghost hi-hats, 6 instruments and 44 presets (160 and 1,042 in all), the icon's top arm and tile edge refined, and "Check my song" finds more tunes with notes left out (the quarter-left-out stress test 39 to 42 of 48; 1,029 of 1,056 overall; one more false alarm in the big library, 8 of 200). The notes for 0.27.0 hold the full list.

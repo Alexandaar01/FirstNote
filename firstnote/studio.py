@@ -259,6 +259,34 @@ def note_velocity(n):
     return n[3] if len(n) > 3 else 100
 
 
+def set_note_velocity(n, velocity):
+    """Set how hard one note is played (1..127). A note at the usual 100 stores nothing extra, so old files stay the same."""
+    v = max(1, min(127, int(round(velocity))))
+    del n[3:]
+    if v != 100:
+        n.append(v)
+
+
+def accent_beats(t, strong=112, weak=78):
+    """Play the notes the way a person feels the beat: louder on each beat (every 4th step), softer in between."""
+    for n in t.notes:
+        set_note_velocity(n, strong if abs(n[0] % 4) < 1e-6 else weak)
+
+
+def even_out_notes(t):
+    """Give every note the usual loudness again."""
+    for n in t.notes:
+        set_note_velocity(n, 100)
+
+
+def vary_velocity(t, seed=None, power=14):
+    """Make the loudness of each note a little different (up or down by at most `power`), so it sounds played, not clicked in."""
+    import random
+    rng = random.Random(seed)
+    for n in t.notes:
+        set_note_velocity(n, note_velocity(n) + rng.randint(-power, power))
+
+
 # One bar per pad: x = normal hit, X = accent (louder), o = ghost note (soft), . = silence.
 DRUM_PRESETS = {
     "Four on the floor": {"kick": "x...x...x...x...", "hat": "..x...x...x...x.", "clap": "....x.......x..."},

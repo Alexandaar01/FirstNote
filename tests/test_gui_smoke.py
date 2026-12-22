@@ -670,7 +670,7 @@ def test_sound_browser_picks_an_instrument_and_preset(app, monkeypatch):
     groups.selection_set(instruments.CATEGORIES.index("Mallets"))
     groups.event_generate("<<ListboxSelect>>")
     app.root.update()
-    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica", "Tuned cowbell", "Wind-up box", "Handbells", "Ice bells", "Rain chimes", "Wood block"]
+    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica", "Tuned cowbell", "Wind-up box", "Handbells", "Ice bells", "Rain chimes", "Wood block", "FM marimba"]
     insts.selection_set(0)
     insts.event_generate("<<ListboxSelect>>")
     app.root.update()
@@ -1912,3 +1912,45 @@ def test_rows_can_be_made_taller_and_clicks_still_hit_the_right_note(app):
     del app.studio_row_h
     page = app.studio
     page.roll_zoom(0)
+
+
+def test_a_note_can_be_made_louder_or_softer_from_its_menu(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    studio.toggle_note(t, 0, app.studio_low + 5, 2)
+    steps, x0, sw = page.geometry()
+    ev = types.SimpleNamespace(x=x0 + 1, y=page.row_h * (28 - 1 - 5) + 2, x_root=0, y_root=0)
+    items = {i[0]: i[1] for i in page.roll_menu(ev) if i}
+    assert "Play this note louder" in items and "Play this note softer" in items
+    items["Play this note softer"]()
+    assert studio.note_velocity(t.notes[0]) == 84
+    page.draw()
+    labels = [i[0] for i in page.roll_menu(types.SimpleNamespace(x=5, y=5)) if i]
+    assert "Accent the beats (louder on the beat, softer between)" in labels
+
+
+def test_count_in_adds_one_bar_of_clicks_before_the_song(app, monkeypatch):
+    from firstnote import notation
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    studio.toggle_note(t, 0, 60, 2)
+    heard = []
+    monkeypatch.setattr(notation, "play_samples", lambda y, *a, **k: heard.append(len(y)))
+    page.play()
+    page.stop()
+    plain = heard[-1]
+    app.studio_countin = True
+    page.play()
+    page.stop()
+    bar = int(4 * 60.0 / app.project.bpm * studio.SR)
+    assert abs((heard[-1] - plain) - bar) <= 2
+    assert page.count_in > 1.0
+    labels = [i[0] for i in page.sections_menu(types.SimpleNamespace(x=100, y=5)) if i]
+    assert any(x.startswith("Count-in (one bar of clicks first): turn off") for x in labels)
+    app.studio_countin = False

@@ -79,6 +79,8 @@ def render(accent, accent2, size=256, tile_only=False):
     rt = np.clip(((x - TILE[0]) + (y - TILE[1])) / ((TILE[2] - TILE[0]) + (TILE[3] - TILE[1])), 0, 1)[..., None]
     rim_colour = (1 - rt) * ga + rt * gb                                   # the lit edge runs through the same gradient as the mark
     rgb = rgb * (1 - inner_rim[..., None] * 0.7) + rim_colour * inner_rim[..., None] * 0.7
+    lit = mark * (1.0 - cover(mark_distance(x, y - 9.0)))                  # a thin light line along the top edges of the mark (lit from above)
+    colour = colour * (1 - lit[..., None] * 0.30) + 255.0 * lit[..., None] * 0.30
     rgb = rgb * (1 - mark[..., None]) + colour * mark[..., None]
     return np.dstack([np.clip(rgb, 0, 255), body * 255]).round().astype(np.uint8)
 

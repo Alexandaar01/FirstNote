@@ -367,6 +367,18 @@ NEW = {
     "cello_pizz": _string("Strings", "Cello pizzicato", 45, 0.9, 0.35, "wood", pick=0.2, presets={"Soft": dict(soft=0.55), "Bright": dict(soft=0.15), "Long": dict(ring=1.6)}),
     "glass_pluck": _voice("Synth plucks and arps", "Glass pluck", 98, ratios=[1, 3.0, 5.0], spectrum=[1, .5, .3], decay=4.0, bright=0.5, floor=0.0, attack=0.001, release=0.2,
                           presets={"Soft": dict(spectrum=[1, .2, .1]), "Long": dict(decay=2.0), "Icy": dict(spectrum=[1, .8, .6])}),
+    # ---- added in 0.28.0
+    "celtic_harp": _string("Strings", "Celtic harp", 46, 2.4, 0.3, "wood", pick=0.1, presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.12), "Long": dict(ring=4.0)}),
+    "reed_organ": _voice("Keys", "Reed organ", 20, spectrum=[1, .6, .5, .3, .2, .1], floor=1.0, decay=0.0, attack=0.05, release=0.12, tremolo=(5.0, 0.08),
+                         presets={"Soft": dict(spectrum=[1, .3, .2, .1]), "Full": dict(spectrum=[1, .8, .7, .5, .3, .2]), "Still": dict(tremolo=None)}),
+    "tape_piano": _voice("Keys", "Tape piano", 0, ratios=[1, 2.0, 3.0, 4.0, 5.0], spectrum=[1, .5, .3, .15, .08], decay=3.0, bright=0.5, floor=0.0, attack=0.003, release=0.3,
+                         tremolo=(3.4, 0.1), noise=0.02, presets={"Warm": dict(spectrum=[1, .3, .1, .05, .02]), "Worn": dict(tremolo=(2.2, 0.25), noise=0.06), "Bright": dict(bright=0.9)}),
+    "whistle_lead": _voice("Synth leads", "Whistle lead", 78, spectrum=[1, .05], floor=1.0, decay=0.0, attack=0.03, release=0.15, vibrato=(5.5, 14, 0.3), breath=0.015,
+                           presets={"Plain": dict(vibrato=None), "Wobbly": dict(vibrato=(6.5, 40, 0.1)), "Breathy": dict(breath=0.08)}),
+    "fm_marimba": _voice("Mallets", "FM marimba", 12, ratios=[1, 3.9, 9.8], spectrum=[1, .5, .1], decay=5.0, bright=0.4, floor=0.0, attack=0.001, release=0.08,
+                         presets={"Soft": dict(spectrum=[1, .25, .05]), "Long": dict(decay=3.0), "Hollow": dict(ratios=[1, 3.0, 7.0])}),
+    "bell_pad": _voice("Synth pads", "Bell pad", 88, ratios=[1, 2.0, 3.0, 4.2], spectrum=[1, .4, .3, .2], floor=1.0, decay=0.0, attack=0.5, release=1.2, unison=[-6, 0, 6],
+                       presets={"Slow": dict(attack=1.0), "Dark": dict(spectrum=[1, .2, .1, .05]), "Bright": dict(spectrum=[1, .6, .5, .4])}),
 }
 
 # Sound groups, in the order the sound browser shows them.

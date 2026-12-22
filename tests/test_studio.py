@@ -502,3 +502,27 @@ def test_drum_pattern_shift_wraps_round_and_ghost_hits_only_fill_empty_steps():
     t.pattern["hat"][:] = [0] * 32
     n = studio.ghost_hits(t, seed=1, chance=1.0)
     assert n == 16 and all(v in (0, 3) for v in t.pattern["hat"]) and t.pattern["hat"][0] == 0 and t.pattern["hat"][1] == 3
+
+
+def test_note_loudness_tools_keep_old_files_the_same():
+    t = studio.Track("m")
+    t.notes = [[0, 60, 2], [1, 62, 2], [4, 64, 2], [6, 65, 2, 80]]
+    studio.accent_beats(t)
+    assert [studio.note_velocity(n) for n in t.notes] == [112, 78, 112, 78]         # beats at steps 0 and 4 are strong
+    studio.even_out_notes(t)
+    assert all(len(n) == 3 and studio.note_velocity(n) == 100 for n in t.notes)     # nothing extra is stored at the usual loudness
+    studio.vary_velocity(t, seed=3, power=10)
+    assert all(90 <= studio.note_velocity(n) <= 110 for n in t.notes) and any(studio.note_velocity(n) != 100 for n in t.notes)
+    studio.set_note_velocity(t.notes[0], 500)
+    assert studio.note_velocity(t.notes[0]) == 127
+    studio.set_note_velocity(t.notes[0], 0)
+    assert studio.note_velocity(t.notes[0]) == 1
+    a, b = studio.Track("a"), studio.Track("b")
+    a.notes, b.notes = [[0, 60, 4]], [[0, 60, 4, 40]]
+    import numpy as np
+    p = studio.new_project()
+    p.tracks = [a]
+    ya = studio.render_track(p, a, studio.SR)
+    p.tracks = [b]
+    yb = studio.render_track(p, b, studio.SR)
+    assert np.abs(yb).max() < np.abs(ya).max() * 0.6                                # a soft note really is quieter

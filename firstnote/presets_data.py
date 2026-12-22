@@ -298,6 +298,27 @@ SETUPS = {
     "Soft glass pluck": (["synth", "pluck", "soft"], "glass_pluck/Soft", {}, "Keys - Dreamy EP"),
     "Long glass pluck": (["synth", "pluck", "long"], "glass_pluck/Long", {}, "Space - Dark cave"),
     "High zither shimmer": (["world", "plucked", "high"], "zither", {"octave": 1}, "Synth - Wide pad"),
+    # ---- added in 0.28.0
+    "Celtic harp arpeggio": (["strings", "harp", "folk"], "celtic_harp", {}, "Keys - Dreamy EP"),
+    "Soft Celtic harp": (["strings", "harp", "soft"], "celtic_harp/Soft", {}, "Space - Dark cave"),
+    "Ringing harp": (["strings", "harp", "ring"], "celtic_harp/Long", {}, "Synth - Wide pad"),
+    "Parlour reed organ": (["keys", "organ", "folk"], "reed_organ", {}, "Space - Dark cave"),
+    "Soft reed organ": (["keys", "organ", "soft"], "reed_organ/Soft", {}, "Keys - Dreamy EP"),
+    "Full reed organ": (["keys", "organ", "full"], "reed_organ/Full", {}, "Guitar - Tape slap"),
+    "Worn tape piano": (["keys", "piano", "lo-fi"], "tape_piano/Worn", {}, "Guitar - Tape slap"),
+    "Warm tape piano": (["keys", "piano", "warm"], "tape_piano/Warm", {}, "Keys - Dreamy EP"),
+    "Tape piano": (["keys", "piano", "tape"], "tape_piano", {}, "Space - Dark cave"),
+    "Whistle melody": (["synth", "lead", "whistle"], "whistle_lead", {}, "Lead - Sweet flute"),
+    "Wobbly whistle": (["synth", "lead", "whistle"], "whistle_lead/Wobbly", {}, "Keys - Dreamy EP"),
+    "Breathy whistle lead": (["synth", "lead", "soft"], "whistle_lead/Breathy", {}, "Space - Dark cave"),
+    "FM marimba rhythm": (["mallets", "fm", "short"], "fm_marimba", {}, "Guitar - Clean shimmer"),
+    "Hollow marimba": (["mallets", "hollow"], "fm_marimba/Hollow", {}, "Keys - Dreamy EP"),
+    "Soft FM marimba": (["mallets", "fm", "soft"], "fm_marimba/Soft", {}, "Space - Dark cave"),
+    "Bell pad swell": (["pad", "bells", "slow"], "bell_pad/Slow", {}, "Synth - Wide pad"),
+    "Dark bell pad": (["pad", "bells", "dark"], "bell_pad/Dark", {}, "Space - Dark cave"),
+    "Bright bell pad": (["pad", "bells", "bright"], "bell_pad/Bright", {}, "Synth - Wide pad"),
+    "Low reed drone": (["keys", "organ", "drone"], "reed_organ", {"octave": -1}, "Space - Dark cave"),
+    "High harp sparkle": (["strings", "harp", "high"], "celtic_harp", {"octave": 1}, "Synth - Wide pad"),
 }
 
 MASTER = {

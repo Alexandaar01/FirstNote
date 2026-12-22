@@ -1489,6 +1489,9 @@ class App:
         self.health = self.label(upd, "", "small")
         self.health.pack(anchor="w", pady=(8, 0))
 
+        from . import license_page
+        license_page.add_card(self)                # shows nothing until purchase keys are switched on (1.0)
+
         fix = self.card(self.main)
         self.label(fix, "Repair", "body").pack(anchor="w")
         self.label(fix, "Something odd? You shouldn't need to uninstall. Repair checks FirstNote Studio's own files and fixes "

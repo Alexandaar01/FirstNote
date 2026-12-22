@@ -133,6 +133,30 @@ def melody_similarity(query, ref):
     return MelodyMatch(round(float(purity * length_factor), 3), steps + 1, i - steps, j - steps)
 
 
+def change_hint(query, ref, match):
+    """Where to change a close match: the longest stretch where your note steps are exactly the same as theirs, and the one note in
+    the middle of it that would break the stretch up. Returns a plain sentence, or "" when there is no long exact stretch."""
+    qi, ri = intervals(query), intervals(ref)
+    a, b = match.query_start, match.ref_start
+    best_start, best_len, run_start, run = 0, 0, 0, 0
+    for k in range(max(0, match.length - 1)):
+        if a + k < len(qi) and b + k < len(ri) and qi[a + k] == ri[b + k]:
+            if run == 0:
+                run_start = k
+            run += 1
+            if run > best_len:
+                best_start, best_len = run_start, run
+        else:
+            run = 0
+    if best_len < 4:
+        return ""
+    first = a + best_start + 1                       # the first note of the run (1-based), and the last: a run of n steps spans n + 1 notes
+    last = first + best_len
+    middle = (first + last) // 2
+    return (f"Your notes {first} to {last} step up and down exactly as the song's do. "
+            f"Changing note {middle} (up or down a step) or its length would break that stretch.")
+
+
 RHYTHM_MIN_NOTES = 10       # a rhythm alone says little, so it has to run longer than a melody to count
 RHYTHM_SHOW = 0.7          # only strong rhythm matches are shown (weaker ones are mostly coincidence)
 RHYTHM_CAP = 0.85           # and it is never reported as "identical": the notes themselves differ

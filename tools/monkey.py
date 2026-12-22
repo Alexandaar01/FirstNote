@@ -147,9 +147,9 @@ def step():
             app.show_page("studio")
             lane = getattr(app.studio, "lane", None)
             if lane is not None:
-                ev = types.SimpleNamespace(x=rnd.randrange(0, 900), y=rnd.randrange(0, 70), x_root=0, y_root=0)
+                ev = types.SimpleNamespace(x=rnd.randrange(0, 900), y=rnd.randrange(0, 60), x_root=0, y_root=0)
                 app.studio.lane_press(ev)
-                app.studio.lane_drag(types.SimpleNamespace(x=rnd.randrange(0, 900), y=rnd.randrange(0, 70)))
+                app.studio.lane_drag(types.SimpleNamespace(x=rnd.randrange(0, 900), y=rnd.randrange(0, 60)))
                 app.studio.lane_release(None)
                 lane_acts = [i for i in app.studio.lane_menu(ev) if i]
                 rnd.choice(lane_acts)[1]()

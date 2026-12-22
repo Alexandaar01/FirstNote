@@ -59,6 +59,23 @@ root.update()
 app.studio.levels = studio.loudness_curve(studio.render_project(p))
 app.studio.meter.set(0.78)
 shot("studio", root)
+p.tracks[0].pan = -0.35
+p.tracks[2].pan = 0.5                           # spread the tracks so the mixer shows its new pan sliders
+# the same Studio with the volume lane open (a fade in, a dip and a swell)
+p.tracks[0].auto = [[0, 0.0], [16, 1.0], [40, 1.0], [48, 0.45], [56, 1.0]]
+p.bars = 4
+app.studio_lane = True
+app.show_page("studio")
+for _ in range(15):
+    root.update()
+    import time as _t
+    _t.sleep(0.03)
+shot("lane", root)
+app.studio_lane = False
+p.bars = 2
+p.tracks[0].auto = []
+app.show_page("studio")
+root.update()
 # the mixer, with the meters caught mid-song
 import numpy as np  # noqa: E402
 app.studio_mode = "mixer"

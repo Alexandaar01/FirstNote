@@ -107,6 +107,8 @@ def format_report(r):
         lines.append(f"MELODY: {verdict(worst)}")
     for h in mel[:10]:
         lines.append(f"  {h.score:.0%}  {h.title}  ({h.part}) - {h.detail}")
+        if getattr(h, "hint", ""):
+            lines.append(f"      To change it: {h.hint}")
     if not mel and not r.get("too_short"):
         lines.append("  No similar melodies found." if r["library_size"]
                      else "  Your library is empty, so there was nothing to compare with. Add songs first.")

@@ -131,3 +131,30 @@ def test_check_result_tells_when_the_rhythm_index_is_missing(tmp_path):
     r = checker.check_notes(notation.parse_melody(accuracy.TUNES["Jingle Bells"], 120), None, 120, lib)
     assert r["rhythm_index_missing"] is True
     lib.close()
+
+
+def test_close_matches_say_where_to_change_them():
+    tune = notation.parse_melody(accuracy.TUNES["Jingle Bells"], 120)
+    copy = [n.__class__(n.pitch + 5, n.start, n.duration) for n in tune]
+    m = compare.melody_similarity(copy, tune)
+    hint = compare.change_hint(copy, tune, m)
+    assert "Your notes" in hint and "Changing note" in hint
+    assert compare.change_hint(tune[:4], tune, compare.MelodyMatch(0.0, 0, 0, 0)) == ""
+    # a copy with a wrong note in the middle: the longest exact stretch is reported, not the whole tune
+    changed = list(copy)
+    changed[10] = changed[10].__class__(changed[10].pitch + 1, changed[10].start, changed[10].duration)
+    h2 = compare.change_hint(changed, tune, compare.melody_similarity(changed, tune))
+    assert h2 and h2 != hint
+
+
+def test_the_library_gives_the_hint_and_the_report_shows_it(tmp_path):
+    tune = notation.parse_melody(accuracy.TUNES["Jingle Bells"], 120)
+    lib = Library(str(tmp_path / "l.sqlite"))
+    lib.add("Jingle", tune)
+    lib.db.commit()
+    copy = [n.__class__(n.pitch + 2, n.start, n.duration) for n in tune]
+    hits = [h for h in lib.search(copy) if h.kind == "melody"]
+    lib.close()
+    assert hits and hits[0].score >= 0.8 and "Changing note" in hits[0].hint
+    r = {"file": "x.mid", "notes": copy, "tempo": 120, "library_size": 1, "hits": hits}
+    assert "To change it:" in checker.format_report(r)

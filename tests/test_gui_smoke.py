@@ -1542,7 +1542,7 @@ def test_volume_lane_in_the_studio_adds_drags_and_removes_points(app):
     t = app.project.tracks[0]
     assert page.lane is not None and t.auto == []
     steps, x0, sw = page.geometry()
-    ev = lambda step, level: types.SimpleNamespace(x=x0 + step * sw, y=(70 - 8) - level * (70 - 16), x_root=0, y_root=0)
+    ev = lambda step, level: types.SimpleNamespace(x=x0 + step * sw, y=(60 - 8) - level * (60 - 16), x_root=0, y_root=0)
     page.lane_press(ev(8, 0.5))
     page.lane_release(None)
     assert t.auto == [[8.0, 0.5]]

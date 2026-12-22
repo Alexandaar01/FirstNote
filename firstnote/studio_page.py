@@ -26,7 +26,7 @@ def track_color(i):
 
 
 INSPECTOR_W = 230               # the side panel about the picked track
-LANE_H = 70                      # height of the volume lane under the piano roll
+LANE_H = 60                      # height of the volume lane above the piano roll
 INSPECTOR_MIN_WINDOW = 1240     # it only opens when the window is wide enough to keep the piano roll roomy
 
 
@@ -358,6 +358,7 @@ class StudioPage:
         if sum(1 for t in self.p.tracks if t.kind == "audio" and t.audio is not None) >= 2:
             FlatButton(box, "Comp takes...", self.open_comp, a, kind="secondary").pack(fill="x", pady=(0, 4))
         FlatButton(box, "Inspector " + ("on" if getattr(a, "studio_inspector", False) else "off"), self.toggle_inspector, a, kind="secondary").pack(fill="x", pady=(0, 4))
+        FlatButton(box, "Volume lane " + ("on" if getattr(a, "studio_lane", False) else "off"), self.toggle_lane, a, kind="secondary").pack(fill="x", pady=(0, 4))
         FlatButton(box, "Check this project", self.check_song, a).pack(fill="x", pady=(2, 2))
 
     def slider(self, parent, t):
@@ -432,23 +433,21 @@ class StudioPage:
                                bg=c["card2"], fg=c["text"])
                 tag.pack(side="left", padx=(0, 6))
                 tag.bind("<Button-1>", lambda e, n=name: self.drum_preset(n))
-        lane_on = getattr(a, "studio_lane", False)
+        lane_on = getattr(a, "studio_lane", False) and t.kind != "audio"
         if t.kind == "melody":
             FlatButton(opts, "Clear", self.clear_track, a, kind="secondary").pack(side="right", padx=(0, 6))
-            FlatButton(opts, "Volume lane " + ("on" if lane_on else "off"), self.toggle_lane, a, kind="primary" if lane_on else "secondary").pack(side="right", padx=6)
         else:
             FlatButton(head, "Clear", self.clear_track, a, kind="secondary").pack(side="right", padx=(0, 6))
-            FlatButton(head, "Volume lane " + ("on" if lane_on else "off"), self.toggle_lane, a, kind="primary" if lane_on else "secondary").pack(side="right", padx=6)
         h = ROWS * ROW_H if t.kind == "melody" else len(studio.DRUMS) * PAD_H
         self.canvas = tk.Canvas(self.editor_card, height=h, bg=c["entry"], highlightthickness=0)
-        self.canvas.pack(fill="x", pady=(10, 0))
+        self.canvas.pack(fill="x", pady=(6, 0))
         self.canvas.bind("<Configure>", lambda e: self.draw())
         self.canvas.bind("<Button-1>", self.click)
         a.bind_context(self.canvas, lambda e: self.roll_menu(e))
         self.lane = None
         if lane_on:
             self.lane = tk.Canvas(self.editor_card, height=LANE_H, bg=c["entry"], highlightthickness=0, cursor="crosshair")
-            self.lane.pack(fill="x", pady=(6, 0))
+            self.lane.pack(fill="x", pady=(10, 0), before=self.canvas)       # above the roll, so it is never pushed off the bottom
             self.lane.bind("<Configure>", lambda e: self.draw_lane())
             self.lane.bind("<Button-1>", self.lane_press)
             self.lane.bind("<B1-Motion>", self.lane_drag)

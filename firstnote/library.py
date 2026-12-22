@@ -105,6 +105,7 @@ class Hit:
     detail: str
     query_start: int = 0   # first note of YOUR melody that matched, and how many notes (for the match timeline)
     query_len: int = 0
+    hint: str = ""         # for a close melody match: where to change it (see compare.change_hint)
 
 
 class Library:
@@ -363,7 +364,8 @@ class Library:
                     t = ref[m.ref_start].start
                     hits.append(Hit(title, part, path, "melody", m.score,
                                     f"{m.length} notes alike, starting at note {m.query_start + 1} of yours "
-                                    f"and around {int(t // 60)}:{int(t % 60):02d} in theirs", m.query_start, m.length))
+                                    f"and around {int(t // 60)}:{int(t % 60):02d} in theirs", m.query_start, m.length,
+                                    compare.change_hint(notes, ref, m) if m.score >= 0.6 else ""))
             hits += self._rhythm_hits(notes, candidates)
         if pattern is not None and any(pattern):
             for title, part, path, pat, tempo in self.db.execute(

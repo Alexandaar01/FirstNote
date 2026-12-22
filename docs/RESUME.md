@@ -6,7 +6,8 @@
 - **Public latest: 0.16.0** (published 2026-12-22 after the gate; 0.15.0 and 0.14.0 were never public).
 - **0.17.0 (right-click menus, Denoise, inspector, Ubuntu as the 4th build):** on main, 4 builds green as a pre-release; Mac check via Remote Control running (needs Alex's Allow tap). If it passes clean, publish it with the publish workflow and confirm `releases/latest`.
 - **0.18.0 (Record page + mic setup panel, takes + mic chains, audio menu extras, Studio grey look, matcher handles left-out/added notes; 796 presets) is on branch v018**, version bumped to 0.18.0, notes written. Merge v018 into main only after 0.17.0 is published (release.yml reads `__version__`).
-- **Next after 0.18.0:** 0.19.0 = stereo engine start, channel rack and patterns; headphone monitoring + latency test; automation lanes; side browser. Then 0.20.0 (polish, lessons, layouts) and 0.20.1 (final). See the end of ROADMAP.md.
+- **0.19.0 (stereo + pan, volume lane, "to change it" hints, 815 presets) is on branch v019** (stacked on v018); version bumped to 0.19.0, notes written. Order to ship: publish 0.17.0, then merge v018 into main (push -> build -> Mac check -> publish), then v019 the same way.
+- **Next after 0.19.0:** 0.20.0 = polish, lessons/ear training, layout presets, lyrics pad, headphone monitoring and latency test, final audit; then 0.20.1 (final fixes and the honest summary to Alex). See the end of ROADMAP.md.
 - Alex's standing asks: every version looks visibly different and better (before/after shots in notes); originality check improves every version with real numbers (`python tools/accuracy.py`); Musipedia only as a browser link (API only with its owner's OK).
 
 ## The gate (every version)

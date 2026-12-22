@@ -21,6 +21,23 @@ CHAINS = {
     "Vocal - Noisy room rescue": (["vocal", "noise", "denoise", "rescue"], [fx("denoise", "Heavy"), fx("eq", "Vocal presence"), fx("compressor", "Vocal"), fx("deesser")]),
     "Guitar - Hum remover": (["guitar", "noise", "denoise", "clean"], [fx("denoise", "Light"), fx("eq", "Cut the mud")]),
     # ---- microphone chains for the Record page (what a take needs right after it is recorded)
+    # ---- added in 0.19.0: the mixing desk (what a track in a song usually needs)
+    "Drums - Boom bap": (["drums", "hip hop", "boom bap", "dusty"], [fx("eq", "Bass boost"), fx("compressor", "Punch", makeup=5), fx("tape", "Old cassette"), fx("transient", "Punchier")]),
+    "Drums - Four on the floor": (["drums", "house", "dance", "club"], [fx("compressor", "Punch"), fx("transient", "Punchier"), fx("exciter", "Subtle air"), fx("limiter", "Safe")]),
+    "Drums - Brush and soft": (["drums", "jazz", "soft", "acoustic"], [fx("eq", "Warm"), fx("compressor", "Gentle"), fx("transient", "Softer"), fx("reverb", "Small room", mix=0.12)]),
+    "Drums - Garage tight": (["drums", "rock", "garage", "tight"], [fx("gate", "Tight drums"), fx("compressor", "Squash"), fx("distortion", "Parallel grit"), fx("reverb", "Small room", mix=0.1)]),
+    "Keys - Rhodes sheen": (["keys", "electric piano", "soul", "warm"], [fx("tremolo", "Amp tremolo"), fx("chorus", "Subtle"), fx("eq", "Warm"), fx("reverb", "Warm room", mix=0.15)]),
+    "Keys - Honky tonk": (["keys", "piano", "old", "bar"], [fx("chorus", "Wobbly"), fx("eq", "Bright"), fx("tape", "Old cassette"), fx("reverb", "Small room", mix=0.12)]),
+    "Keys - Cinematic piano": (["keys", "piano", "film", "wide"], [fx("compressor", "Gentle"), fx("eq", "Air"), fx("echo", "Long tail", mix=0.2), fx("reverb", "Cathedral", mix=0.35)]),
+    "Bass - Rubber funk": (["bass", "funk", "bounce"], [fx("compressor", "Punch", makeup=4), fx("filter", "Wah sweep"), fx("eq", "Bass boost")]),
+    "Bass - Dirty sub": (["bass", "sub", "grit", "trap"], [fx("distortion", "Warm", mix=0.4), fx("eq", "Bass boost"), fx("limiter", "Safe")]),
+    "Lead - Screaming": (["lead", "rock", "solo", "loud"], [fx("distortion", "Fuzz"), fx("eq", "Vocal presence"), fx("echo", "Eighth notes", mix=0.2), fx("reverb", "Bright plate", mix=0.2)]),
+    "Lead - Sweet flute": (["lead", "flute", "soft", "airy"], [fx("eq", "Air"), fx("chorus", "Subtle"), fx("reverb", "Concert hall", mix=0.25)]),
+    "Lead - Chiptune": (["lead", "chip", "retro", "game"], [fx("bitcrusher", "Retro game"), fx("eq", "Bright"), fx("echo", "Quarter notes", mix=0.15)]),
+    "Space - Tiny box": (["space", "small", "room", "tight"], [fx("reverb", "Small room", mix=0.3), fx("eq", "Cut the mud")]),
+    "Space - Frozen hall": (["space", "huge", "ambient", "pad"], [fx("reverb", "Cathedral", mix=0.55), fx("chorus", "Lush"), fx("eq", "Air")]),
+    "FX - Underwater": (["fx", "effect", "underwater", "dark"], [fx("filter", "Dark"), fx("chorus", "Wobbly"), fx("reverb", "Warm room", mix=0.3)]),
+    "FX - Walkie talkie": (["fx", "effect", "radio", "voice"], [fx("filter", "Radio"), fx("bitcrusher", "Lo-fi", mix=0.4), fx("compressor", "Squash")]),
     "Mic - Podcast voice": (["mic", "voice", "podcast", "speech"], [fx("denoise", "Voice"), fx("eq", "Cut the mud"), fx("compressor", "Vocal", makeup=4), fx("deesser", "Gentle"), fx("limiter", "Safe")]),
     "Mic - Audiobook": (["mic", "voice", "audiobook", "speech", "warm"], [fx("denoise", "Light"), fx("eq", "Warm"), fx("compressor", "Gentle", makeup=3), fx("deesser", "Gentle"), fx("gate", "Tidy")]),
     "Mic - Stream voice": (["mic", "voice", "streaming", "clear"], [fx("gate", "Hard gate"), fx("eq", "Vocal presence"), fx("compressor", "Punch", makeup=5), fx("deesser"), fx("limiter", "Streaming")]),
@@ -181,6 +198,10 @@ SETUPS = {
 }
 
 MASTER = {
+    "Master - Radio ready": (["master", "radio", "loud", "pop"], [fx("eq", "Bright", high=2), fx("compressor", "Gentle", ratio=3, makeup=2), fx("exciter", "Subtle air"), fx("limiter", "Loud")]),
+    "Master - Soft and wide": (["master", "soft", "ambient"], [fx("eq", "Warm"), fx("compressor", "Gentle", ratio=1.8), fx("limiter", "Safe")]),
+    "Master - Club bass": (["master", "club", "bass", "dance"], [fx("eq", "Bass boost", low=2), fx("compressor", "Punch", ratio=3), fx("limiter", "Loud")]),
+    "Master - Tape and glue": (["master", "tape", "warm", "glue"], [fx("tape", "Clean tape"), fx("compressor", "Gentle", threshold=-14, ratio=2), fx("limiter", "Safe")]),
     "Master - Gentle glue": (["master", "gentle"], [fx("eq", "Warm", low=1.5, high=-1), fx("compressor", "Gentle", threshold=-12, ratio=2, attack=30, release=200, makeup=1), fx("limiter", "Safe")]),
     "Master - Loud and clear": (["master", "loud"], [fx("eq", "Air", high=3), fx("compressor", "Punch", threshold=-16, ratio=3, makeup=2), fx("limiter", "Loud")]),
     "Master - Warm tape": (["master", "warm", "tape"], [fx("tape", "Clean tape", warmth=0.6), fx("compressor", "Gentle"), fx("limiter", "Safe")]),

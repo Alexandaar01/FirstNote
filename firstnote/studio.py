@@ -52,6 +52,7 @@ class Track:
     tune: dict = field(default_factory=dict)        # melody: octave, semitones, cents, attack, release, tone (see effects.py)
     rack: list = field(default_factory=list)        # the plugin rack: effects that run in order (see rack.py)
     pan: float = 0.0                                # -1 (left) .. 0 (centre) .. +1 (right)
+    auto: list = field(default_factory=list)        # volume lane: [[step, level 0..1], ...] sorted by step (empty = no automation)
 
 
 @dataclass
@@ -239,7 +240,7 @@ def copy_project(p):
     """A copy for undo: lists are copied, recordings are shared (they never change)."""
     return Project(p.bpm, p.bars, [Track(t.name, t.kind, t.sound, t.volume, t.mute, t.solo,
                                          [list(n) for n in t.notes], {k: list(v) for k, v in t.pattern.items()}, t.audio,
-                                         t.kit, {k: dict(v) for k, v in t.pads.items()}, dict(t.tune), copy_rack(t.rack), t.pan)
+                                         t.kit, {k: dict(v) for k, v in t.pads.items()}, dict(t.tune), copy_rack(t.rack), t.pan, [list(x) for x in t.auto])
                                    for t in p.tracks], p.swing, copy_rack(p.master))
 
 
@@ -445,6 +446,8 @@ def render_track(p, t, sr=SR):
         y[:len(a)] += a
     if rack.active(t.rack):
         y = rack.apply(y, t.rack, step, sr)
+    if t.auto:
+        y = y * auto_gain(t, len(y), step, sr)
     return y * float(t.volume)
 
 
@@ -464,6 +467,61 @@ def render_project(p, sr=SR, tail=0.5, stems=None):
         gain = 0.9 / peak if peak > 0 else 1.0
         stems.extend((t, x * gain) for t, x in zip(audible(p), parts))
     return y / peak * 0.9 if peak > 0 else y
+
+
+MAX_AUTO = 64
+
+
+def clean_auto(points, steps):
+    """A volume lane made safe: numbers only, inside the song, sorted, no two points closer than a quarter of a step."""
+    out = []
+    for pt in points if isinstance(points, (list, tuple)) else []:
+        try:
+            step, level = float(pt[0]), float(pt[1])
+        except (TypeError, ValueError, IndexError):
+            continue
+        if not (0 <= step <= steps and level == level):
+            continue
+        out.append([round(step, 3), round(min(1.0, max(0.0, level)), 3)])
+    out.sort()
+    keep = []
+    for pt in out:
+        if keep and pt[0] - keep[-1][0] < 0.25:
+            keep[-1] = pt
+        else:
+            keep.append(pt)
+    return keep[:MAX_AUTO]
+
+
+def auto_set(t, step, level, steps):
+    """Add a volume point (or move the one that is already there). Returns its index."""
+    level = round(min(1.0, max(0.0, level)), 3)
+    step = round(min(float(steps), max(0.0, step)), 3)
+    for i, pt in enumerate(t.auto):
+        if abs(pt[0] - step) < 0.25:
+            t.auto[i] = [pt[0], level]
+            return i
+    if len(t.auto) >= MAX_AUTO:
+        return None
+    t.auto.append([step, level])
+    t.auto.sort()
+    return next(i for i, pt in enumerate(t.auto) if pt[0] == step)
+
+
+def auto_gain(t, n, step_seconds, sr=SR):
+    """The volume lane as a gain for each of n samples (1.0 before and after it means 'as set by the fader' where there are no points)."""
+    import numpy as np
+    xs = np.array([pt[0] for pt in t.auto]) * step_seconds
+    ys = np.array([pt[1] for pt in t.auto])
+    return np.interp(np.arange(n) / sr, xs, ys).astype(np.float32)           # holds the first and last value outside the points
+
+
+def auto_fade(t, steps, bar, fade_in=True):
+    """A ready-made volume lane: fade in over the first bar or fade out over the last one (bar = steps in one bar)."""
+    if fade_in:
+        t.auto = [[0.0, 0.0], [float(bar), 1.0]]
+    else:
+        t.auto = [[float(steps - bar), 1.0], [float(steps), 0.0]]
 
 
 def pan_gains(pan):
@@ -661,6 +719,8 @@ def save_project(p, path):
             d["rack"] = rack.clean_rack(t.rack)
         if t.pan:
             d["pan"] = round(float(t.pan), 3)
+        if t.auto:
+            d["auto"] = clean_auto(t.auto, p.steps)
         if t.kind == "audio" and t.audio is not None:
             d["audio"] = f"audio/{i}.wav"
             blobs[d["audio"]] = _wav_bytes(t.audio)
@@ -680,6 +740,7 @@ def _clean_track(d, steps):
     kind = d.get("kind") if d.get("kind") in ("melody", "drums", "audio") else "melody"
     t = Track(str(d.get("name", "Track"))[:40], kind, d.get("sound") if instruments.valid(d.get("sound")) else "piano",
               min(1.0, max(0.0, float(d.get("volume", 0.8)))), bool(d.get("mute")), bool(d.get("solo")))
+    t.auto = clean_auto(d.get("auto"), steps)
     try:
         t.pan = min(1.0, max(-1.0, float(d.get("pan", 0.0))))
     except (TypeError, ValueError):

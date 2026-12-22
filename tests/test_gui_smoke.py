@@ -1530,3 +1530,38 @@ def test_pan_slider_on_the_mixer_and_in_the_inspector_and_the_menu(app, monkeypa
     app.project.tracks[0].pan = 0
     app.studio_inspector = False
     app.project_dirty = False
+
+
+def test_volume_lane_in_the_studio_adds_drags_and_removes_points(app):
+    import types
+    app.studio_lane = True
+    app.studio_selected = 0
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    assert page.lane is not None and t.auto == []
+    steps, x0, sw = page.geometry()
+    ev = lambda step, level: types.SimpleNamespace(x=x0 + step * sw, y=(70 - 8) - level * (70 - 16), x_root=0, y_root=0)
+    page.lane_press(ev(8, 0.5))
+    page.lane_release(None)
+    assert t.auto == [[8.0, 0.5]]
+    page.lane_press(ev(8, 0.5))                                          # pressing on the point grabs it
+    page.lane_drag(ev(12, 1.0))
+    page.lane_release(None)
+    assert t.auto == [[12.0, 1.0]]
+    page.lane_press(ev(20, 0.2))
+    page.lane_release(None)
+    assert len(t.auto) == 2
+    names = {i[0]: i[1] for i in page.lane_menu(ev(12, 1.0)) if i}
+    assert "Remove this point" in names and "Clear the volume lane" in names
+    names["Remove this point"]()
+    assert len(t.auto) == 1
+    {i[0]: i[1] for i in page.lane_menu(ev(3, 1.0)) if i}["Fade in over the first bar"]()
+    assert t.auto == [[0.0, 0.0], [16.0, 1.0]]
+    {i[0]: i[1] for i in page.lane_menu(ev(3, 1.0)) if i}["Duck to half from here"]()
+    assert any(pt[1] == 0.5 for pt in t.auto)
+    app.studio.undo()
+    app.studio.undo()
+    app.studio_lane = False
+    app.project_dirty = False

@@ -296,3 +296,37 @@ def test_an_old_song_without_pan_opens_in_the_middle(tmp_path):
     path = str(tmp_path / "old.firstnote")
     studio.save_project(p, path)
     assert all(t.pan == 0 for t in studio.load_project(path).tracks)
+
+
+def test_volume_lane_shapes_the_track_and_saves(tmp_path):
+    import numpy as np
+    from firstnote import studio
+    p = studio.new_project()
+    p.bars = 2
+    t = p.tracks[0]
+    for step in range(0, p.steps, 2):
+        studio.toggle_note(t, step, 60, 2)
+    for other in p.tracks[1:]:
+        other.mute = True
+    flat = studio.render_track(p, t)
+    t.auto = []
+    studio.auto_set(t, 0, 0.0, p.steps)
+    studio.auto_set(t, 16, 1.0, p.steps)
+    assert t.auto == [[0.0, 0.0], [16.0, 1.0]]
+    shaped = studio.render_track(p, t)
+    sr = studio.SR
+    first, later = shaped[:sr // 4], shaped[int(p.step_seconds * 16 * sr):int(p.step_seconds * 16 * sr) + sr // 4]
+    assert float(np.abs(first).max()) < 0.4 * float(np.abs(flat[:sr // 4]).max())      # it starts silent...
+    assert abs(float(np.abs(later).max()) - float(np.abs(flat[int(p.step_seconds * 16 * sr):int(p.step_seconds * 16 * sr) + sr // 4]).max())) < 1e-3   # ...and is full after the first bar
+    assert studio.auto_set(t, 16.1, 0.5, p.steps) == 1 and t.auto[1] == [16.0, 0.5]           # a point close to another one moves it
+    studio.auto_fade(t, p.steps, 16, fade_in=False)
+    assert t.auto == [[16.0, 1.0], [32.0, 0.0]]
+    path = str(tmp_path / "a.firstnote")
+    studio.save_project(p, path)
+    assert studio.load_project(path).tracks[0].auto == [[16.0, 1.0], [32.0, 0.0]]
+    assert studio.copy_project(p).tracks[0].auto == t.auto and studio.copy_project(p).tracks[0].auto is not t.auto
+    assert studio.clean_auto([[5, 2], ["x", 1], [1, -3], [1.1, 0.5], None, [999, 1]], 32) == [[1.1, 0.5], [5.0, 1.0]]
+    for i in range(100):
+        studio.auto_set(t, i * 0.3, 0.5, p.steps)
+    assert len(t.auto) <= studio.MAX_AUTO
+

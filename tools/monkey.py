@@ -142,10 +142,21 @@ def step():
         if rnd.random() < 0.15:
             app.studio_inspector = not getattr(app, "studio_inspector", False)
             app.show_page("studio")
+        if rnd.random() < 0.2:                                   # the volume lane: show it, click, drag and use its menu
+            app.studio_lane = True
+            app.show_page("studio")
+            lane = getattr(app.studio, "lane", None)
+            if lane is not None:
+                ev = types.SimpleNamespace(x=rnd.randrange(0, 900), y=rnd.randrange(0, 70), x_root=0, y_root=0)
+                app.studio.lane_press(ev)
+                app.studio.lane_drag(types.SimpleNamespace(x=rnd.randrange(0, 900), y=rnd.randrange(0, 70)))
+                app.studio.lane_release(None)
+                lane_acts = [i for i in app.studio.lane_menu(ev) if i]
+                rnd.choice(lane_acts)[1]()
     elif r < 0.96:
         root.geometry(f"{rnd.choice([1040, 1100, 1300])}x{rnd.choice([740, 800, 900])}")
     else:
-        app.set_theme(rnd.choice(["dark", "light"]))
+        app.set_theme(rnd.choice(["dark", "studio", "light"]))
     root.update()
 
 

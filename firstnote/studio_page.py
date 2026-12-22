@@ -26,6 +26,7 @@ def track_color(i):
 
 
 INSPECTOR_W = 230               # the side panel about the picked track
+LANE_H = 70                      # height of the volume lane under the piano roll
 INSPECTOR_MIN_WINDOW = 1240     # it only opens when the window is wide enough to keep the piano roll roomy
 
 
@@ -431,22 +432,149 @@ class StudioPage:
                                bg=c["card2"], fg=c["text"])
                 tag.pack(side="left", padx=(0, 6))
                 tag.bind("<Button-1>", lambda e, n=name: self.drum_preset(n))
+        lane_on = getattr(a, "studio_lane", False)
         if t.kind == "melody":
             FlatButton(opts, "Clear", self.clear_track, a, kind="secondary").pack(side="right", padx=(0, 6))
+            FlatButton(opts, "Volume lane " + ("on" if lane_on else "off"), self.toggle_lane, a, kind="primary" if lane_on else "secondary").pack(side="right", padx=6)
         else:
             FlatButton(head, "Clear", self.clear_track, a, kind="secondary").pack(side="right", padx=(0, 6))
+            FlatButton(head, "Volume lane " + ("on" if lane_on else "off"), self.toggle_lane, a, kind="primary" if lane_on else "secondary").pack(side="right", padx=6)
         h = ROWS * ROW_H if t.kind == "melody" else len(studio.DRUMS) * PAD_H
         self.canvas = tk.Canvas(self.editor_card, height=h, bg=c["entry"], highlightthickness=0)
         self.canvas.pack(fill="x", pady=(10, 0))
         self.canvas.bind("<Configure>", lambda e: self.draw())
         self.canvas.bind("<Button-1>", self.click)
         a.bind_context(self.canvas, lambda e: self.roll_menu(e))
+        self.lane = None
+        if lane_on:
+            self.lane = tk.Canvas(self.editor_card, height=LANE_H, bg=c["entry"], highlightthickness=0, cursor="crosshair")
+            self.lane.pack(fill="x", pady=(6, 0))
+            self.lane.bind("<Configure>", lambda e: self.draw_lane())
+            self.lane.bind("<Button-1>", self.lane_press)
+            self.lane.bind("<B1-Motion>", self.lane_drag)
+            self.lane.bind("<ButtonRelease-1>", self.lane_release)
+            a.bind_context(self.lane, self.lane_menu)
+        self.lane_drag_index = None
         self.pad_box = None
         if t.kind == "drums":
             self.pad_box = tk.Frame(self.editor_card, bg=c["card"])
             self.pad_box.pack(fill="x", pady=(8, 0))
             self.build_pad_panel()
         self.update_bar_label()
+
+    # ---- the volume lane (automation of the track's volume along the song) ----
+
+    def toggle_lane(self):
+        a = self.app
+        a.studio_lane = not getattr(a, "studio_lane", False)
+        a.show_page("studio")
+
+    def lane_x(self, step):
+        steps, x0, sw = self.geometry()
+        return x0 + (step - self.app.studio_page_start * 16) * sw
+
+    def lane_step(self, x):
+        steps, x0, sw = self.geometry()
+        return self.app.studio_page_start * 16 + (x - x0) / sw
+
+    def draw_lane(self):
+        cv = getattr(self, "lane", None)
+        if cv is None:
+            return
+        a, c = self.app, self.app.c
+        from .gui import mix
+        cv.delete("all")
+        t = self.track()
+        steps, x0, sw = self.geometry()
+        w = max(cv.winfo_width(), 200)
+        top, bot = 8, LANE_H - 8
+        y_of = lambda lv: bot - lv * (bot - top)
+        for lv in (0, 0.5, 1.0):
+            cv.create_line(x0, y_of(lv), w, y_of(lv), fill=mix(c["card2"], c["line"], 0.6))
+        for s in range(0, steps + 1, 16):
+            cv.create_line(x0 + s * sw, 0, x0 + s * sw, LANE_H, fill=mix(c["line"], c["muted"], 0.55))
+        cv.create_text(6, LANE_H / 2, text="Volume", anchor="w", fill=c["muted"], font=a.f_small)
+        col = track_color(a.studio_selected)
+        if not t.auto:
+            cv.create_text(x0 + 12, LANE_H / 2, text="Click to place volume points. They draw a line the track follows.", anchor="w",
+                           fill=c["muted"], font=a.f_small)
+            return
+        pts = [(self.lane_x(pt[0]), y_of(pt[1])) for pt in t.auto]
+        line = [(x0, pts[0][1])] + pts + [(w, pts[-1][1])]
+        cv.create_line([v for xy in line for v in xy], fill=col, width=2)
+        for x, y in pts:
+            cv.create_oval(x - 5, y - 5, x + 5, y + 5, fill=c["card"], outline=col, width=2)
+
+    def lane_hit(self, x, y):
+        t = self.track()
+        for i, pt in enumerate(t.auto):
+            px, py = self.lane_x(pt[0]), (LANE_H - 8) - pt[1] * (LANE_H - 16)
+            if abs(px - x) <= 8 and abs(py - y) <= 9:
+                return i
+        return None
+
+    def lane_level(self, y):
+        return min(1.0, max(0.0, ((LANE_H - 8) - y) / (LANE_H - 16)))
+
+    def lane_press(self, event):
+        t = self.track()
+        steps, x0, sw = self.geometry()
+        if event.x < x0:
+            return
+        self.edit()
+        i = self.lane_hit(event.x, event.y)
+        if i is None:
+            snap = round(self.lane_step(event.x) * 2) / 2                   # half-step grid
+            i = studio.auto_set(t, snap, self.lane_level(event.y), self.p.steps)
+        self.lane_drag_index = i
+        self.draw_lane()
+
+    def lane_drag(self, event):
+        t, i = self.track(), self.lane_drag_index
+        if i is None or i >= len(t.auto):
+            return
+        step = min(self.p.steps, max(0.0, round(self.lane_step(event.x) * 2) / 2))
+        lo = t.auto[i - 1][0] + 0.5 if i > 0 else 0.0                       # a point stays between its neighbours
+        hi = t.auto[i + 1][0] - 0.5 if i + 1 < len(t.auto) else float(self.p.steps)
+        t.auto[i] = [round(min(max(step, lo), hi), 3), round(self.lane_level(event.y), 3)]
+        self.app.project_dirty = True
+        self.draw_lane()
+
+    def lane_release(self, event):
+        self.lane_drag_index = None
+
+    def lane_menu(self, event):
+        t = self.track()
+        i = self.lane_hit(event.x, event.y)
+        bar = 16
+        items = []
+        if i is not None:
+            items.append(("Remove this point", lambda: self.lane_edit("remove", i)))
+        items += [("Fade in over the first bar", lambda: self.lane_edit("fade_in")),
+                  ("Fade out over the last bar", lambda: self.lane_edit("fade_out")),
+                  ("Duck to half from here", lambda: self.lane_edit("duck", self.lane_step(event.x)))]
+        if t.auto:
+            items += [None, ("Clear the volume lane", lambda: self.lane_edit("clear"))]
+        return items
+
+    def lane_edit(self, what, arg=None):
+        t = self.track()
+        self.edit()
+        if what == "remove":
+            if arg < len(t.auto):
+                del t.auto[arg]
+        elif what == "fade_in":
+            studio.auto_fade(t, self.p.steps, 16, True)
+        elif what == "fade_out":
+            studio.auto_fade(t, self.p.steps, 16, False)
+        elif what == "duck":
+            step = max(0.5, min(float(self.p.steps), round(arg * 2) / 2))
+            before = np_interp(t, step - 0.5)
+            studio.auto_set(t, step - 0.5, before, self.p.steps)          # hold the old level, then drop to half
+            studio.auto_set(t, step, 0.5, self.p.steps)
+        else:
+            t.auto = []
+        self.draw_lane()
 
     def update_bar_label(self):
         a = self.app
@@ -526,6 +654,7 @@ class StudioPage:
             cv.create_line(x0 + s * sw, 0, x0 + s * sw, height, fill=mix(c["line"], c["muted"], 0.55) if strong else mix(c["card2"], c["line"], 0.6))
         self.playhead = cv.create_line(-5, 0, -5, height, fill=c["accent2"], width=2)
         self.height = height
+        self.draw_lane()
 
     def click(self, event):
         a = self.app
@@ -1279,3 +1408,12 @@ class StudioPage:
         a.show_page("check")
         a.set_status("Comparing each track and the whole song with the library...")
         a.background(a._check_project, studio.copy_project(self.p))
+
+
+def np_interp(t, step):
+    """The volume lane's level at a step (1.0 when it has no points)."""
+    if not t.auto:
+        return 1.0
+    xs, ys = [pt[0] for pt in t.auto], [pt[1] for pt in t.auto]
+    import numpy as np
+    return float(np.interp(step, xs, ys))

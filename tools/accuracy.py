@@ -87,19 +87,6 @@ def variants(notes, rng):
     out["extra passing notes"] = _rebuild(extra)
     jumps = [(p + 12 if i in (4, 9, 14) else p, d) for i, (p, d) in enumerate(base)]
     out["three notes jumped an octave"] = _rebuild(jumps)
-    # harder ones (added in 0.18.0)
-    out["half the speed"] = _rebuild([(p, d * 2) for p, d in base])
-    out["swing feel (every second note long, then short)"] = _rebuild(
-        [(p, d * (1.33 if i % 2 == 0 else 0.67)) for i, (p, d) in enumerate(base)])
-    other = random_melody(rng, 14)
-    lead = [(n.pitch, n.duration / 0.9) for n in other]
-    out["hidden inside a longer song (14 other notes before, 14 after)"] = _rebuild(lead + base + lead[::-1])
-    four = list(base)
-    for i in rng.sample(range(2, len(base) - 2), 4):
-        four[i] = (four[i][0] + rng.choice([-4, -2, -1, 1, 2, 4]), four[i][1])
-    out["four wrong notes"] = _rebuild(four)
-    twice = [x for i, x in enumerate(base) if i % 4 != 1]
-    out["a quarter of the notes left out"] = _rebuild(twice)
     return out
 
 

@@ -27,7 +27,7 @@ class MixerView:
         head = tk.Frame(self.parent, bg=c["card"])
         head.pack(fill="x")
         a.caption(head, "Mixer").pack(side="left")
-        a.label(head, "Drag a fader; double-click it to reset. The small slider above it places the track left or right. Meters move while it plays.",
+        a.label(head, "Drag a fader (double-click to reset). The slider above it pans the track.",
                 "small").pack(side="left", padx=12)
         row = tk.Frame(self.parent, bg=c["card"])
         row.pack(fill="both", expand=True, pady=(10, 0))

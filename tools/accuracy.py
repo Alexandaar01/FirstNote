@@ -68,7 +68,19 @@ RELATION_EXPECT = {"moved up a fifth": "7 semitones higher", "moved down a sixth
 # Copies where saying nothing is fine, but anything the app does say must be true (the key changes only halfway, the speed drifts)
 RELATION_IF_SAID = {"key change in the middle (second half a tone higher)": "2 semitones higher",
                     "slowing down all the way (each note 3% longer than the last)": "slow",
-                    "twice as fast with one wrong note": "twice as fast"}
+                    "twice as fast with one wrong note": "twice as fast",
+                    "moved down an octave with two notes left out": "1 octave lower"}
+
+
+def _rebuild_with_pause(base, at, beats):
+    """Like _rebuild, but with `beats` of silence before note number `at`."""
+    out, t = [], 0.0
+    for i, (p, d) in enumerate(base):
+        if i == at:
+            t += beats
+        out.append(Note(p, t, d * 0.9))
+        t += d
+    return out
 
 
 def variants(notes, rng):
@@ -154,6 +166,12 @@ def variants(notes, rng):
         [(p, d * (3 if i == 0 else 0.5 if i == len(base) - 1 else 1)) for i, (p, d) in enumerate(base)])
     out["major turned minor (every third and seventh note a semitone lower)"] = _rebuild(
         [(p - 1 if i % 7 in (2, 6) else p, d) for i, (p, d) in enumerate(base)])
+    # harder ones (added in 0.32.0)
+    gap = len(base) // 2
+    out["a long pause in the middle (4 beats of silence)"] = _rebuild_with_pause(base, gap, 4.0)
+    two = [x for i, x in enumerate(base) if i not in (rng.randint(3, len(base) // 2), rng.randint(len(base) // 2 + 1, len(base) - 4))]
+    out["moved down an octave with two notes left out"] = _rebuild([(p - 12, d) for p, d in two])
+    out["ending repeated three times (a tag ending)"] = _rebuild(base + base[-3:] * 3)
     return out
 
 

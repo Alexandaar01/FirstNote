@@ -75,7 +75,8 @@ def render(accent, accent2, size=256, tile_only=False):
     t = np.clip(((x - MARK_BOX[0]) / (MARK_BOX[2] - MARK_BOX[0]) + (y - MARK_BOX[1]) / (MARK_BOX[3] - MARK_BOX[1])) / 2, 0, 1)[..., None]
     t = t * t * (3 - 2 * t)
     colour = (1 - t) * ga + t * gb
-    rgb = tile
+    sheen = np.clip(1.0 - (y - TILE[1]) / 380.0, 0.0, 1.0)[..., None] ** 2 * 0.07                       # a faint sheen across the top of the tile
+    rgb = tile * (1 - sheen) + 255.0 * sheen
     rt = np.clip(((x - TILE[0]) + (y - TILE[1])) / ((TILE[2] - TILE[0]) + (TILE[3] - TILE[1])), 0, 1)[..., None]
     rim_colour = (1 - rt) * ga + rt * gb                                   # the lit edge runs through the same gradient as the mark
     rgb = rgb * (1 - inner_rim[..., None] * 0.7) + rim_colour * inner_rim[..., None] * 0.7

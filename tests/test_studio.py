@@ -611,3 +611,32 @@ def test_a_bass_line_follows_the_lowest_notes_and_an_idea_is_a_tune_in_the_scale
             assert notes[-1][1] % 12 == root % 12 and notes[-1][0] + notes[-1][2] == 32          # it ends on the root, at the end of the song
             assert all(a[0] + a[2] <= b[0] for a, b in zip(notes, notes[1:]))                  # no overlaps
     assert studio.make_idea(random.Random(1), None, 32) != studio.make_idea(random.Random(2), None, 32)
+
+
+def test_strumming_spreads_a_chord_and_a_ramp_changes_loudness_step_by_step():
+    t = studio.Track("m")
+    t.notes = [[0, 60, 4], [0, 64, 4], [0, 67, 4], [8, 62, 2]]
+    assert studio.strum_notes(t, 0.5) == 2                            # the lowest note stays; the others move later
+    assert t.notes[0] == [0, 60, 4] and [0.5, 64, 3.5] in t.notes and [1, 67, 3] in t.notes and [8, 62, 2] in t.notes
+    assert studio.strum_notes(studio.Track("x"), 0.5) == 0
+    sel = {(n[0], n[1]) for n in t.notes}
+    assert studio.ramp_picked(t, sel, 50, 110) == 4
+    loud = [studio.note_velocity(n) for n in sorted(t.notes)]
+    assert loud[0] == 50 and loud[-1] == 110 and loud == sorted(loud)
+
+
+def test_a_fade_out_brings_the_end_of_the_song_down_to_silence_and_is_saved(tmp_path):
+    p = studio.new_project()
+    p.tracks[0].notes = [[0, 60, 36]]
+    p.tracks[0].sound = "square_lead"                                       # a sound that holds, so the end is as loud as the start
+    end = int(p.seconds * studio.SR)
+    one_bar = int(16 * p.step_seconds * studio.SR)
+    sound = studio.render_stereo(p)
+    assert abs(sound[end - 600:end - 100]).max() > 0.1                      # no fade: still loud at the end
+    p.fade = 1
+    faded = studio.render_stereo(p)
+    assert abs(faded[end - 600:end - 100]).max() < 0.1 * abs(sound[end - 600:end - 100]).max() and abs(faded[end + 100]).max() == 0
+    assert np.allclose(faded[end - 2 * one_bar:end - one_bar - 50], sound[end - 2 * one_bar:end - one_bar - 50])      # before the last bar nothing changes
+    path = str(tmp_path / "f.firstnote")
+    studio.save_project(p, path)
+    assert studio.load_project(path).fade == 1 and studio.copy_project(p).fade == 1

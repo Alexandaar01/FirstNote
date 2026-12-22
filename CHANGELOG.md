@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.32.0: fade out, strum, crescendo, a sheen on the icon
+
+Fade the whole song out over its last one or two bars, strum chords, make picked notes grow louder or softer, a faint sheen across the icon, 6 instruments and 50 presets (190 and 1,286 in all); the accuracy test now has 34 kinds of change (1,570 of 1,632 found, 0 of 90 false alarms, 2 of 200 in the big library). The notes for 0.32.0 hold the full list.
+
 ## 0.31.0: melody ideas, bass lines, drum fills, note names in the roll, a better check for disguised copies
 
 Right-click for a new melody idea in your scale, a bass line from your lowest notes, and drum fills; note names inside notes when the rows are tall; a soft shadow under the icon's F; 6 instruments and 50 presets (184 and 1,236 in all); the check now also searches songs by their "held note" shape (1,419 became 1,428 found on the same 31-kind test, 0 of 90 false alarms, 2 of 200 in the big library). The notes for 0.31.0 hold the full list.

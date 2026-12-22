@@ -591,7 +591,7 @@ class StudioPage:
             x = x0 + i * 16 * sw
             cv.create_line(x, SECT_H - 7, x, SECT_H, fill=c["muted"])
             cv.create_text(x + 3, SECT_H - 3, text=str(first + i + 1), anchor="sw", fill=c["muted"], font=a.f_small) if not any(first + i == b for b, _ in p.sections) else None
-        tags = [t for t, on in (("LOOP", getattr(a, "studio_loop", False)), ("CLICK", getattr(a, "studio_click", False)), ("COUNT-IN", getattr(a, "studio_countin", False))) if on]
+        tags = [t for t, on in (("LOOP", getattr(a, "studio_loop", False)), ("CLICK", getattr(a, "studio_click", False)), ("COUNT-IN", getattr(a, "studio_countin", False)), ("FADE OUT", bool(p.fade))) if on]
         if tags:
             cv.create_text(w - 8, SECT_H / 2, text="  ".join(tags), anchor="e", fill=c["accent"], font=a.f_small)
         if not p.sections:
@@ -618,12 +618,20 @@ class StudioPage:
                                                           ("Down a step (2 semitones)", lambda: self.song_key(-2)),
                                                           ("Up a fifth (7 semitones)", lambda: self.song_key(7)),
                                                           ("Down a fifth (7 semitones)", lambda: self.song_key(-7))])]
-        items = [(f"Play from bar {bar + 1}", lambda: (self.stop(), self.play(bar)))] + switches + [None] + copies + [None] + keys + [None] + items
+        fades = [("Fade out at the end: " + {0: "off", 1: "the last bar", 2: "the last two bars"}[self.p.fade],
+                  [(label, lambda v=v: self.set_fade(v)) for v, label in ((0, "No fade"), (1, "Fade out over the last bar"), (2, "Fade out over the last two bars"))])]
+        items = [(f"Play from bar {bar + 1}", lambda: (self.stop(), self.play(bar)))] + switches + fades + [None] + copies + [None] + keys + [None] + items
         if here is not None:
             items += [None, (f"Remove '{here}' at bar {bar + 1}", lambda: self.section_edit("remove", bar))]
         if self.p.sections:
             items += [None, ("Remove all parts", lambda: self.section_edit("clear", bar))]
         return items
+
+    def set_fade(self, bars):
+        self.edit()
+        self.p.fade = bars
+        self.app.set_status("The song fades out over its last %s." % {1: "bar", 2: "two bars"}[bars] if bars else "No fade at the end.")
+        self.draw_sections()
 
     def set_scale(self, key):
         a = self.app
@@ -1017,6 +1025,14 @@ class StudioPage:
         a.set_status(f"Here is a new tune in {name}. Press Play, and choose Give me a melody idea again for another one.")
         a.show_page("studio")
 
+    def ramp_picked(self, start, end):
+        a, t = self.app, self.track()
+        sel = getattr(a, "studio_sel", set())
+        self.edit()
+        n = studio.ramp_picked(t, sel, start, end)
+        a.set_status("The %d picked notes now %s." % (n, "grow louder, one after another" if end > start else "grow softer, one after another"))
+        self.draw()
+
     def duplicate_picked(self):
         a, t = self.app, self.track()
         sel = getattr(a, "studio_sel", set())
@@ -1217,6 +1233,8 @@ class StudioPage:
                 self.last_step = step
             picked = getattr(self.app, "studio_sel", set())
             items += [("Pick every note", lambda: self.pick("all")), ("Pick the notes in the first bar on show", lambda: self.pick("bar")),
+                      ("Make the picked notes grow louder (crescendo)", lambda: self.ramp_picked(50, 112)) if picked else False,
+                      ("Make the picked notes grow softer (decrescendo)", lambda: self.ramp_picked(112, 50)) if picked else False,
                       ("Copy the picked notes", lambda: self.copy_picked()) if picked else False,
                       ("Cut the picked notes", lambda: self.copy_picked(cut=True)) if picked else False,
                       ("Paste notes here", lambda: self.paste_picked(step)) if getattr(self.app, "studio_clip", None) and 0 <= s < steps else False,
@@ -1250,6 +1268,7 @@ class StudioPage:
                       ("Add a bass line on a new track (follows your lowest notes)", self.add_bass_line) if t.notes else False,
                       ("Add a harmony on a new track (a third above)", self.add_harmony),
                       ("Turn chords into an arpeggio (notes one after another)", lambda: self.track_notes(t, "arpeggio")),
+                      ("Strum the chords (notes of a chord start a little apart)", lambda: self.track_notes(t, "strum")),
                       None, ("Clear all notes", lambda: self.track_notes(t, "clear"))]
         else:
             items += [("Add a fill at the end of the first bar on show", lambda: self.drum_fills()),
@@ -1421,6 +1440,13 @@ class StudioPage:
         elif what == "ghost":
             n = studio.ghost_hits(t)
             self.app.set_status(f"Added {n} quiet hi-hat hit{'s' if n != 1 else ''}." if n else "There was no room for ghost hits (or no hi-hat steps free).")
+        elif what == "strum":
+            n = studio.strum_notes(t)
+            if not n:
+                self.app.studio_undo.pop()
+                self.app.set_status("There are no chords to strum (notes that start together).")
+                return
+            self.app.set_status(f"Strummed {n} notes: each chord now starts a little apart, lowest note first.")
         elif what == "accent":
             studio.accent_beats(t)
         elif what == "even":

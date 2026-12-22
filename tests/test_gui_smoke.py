@@ -2056,3 +2056,27 @@ def test_idea_bass_line_and_drum_fill_menu_items_work(app):
     app.root.update()
     assert app.studio.canvas is not None                               # tall rows write the note names inside the notes (the page drew without error)
     del app.studio_row_h
+
+
+def test_fade_strum_and_crescendo_menu_items_work(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    studio.toggle_note(t, 0, 60, 4)
+    studio.toggle_note(t, 0, 64, 4)
+    studio.toggle_note(t, 8, 67, 2)
+    labels = {i[0]: i[1] for i in page.roll_menu(types.SimpleNamespace(x=5, y=5)) if i}
+    labels["Strum the chords (notes of a chord start a little apart)"]()
+    assert [0.5, 64, 3.5] in t.notes
+    app.studio_sel = {(n[0], n[1]) for n in t.notes}
+    labels = {i[0]: i[1] for i in page.roll_menu(types.SimpleNamespace(x=5, y=5)) if i}
+    labels["Make the picked notes grow louder (crescendo)"]()
+    assert studio.note_velocity(sorted(t.notes)[0]) == 50 and studio.note_velocity(sorted(t.notes)[-1]) == 112
+    app.studio_sel = set()
+    items = {i[0]: i[1] for i in page.sections_menu(types.SimpleNamespace(x=200, y=5)) if i}
+    fade = [v for k, v in items.items() if k.startswith("Fade out at the end")][0]
+    dict(fade)["Fade out over the last bar"]()
+    assert app.project.fade == 1
+    app.project.fade = 0

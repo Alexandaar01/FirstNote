@@ -67,6 +67,7 @@ class Project:
     master: list = field(default_factory=list)      # effects on the whole song (a rack)
     lyrics: str = ""                # a notepad for words, kept inside the song file
     sections: list = field(default_factory=list)    # named parts of the song: [[bar, "Verse"], ...] sorted by bar (bar 0 is the first)
+    fade: int = 0                   # 0 = no fade, else the song fades out over its last 1 or 2 bars
 
     @property
     def steps(self):
@@ -358,7 +359,7 @@ def copy_project(p):
     return Project(p.bpm, p.bars, [Track(t.name, t.kind, t.sound, t.volume, t.mute, t.solo,
                                          [list(n) for n in t.notes], {k: list(v) for k, v in t.pattern.items()}, t.audio,
                                          t.kit, {k: dict(v) for k, v in t.pads.items()}, dict(t.tune), copy_rack(t.rack), t.pan, [list(x) for x in t.auto], t.color)
-                                   for t in p.tracks], p.swing, copy_rack(p.master), p.lyrics, [list(x) for x in p.sections])
+                                   for t in p.tracks], p.swing, copy_rack(p.master), p.lyrics, [list(x) for x in p.sections], p.fade)
 
 
 # ---- things the right-click menus do (all return plain results; the page handles undo and redraw) ----
@@ -580,6 +581,34 @@ def make_idea(rng, key, steps):
         degree = max(-2, min(9, degree + rng.choice([-2, -1, -1, 0, 1, 1, 1, 2])))
         at += length
     return out
+
+
+def strum_notes(t, spread=0.5):
+    """Make every chord (notes that start together) start a little apart, lowest note first, each later note `spread` steps after the one
+    before; every note still ends where it did. Returns how many notes moved."""
+    by_start = {}
+    for n in t.notes:
+        by_start.setdefault(n[0], []).append(n)
+    moved = 0
+    for start, group in by_start.items():
+        if len(group) < 2:
+            continue
+        for k, n in enumerate(sorted(group, key=lambda x: x[1])):
+            shift = min(k * spread, max(0.0, n[2] - 0.25))
+            if shift > 0:
+                n[0], n[2] = _num(n[0] + shift), _num(n[2] - shift)
+                moved += 1
+    t.notes.sort()
+    return moved
+
+
+def ramp_picked(t, sel, start_velocity, end_velocity):
+    """Give the picked notes a loudness that rises (or falls) steadily from the first to the last. Returns how many notes changed."""
+    got = sorted(picked_notes(t, sel), key=lambda n: n[0])
+    for k, n in enumerate(got):
+        frac = k / (len(got) - 1) if len(got) > 1 else 0.0
+        set_note_velocity(n, round(start_velocity + (end_velocity - start_velocity) * frac))
+    return len(got)
 
 
 def quantize_track(t):
@@ -937,7 +966,21 @@ def render_stereo(p, sr=SR, tail=0.5, stems=None):
     if stems is not None:
         gain = 0.9 / peak if peak > 0 else 1.0
         stems.extend((t, x * gain) for t, x in zip(pool, parts))
-    return out / peak * 0.9 if peak > 0 else out
+    out = out / peak * 0.9 if peak > 0 else out
+    if p.fade:
+        out = out * fade_curve(p, len(out), sr)[:, None]
+    return out
+
+
+def fade_curve(p, n, sr=SR):
+    """Volume (1 down to 0) for each of n samples: the song fades out over its last 1 or 2 bars, and the tail after it is silent."""
+    curve = np.ones(n, np.float32)
+    end = min(n, int(p.seconds * sr))
+    length = min(end, int(p.fade * 16 * p.step_seconds * sr))
+    if length > 0:
+        curve[end - length:end] = np.linspace(1.0, 0.0, length, dtype=np.float32)
+        curve[end:] = 0.0
+    return curve
 
 
 def export_stems(p, folder, sr=SR):
@@ -1176,6 +1219,8 @@ def save_project(p, path):
         doc["lyrics"] = p.lyrics[:MAX_LYRICS]
     if p.sections:
         doc["sections"] = [list(x) for x in p.sections]
+    if p.fade:
+        doc["fade"] = int(p.fade)
     tmp = path + ".tmp"
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("project.json", json.dumps(doc, indent=1))
@@ -1235,6 +1280,7 @@ def load_project(path):
             p.master = rack.clean_rack(doc.get("master"))
             p.lyrics = str(doc.get("lyrics", ""))[:MAX_LYRICS] if isinstance(doc.get("lyrics", ""), str) else ""
             p.sections = clean_sections(doc.get("sections"), p.bars)
+            p.fade = doc.get("fade") if doc.get("fade") in (1, 2) else 0
             for d in doc.get("tracks", [])[:MAX_TRACKS]:
                 t = _clean_track(d, p.steps)
                 if t.kind == "audio" and d.get("audio") in z.namelist():

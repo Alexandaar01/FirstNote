@@ -413,6 +413,18 @@ NEW = {
                             presets={"Soft": dict(spectrum=[.5, 1, .5, .2]), "Bright": dict(spectrum=[.4, 1, 1, .8, .6, .4]), "Plain": dict(vibrato=None)}),
     "wurlitzer": _voice("Keys", "Wurlitzer", 4, ratios=[1, 2.0, 4.0], spectrum=[1, .55, .15], decay=2.4, bright=0.5, floor=0.0, attack=0.002, release=0.3, tremolo=(5.2, 0.12),
                         presets={"Clean": dict(tremolo=None), "Warm": dict(spectrum=[1, .3, .05]), "Bark": dict(spectrum=[1, .8, .35])}),
+    # ---- added in 0.32.0
+    "alto_flute": _voice("Woodwinds", "Alto flute", 73, spectrum=[1, .15, .05], floor=1.0, decay=0.0, attack=0.08, release=0.15, vibrato=(5.0, 9, 0.5), breath=0.05,
+                         presets={"Soft": dict(attack=0.14, breath=0.03), "Plain": dict(vibrato=None), "Airy": dict(breath=0.1)}),
+    "bandoneon": _voice("World", "Bandoneon", 23, spectrum=[1, .75, .55, .4, .25, .15], floor=1.0, decay=0.0, attack=0.05, release=0.12, tremolo=(4.4, 0.1), unison=[-4, 4],
+                        presets={"Soft": dict(spectrum=[1, .4, .25, .1]), "Bright": dict(spectrum=[1, .95, .8, .6, .45, .3]), "Still": dict(tremolo=None)}),
+    "cathedral_organ": _voice("Keys", "Cathedral organ", 19, spectrum=[1, .8, .6, .5, .4, .3, .2, .15], floor=1.0, decay=0.0, attack=0.06, release=0.5, unison=[-3, 3],
+                              presets={"Soft": dict(spectrum=[1, .5, .3, .15]), "Full": dict(spectrum=[1, 1, .9, .8, .7, .5, .4, .3]), "Quick": dict(release=0.2)}),
+    "resonator_guitar": _string(G, "Resonator guitar", 25, 2.0, 0.2, "wood", pick=0.2, presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.05), "Long": dict(ring=3.4)}),
+    "mellotron_flute": _voice("Keys", "Mellotron flute", 73, spectrum=[1, .2, .08], floor=1.0, decay=0.0, attack=0.05, release=0.25, vibrato=(4.0, 14, 0.2), tremolo=(3.0, 0.08), noise=0.015,
+                              presets={"Worn": dict(noise=0.05, tremolo=(2.4, 0.2)), "Clean": dict(noise=0.0, tremolo=None), "Dark": dict(spectrum=[1, .1])}),
+    "tape_strings": _voice("Strings", "Tape strings", 48, spectrum="saw", floor=1.0, decay=0.0, attack=0.18, release=0.4, unison=[-7, 0, 7], tremolo=(2.6, 0.1), noise=0.02,
+                           presets={"Worn": dict(noise=0.06, tremolo=(2.0, 0.22)), "Clean": dict(noise=0.0), "Slow": dict(attack=0.45)}),
 }
 
 # Sound groups, in the order the sound browser shows them.

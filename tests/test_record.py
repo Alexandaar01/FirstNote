@@ -129,3 +129,59 @@ def test_checking_a_recording_is_offline(fake_mic, tmp_path, monkeypatch):
     monkeypatch.setattr(socket, "getaddrinfo", refuse)
     r = check_samples(y, lib, "Your recording")
     assert r["hits"][0].title == "Beethoven - Ode to Joy" and r["hits"][0].score > 0.8
+
+
+def test_tuner_reads_the_note_and_how_far_off_it_is():
+    t = np.arange(16384) / 22050
+    name, cents, hz = record.tuner_reading(np.sin(2 * np.pi * 440 * t) * 0.4, 22050)
+    assert name == "A4" and abs(cents) <= 3 and abs(hz - 440) < 3
+    name, cents, _ = record.tuner_reading(np.sin(2 * np.pi * 440 * 2 ** (30 / 1200) * t) * 0.4, 22050)
+    assert name == "A4" and 24 <= cents <= 36                  # 30 cents sharp
+    assert record.tuner_reading(np.zeros(8000), 22050) is None
+    assert record.tuner_reading(np.random.default_rng(0).normal(0, 0.002, 8000), 22050) is None
+
+
+def test_level_advice_words():
+    assert "clipping" in record.level_advice(1.0, True)
+    assert "quiet" in record.level_advice(0.1, False)
+    assert record.level_advice(0.5, False) == "Good level."
+    assert "silent" in record.level_advice(0.0, False)
+
+
+def test_click_track_has_a_count_in_and_accents():
+    y = record.click_track(120, 2, count_in_beats=4)
+    assert abs(len(y) - 22050 * 4) < 5                         # 2 s of count-in + 2 s
+    beat = 11025
+    assert np.abs(y[:300]).max() > np.abs(y[beat:beat + 300]).max()        # the first beat of the bar is louder
+    assert np.abs(y[beat * 4:beat * 4 + 300]).max() > 0.5
+
+
+def test_devices_lists_inputs_only_and_never_opens_one(monkeypatch):
+    opened = []
+    sd = types.SimpleNamespace(
+        InputStream=lambda **k: opened.append(k),
+        query_devices=lambda *a, **k: [{"name": "Mic", "max_input_channels": 2, "default_samplerate": 44100.0},
+                                       {"name": "Speakers", "max_input_channels": 0, "default_samplerate": 48000.0}])
+    monkeypatch.setitem(sys.modules, "sounddevice", sd)
+    assert record.devices() == [{"index": 0, "name": "Mic", "channels": 2, "rate": 44100}]
+    assert opened == []
+    monkeypatch.setitem(sys.modules, "sounddevice", types.SimpleNamespace(query_devices=lambda *a: 1 / 0))
+    assert record.devices() == []
+
+
+def test_input_gain_and_clipping_are_measured(fake_mic):
+    rec = record.Recorder()
+    rec.gain_db = 12
+    rec.start()
+    FakeStream.instances[0].feed(np.full(2048, 0.4))
+    assert rec.clipped and rec.peak >= 0.999                   # 0.4 x 4 = 1.6 is clipped
+    rec.discard()
+
+
+def test_listening_keeps_nothing(fake_mic):
+    rec = record.Recorder()
+    rec.start(keep=False)
+    FakeStream.instances[0].feed(np.full(4096, 0.2))
+    y, sr = rec.hearing()
+    assert len(y) == 4096 and rec.seconds == 0
+    assert len(rec.stop()) == 0

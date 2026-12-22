@@ -185,6 +185,10 @@ def draw_glyph(cv, name, cx, cy, s, colour, width=2):
         for i, (x, y) in enumerate(((-0.6, 0.25), (0, -0.35), (0.6, 0.4))):
             cv.create_line(cx + x * s, cy - s, cx + x * s, cy + s, fill=mix(colour, "#000000", 0.45), width=width, capstyle="round")
             cv.create_rectangle(cx + x * s - 3.5, cy + y * s - 2.5, cx + x * s + 3.5, cy + y * s + 2.5, fill=colour, outline=colour)
+    elif name == "record":                                        # a microphone: a capsule on a stand
+        cv.create_oval(cx - s * 0.4, cy - s, cx + s * 0.4, cy + s * 0.25, outline=colour, width=width)
+        cv.create_arc(cx - s * 0.8, cy - s * 0.45, cx + s * 0.8, cy + s * 0.75, start=200, extent=140, style="arc", outline=colour, width=width)
+        cv.create_line(cx, cy + s * 0.75, cx, cy + s, **k)
     elif name == "library":                                       # a stack of records
         for i in range(3):
             y = cy - s * 0.7 + i * s * 0.7
@@ -289,8 +293,12 @@ class App:
         self.wave_phase = 0.0
         self._busy, self._progress_exact = 0, False
         self.rec_active = False
+        self.rec_listening = False
+        self.rec_mode = None             # None, "count" (count-in), "listen" (level and tuner only) or "record"
         self.recorder = None
-        self.rec_window = None
+        self.rec_samples = None
+        self.takes, self.take_count = [], 0
+        self.rec_settings = {"device": "Default input", "mode": "one", "gain": 0, "count": "0", "click": "0", "clean": "off", "bpm": 100}
         self.page_name = "check"
         self.came_from = "check"
         self.project = None            # the Studio song (made when the Studio page first opens)
@@ -348,7 +356,7 @@ class App:
         self.nav, self.nav_strip = {}, {}
         tk.Frame(self.sidebar, bg=c["rail"], height=14).pack()
         for key, label in [("check", "Check a song"), ("write", "Write notes"),
-                           ("studio", "FirstNote Studio"), ("library", "Song library"), ("history", "History"),
+                           ("studio", "FirstNote Studio"), ("record", "Record"), ("library", "Song library"), ("history", "History"),
                            ("help", "Help"), ("settings", "Settings")]:
             item = NavItem(self.sidebar, self, key, label, self.show_page)
             item.pack(fill="x", padx=10, pady=1)
@@ -467,7 +475,8 @@ class App:
         cv.create_rectangle(0, h - 1, w, h, fill=c["line"], outline="")
         if self.rec_active:  # impossible to miss: a red banner whenever the microphone is open
             cv.create_rectangle(0, 0, w, h - 2, fill="#d6283b", outline="")
-            cv.create_text(w / 2, h / 2, text="●  RECORDING  -  the microphone is on", fill="#ffffff", font=self.f_h2)
+            say = "●  MICROPHONE ON  -  not recording" if self.rec_listening else "●  RECORDING  -  the microphone is on"
+            cv.create_text(w / 2, h / 2, text=say, fill="#ffffff", font=self.f_h2)
         self.draw_wave()
 
     def draw_wave(self):
@@ -646,6 +655,10 @@ class App:
     def show_page(self, key):
         if key != self.page_name:
             self.came_from = self.page_name
+            view = getattr(self, "record_view", None)
+            if self.page_name == "record" and view is not None:
+                view.leave()                              # the microphone never stays on behind another page
+                self.record_view = None
         self.set_workspace(key == "studio")
         self.page_name = key
         for k, b in self.nav.items():
@@ -820,123 +833,15 @@ class App:
     # ---------- recording (only when the user clicks Record) ----------
 
     def open_recorder(self):
-        """A small window. The microphone stays closed until Start recording is clicked."""
-        from . import record
-        if not record.available():
-            messagebox.showinfo("Record a melody", "Recording needs the free 'sounddevice' add-on.\n\n"
-                                "Install it with:  pip install sounddevice\n"
-                                "(on Linux also:  sudo apt install libportaudio2)")
-            return
-        if self.rec_window is not None and self.rec_window.winfo_exists():
-            self.rec_window.lift()
-            return
-        self.rec_window = None
-        c = self.c
-        win = tk.Toplevel(self.root, bg=c["bg"])
-        win.title("Record a melody")
-        win.transient(self.root)
-        win.protocol("WM_DELETE_WINDOW", self.close_recorder)
-        self.rec_window = win
-        self.recorder = record.Recorder()
-        self.rec_samples = None
-        body = tk.Frame(win, bg=c["card"], padx=26, pady=22)
-        body.pack(fill="both", expand=True, padx=14, pady=14)
-        self.label(body, "Record a melody", "h2").pack(anchor="w")
-        self.label(body, "Hum, sing or play a tune. Nothing is recorded until you click Start. "
-                         "The recording stays on this computer and is thrown away when you close this window, "
-                         "unless you save it.", "small", wraplength=420).pack(anchor="w", pady=(4, 14))
-        self.rec_state = tk.StringVar(value="Ready. The microphone is off.")
-        self.rec_label = tk.Label(body, textvariable=self.rec_state, font=self.f_button, bg=c["card"], fg=c["text"])
-        self.rec_label.pack(anchor="w")
-        self.rec_meter = tk.Canvas(body, width=420, height=10, bg=c["line"], highlightthickness=0)
-        self.rec_meter.pack(anchor="w", pady=(8, 14))
-        self.rec_buttons = tk.Frame(body, bg=c["card"])
-        self.rec_buttons.pack(fill="x")
-        self._rec_show_ready()
+        """Go to the Record page. The microphone stays closed until Record or Test the microphone is clicked."""
+        self.show_page("record")
 
-    def _rec_clear_buttons(self):
-        for w in self.rec_buttons.winfo_children():
-            w.destroy()
-        more = getattr(self, "_rec_more", None)
-        if more is not None:
-            more.destroy()
-            self._rec_more = None
+    def page_record(self):
+        from .record_page import RecordView
+        self.record_view = RecordView(self, self.main)
 
-    def _rec_show_ready(self):
-        self._rec_clear_buttons()
-        FlatButton(self.rec_buttons, "Start recording", self.rec_start, self).pack(side="left")
-        FlatButton(self.rec_buttons, "Cancel", self.close_recorder, self, kind="secondary").pack(side="left", padx=8)
-
-    def rec_start(self):
-        from .record import RecordError
-        try:
-            self.recorder.start()  # the microphone opens here, and only here
-        except RecordError as e:
-            messagebox.showerror("Record a melody", str(e), parent=self.rec_window)
-            return
-        self.rec_active = True
-        self.root.title("●  RECORDING  -  FirstNote Studio")
-        self.draw_header()
-        self.rec_label.config(fg=self.c["bad"])
-        self._rec_clear_buttons()
-        FlatButton(self.rec_buttons, "Stop", self.rec_stop, self).pack(side="left")
-        self.set_status("Recording from the microphone. Click Stop when you're done.")
-        self._rec_tick()
-
-    def _rec_tick(self):
-        rec = self.recorder
-        if rec is None or not rec.recording:
-            return
-        sec = int(rec.seconds)
-        self.rec_state.set(f"●  RECORDING   {sec // 60}:{sec % 60:02d}")
-        self.rec_meter.delete("all")
-        self.rec_meter.create_rectangle(0, 0, int(420 * rec.level), 10, fill=self.c["bad"], outline="")
-        if rec.truncated:
-            self.rec_stop()
-            return
-        self.root.after(100, self._rec_tick)
-
-    def rec_stop(self):
-        y = self.recorder.stop()  # the microphone closes here
-        self.rec_active = False
-        self.root.title(f"FirstNote Studio {__version__}")
-        self.draw_header()
-        self.rec_meter.delete("all")
-        self.rec_label.config(fg=self.c["text"])
-        self.rec_samples = y
-        self._rec_clear_buttons()
-        if len(y) < 22050 * 1.0:
-            self.rec_state.set("That was too short. Try again with a few notes.")
-            FlatButton(self.rec_buttons, "Record again", self._rec_show_ready, self).pack(side="left")
-            FlatButton(self.rec_buttons, "Close", self.close_recorder, self, kind="secondary").pack(side="left", padx=8)
-            self.set_status("Microphone off.")
-            return
-        self.rec_state.set(f"Recorded {len(y) / 22050:.0f} seconds. The microphone is off.")
-        FlatButton(self.rec_buttons, "Check it", self.rec_check, self).pack(side="left")
-        FlatButton(self.rec_buttons, "Play", self.rec_play, self, kind="secondary").pack(side="left", padx=8)
-        FlatButton(self.rec_buttons, "Save WAV...", self.rec_save, self, kind="secondary").pack(side="left")
-        more = tk.Frame(self.rec_buttons.master, bg=self.c["card"])
-        more.pack(fill="x", pady=(10, 0))
-        self._rec_more = more
-        FlatButton(more, "Use in FirstNote Studio", lambda: self.rec_to_studio(False), self, kind="secondary").pack(side="left")
-        FlatButton(more, "Turn into notes", lambda: self.rec_to_studio(True), self, kind="secondary").pack(side="left", padx=8)
-        FlatButton(more, "Record again", self._rec_show_ready, self, kind="secondary").pack(side="left")
-        self.set_status("Microphone off. Your recording is only in this app's memory.")
-
-    def rec_play(self):
-        from .notation import play_samples
-        play_samples(self.rec_samples)
-
-    def rec_save(self):
-        path = filedialog.asksaveasfilename(parent=self.rec_window, defaultextension=".wav",
-                                            filetypes=[("WAV audio", "*.wav")], initialfile="my recording.wav")
-        if path:
-            from .audio import save_wav
-            save_wav(path, self.rec_samples)
-            self.set_status(f"Saved {os.path.basename(path)}.")
-
-    def rec_check(self):
-        y = self.rec_samples
+    def rec_check(self, y=None):
+        y = self.rec_samples if y is None else y
         self.close_recorder(keep=True)
         self.show_page("check")
         self.set_status("Listening to your recording...")
@@ -953,15 +858,13 @@ class App:
         self._finish_check(r)
 
     def close_recorder(self, keep=False):
-        """Close the microphone (if open) and throw the recording away."""
+        """Close the microphone (if open). The takes stay in memory until you delete them or close the app."""
         if self.recorder is not None:
             self.recorder.discard() if not keep else self.recorder.stop()
         self.rec_active = False
-        self.recorder = None
+        self.rec_listening = False
+        self.rec_mode = None
         self.root.title(f"FirstNote Studio {__version__}")
-        if self.rec_window is not None:
-            self.rec_window.destroy()
-            self.rec_window = None
         self.draw_header()
 
     def catch_stop_signals(self):
@@ -1030,9 +933,9 @@ class App:
             self.studio = StudioPage(self)
         return self.studio
 
-    def rec_to_studio(self, as_notes):
-        """Put the recording into the Studio, as an audio track or turned into notes."""
-        y = self.rec_samples
+    def rec_to_studio(self, as_notes, y=None, name="Recording"):
+        """Put a recording into the Studio, as an audio track or turned into notes."""
+        y = self.rec_samples if y is None else y
         self.close_recorder(keep=True)
         st = self._studio()
         if as_notes:
@@ -1041,7 +944,7 @@ class App:
             return
         st.edit()
         from . import studio
-        if studio.add_track(self.project, "audio", "Recording", y) is None:
+        if studio.add_track(self.project, "audio", name, y) is None:
             self.studio_undo.pop()
             messagebox.showinfo("FirstNote Studio", f"A song can have up to {studio.MAX_TRACKS} tracks. Remove one first.")
             return
@@ -1831,7 +1734,7 @@ class App:
         """Ctrl (Cmd on a Mac) + O opens a file, 1-4 switch pages, Enter checks the melody you are writing."""
         mod = "Command" if sys.platform == "darwin" else "Control"
         self.root.bind(f"<{mod}-o>", lambda e: self.pick_and_check())
-        for n, page in enumerate(("check", "write", "studio", "library", "history", "help", "settings"), 1):
+        for n, page in enumerate(("check", "write", "studio", "record", "library", "history", "help", "settings"), 1):
             self.root.bind(f"<{mod}-Key-{n}>", lambda e, k=page: self.show_page(k))
         self.root.bind(f"<{mod}-Return>", lambda e: self.page_name == "write" and self.check_typed())
         # Studio keys (they do nothing while you are typing in a box)
@@ -1999,7 +1902,7 @@ class App:
             "No luck with MP3 or M4A? Install the free ffmpeg tool, or export a WAV from your DAW.",
         ]),
         ("Shortcuts", [
-            "Ctrl+O (Cmd+O on a Mac): open a file.   Ctrl+1 to 7: switch pages.   In FirstNote Studio: Space plays or stops, Ctrl+Z (Cmd+Z) undoes, Ctrl+S (Cmd+S) saves, arrow keys move between bars.",
+            "Ctrl+O (Cmd+O on a Mac): open a file.   Ctrl+1 to 8: switch pages.   In FirstNote Studio: Space plays or stops, Ctrl+Z (Cmd+Z) undoes, Ctrl+S (Cmd+S) saves, arrow keys move between bars.",
             "Write notes: a piece has parts (up to 6). Each notes part has its own Studio sound; write chords as C4+E4+G4:2 or pick Chords above the piano; pick a Scale to dim keys outside it. A S D F G H J are the white keys, W E T Y U the black keys. Save to the Studio sends the piece to the Studio. Ctrl+Enter checks your melody.",
         ]),
         ("Your privacy", [

@@ -69,28 +69,167 @@ def test_write_page_builds_a_melody_and_checks_it(app):
     assert [n.pitch for n in notes] == [60, 62, 64]
 
 
-def test_recording_window_does_not_open_the_microphone(app, monkeypatch):
+def fake_sound(monkeypatch, channels=1):
+    """A pretend sound library: records which streams were opened and lets a test feed sound in."""
     opened = []
 
     class Stream:
         def __init__(self, **k):
-            opened.append(k)
+            opened.append(self)
+            self.k = k
 
         def start(self): pass
         def stop(self): pass
         def close(self): pass
 
-    monkeypatch.setitem(sys.modules, "sounddevice", types.SimpleNamespace(
-        InputStream=Stream, query_devices=lambda kind: {"default_samplerate": 22050}))
+    devices = [{"name": "Built-in mic", "max_input_channels": 1, "default_samplerate": 22050},
+               {"name": "Interface", "max_input_channels": channels, "default_samplerate": 22050}]
+
+    def query(device=None, kind=None):
+        if device is None:
+            return {"default_samplerate": 22050}
+        return devices if device == "all" else devices[device]
+
+    def query_devices(*a, **k):
+        if not a and not k:
+            return devices
+        return devices[a[0]] if a and isinstance(a[0], int) else {"default_samplerate": 22050}
+
+    monkeypatch.setitem(sys.modules, "sounddevice", types.SimpleNamespace(InputStream=Stream, query_devices=query_devices))
+    return opened
+
+
+def feed(stream, y):
+    import numpy as np
+    ch = stream.k["channels"]
+    for i in range(0, len(y), 1024):
+        block = np.repeat(y[i:i + 1024].reshape(-1, 1), ch, axis=1).astype(np.float32)
+        stream.k["callback"](block, len(block), None, None)
+
+
+def test_record_page_does_not_open_the_microphone(app, monkeypatch):
+    opened = fake_sound(monkeypatch)
     app.open_recorder()
     app.root.update()
-    assert opened == [] and not app.rec_active          # window open, microphone still off
-    app.rec_start()
-    assert len(opened) == 1 and app.rec_active           # only after Start is clicked
-    app.rec_stop()
-    assert not app.rec_active
+    assert app.page_name == "record" and opened == [] and not app.rec_active   # page open, microphone still off
+    app.record_view.toggle_record()
+    assert len(opened) == 1 and app.rec_active and app.rec_mode == "record"    # only after Record is clicked
+    app.record_view.toggle_record()
+    assert not app.rec_active and app.rec_mode is None
     app.close_recorder()
-    assert app.rec_window is None
+
+
+def test_leaving_the_record_page_turns_the_microphone_off(app, monkeypatch):
+    import numpy as np
+    opened = fake_sound(monkeypatch)
+    app.show_page("record")
+    app.record_view.toggle_record()
+    feed(opened[0], np.sin(np.arange(40000) / 20.0) * 0.4)
+    app.show_page("check")
+    assert not app.rec_active and app.rec_mode is None
+    assert len(app.takes) == 1                                  # what was recorded is kept as a take, in memory only
+    app.takes.clear()
+
+
+def test_test_the_microphone_listens_but_keeps_nothing(app, monkeypatch):
+    import numpy as np
+    opened = fake_sound(monkeypatch)
+    app.show_page("record")
+    app.record_view.toggle_test()
+    assert app.rec_mode == "listen" and app.rec_active and app.rec_listening
+    t = np.arange(8000) / 22050
+    feed(opened[0], np.sin(2 * np.pi * 440 * t) * 0.4)
+    pump(app, 0.4)
+    assert app.recorder.peak > 0.3 and app.recorder.seconds == 0
+    app.record_view.toggle_test()
+    assert not app.rec_active and app.takes == []
+
+
+def test_record_page_takes_menu_and_clean_up(app, monkeypatch):
+    import numpy as np
+    opened = fake_sound(monkeypatch)
+    app.takes.clear()
+    app.show_page("record")
+    app.record_view.clean_var.set("Light")
+    app.record_view.changed()
+    app.record_view.toggle_record()
+    rng = np.random.default_rng(1)
+    t = np.arange(44100) / 22050
+    feed(opened[0], np.sin(2 * np.pi * 330 * t) * 0.3 + rng.normal(0, 0.01, len(t)))
+    app.record_view.toggle_record()
+    assert len(app.takes) == 1 and app.takes[0]["cleaned"]
+    menu = {i[0]: i[1] for i in app.record_view.take_menu(0) if i}
+    assert {"Denoise", "Normalize", "Use in Studio", "Delete this take", "Check it"} <= set(menu)
+    before = float(np.abs(app.takes[0]["audio"]).max())
+    menu["Normalize"]()
+    assert float(np.abs(app.takes[0]["audio"]).max()) >= before
+    menu["Use in Studio"]()
+    assert app.project.tracks[-1].kind == "audio"
+    app.show_page("record")
+    app.record_view.delete(0)
+    assert app.takes == []
+    app.project_dirty = False
+
+
+def test_multi_input_records_each_input_to_its_own_take(app, monkeypatch):
+    import numpy as np
+    opened = fake_sound(monkeypatch, channels=4)
+    app.takes.clear()
+    app.show_page("record")
+    v = app.record_view
+    v.device_var.set("Interface")
+    v.mode_var.set("multi")
+    v.changed()
+    assert v.channel_count() == 4 and len(v.chan_meters) == 4
+    v.arm[2].set("0")
+    v.toggle_record()
+    assert opened[-1].k["channels"] == 4
+    feed(opened[-1], np.sin(np.arange(30000) / 15.0) * 0.4)
+    v.toggle_record()
+    assert [t["name"] for t in app.takes] == ["Take %d - Input %d" % (app.take_count - 2 + i, n) for i, n in enumerate((1, 2, 4))]
+    app.takes.clear()
+
+
+def test_record_page_survives_a_colour_change_while_the_mic_is_on(app, monkeypatch):
+    import numpy as np
+    opened = fake_sound(monkeypatch)
+    app.show_page("record")
+    app.record_view.toggle_test()
+    app.set_theme("light")
+    pump(app, 0.3)
+    assert app.rec_mode == "listen" and app.rec_active
+    feed(opened[0], np.sin(np.arange(5000) / 10.0) * 0.4)
+    pump(app, 0.3)
+    app.show_page("check")
+    assert not app.rec_active
+    app.set_theme("dark")
+
+
+def test_count_in_waits_before_the_microphone_opens(app, monkeypatch):
+    opened = fake_sound(monkeypatch)
+    import firstnote.notation as notation
+    monkeypatch.setattr(notation, "play_samples", lambda *a, **k: None)
+    app.show_page("record")
+    v = app.record_view
+    v.bpm_var.set("240")
+    v.count_var.set("4")
+    v.changed()
+    v.toggle_record()
+    assert app.rec_mode == "count" and opened == [] and not app.rec_active
+    pump(app, 1.4)
+    assert app.rec_mode == "record" and len(opened) == 1
+    v.toggle_record()
+    app.takes.clear()
+    v.count_var.set("0")
+    v.changed()
+    v.toggle_record()
+    v.toggle_record()
+    v.count_var.set("4")
+    v.changed()
+    v.toggle_record()
+    v.toggle_record()                                            # cancel during the count-in
+    assert app.rec_mode is None and not app.rec_active
+    app.takes.clear()
 
 
 def test_write_page_redo_clear_transpose_and_summary(app):
@@ -693,20 +832,6 @@ def test_opening_a_missing_or_damaged_midi_file_gives_a_plain_message(app, monke
     app._load_midi_into_editor(str(tmp_path / "missing.mid"))
     assert len(shown) == 2 and all("isn't a MIDI file" in t for t in shown)
     assert getattr(app, "error_box", None) is None
-
-
-def test_changing_the_look_keeps_open_windows_and_reopening_the_recorder_works(app, monkeypatch):
-    from firstnote import record
-    monkeypatch.setattr(record, "available", lambda: True)
-    app.open_recorder()
-    win = app.rec_window
-    app.set_theme("light")
-    app.root.update()
-    assert win.winfo_exists() and app.rec_window is win
-    win.destroy()                                   # closed behind the app's back
-    app.open_recorder()                             # must make a new one instead of failing
-    assert app.rec_window is not win and app.rec_window.winfo_exists()
-    app.close_recorder()
 
 
 def test_a_stop_signal_closes_the_app_and_keeps_an_unsaved_song(app, tmp_path, monkeypatch):

@@ -277,6 +277,27 @@ SETUPS = {
     "Fast drone swell": (["pad", "drone", "swell"], "sub_drone/Fast", {}, "Synth - Wide pad"),
     "Tongue drum arp": (["world", "arp", "percussive"], "tongue_drum", {"octave": 1}, "Guitar - Clean shimmer"),
     "Airy choir high": (["voice", "choir", "high"], "choir_ooh", {"octave": 1}, "Space - Dark cave"),
+    # ---- added in 0.27.0
+    "Parlour zither": (["world", "plucked", "folk"], "zither", {}, "Keys - Dreamy EP"),
+    "Soft zither": (["world", "plucked", "soft"], "zither/Soft", {}, "Space - Dark cave"),
+    "Bright zither": (["world", "plucked", "bright"], "zither/Bright", {}, "Guitar - Clean shimmer"),
+    "Campfire autoharp": (["folk", "plucked", "warm"], "autoharp", {}, "Guitar - Tape slap"),
+    "Soft autoharp": (["folk", "plucked", "soft"], "autoharp/Soft", {}, "Keys - Dreamy EP"),
+    "Long autoharp": (["folk", "plucked", "ring"], "autoharp/Long", {}, "Space - Dark cave"),
+    "Mellow horn solo": (["brass", "soft", "solo"], "mellow_horn", {}, "Space - Dark cave"),
+    "Soft horn pad": (["brass", "soft", "slow"], "mellow_horn/Soft", {}, "Synth - Wide pad"),
+    "Horn stab": (["brass", "stab", "short"], "mellow_horn/Stab", {}, "Guitar - Clean shimmer"),
+    "Wood block pulse": (["percussion", "dry", "short"], "wood_block", {}, "Drums - Punchy"),
+    "Low wood block": (["percussion", "dry", "low"], "wood_block/Low", {}, "Drums - Punchy"),
+    "Dry wood tick": (["percussion", "dry", "tick"], "wood_block/Dry", {"octave": 1}, "Drums - Punchy"),
+    "Cello pizzicato": (["strings", "plucked", "classical"], "cello_pizz", {}, "Keys - Dreamy EP"),
+    "Soft cello plucks": (["strings", "plucked", "soft"], "cello_pizz/Soft", {}, "Space - Dark cave"),
+    "Long cello plucks": (["strings", "plucked", "ring"], "cello_pizz/Long", {}, "Guitar - Clean shimmer"),
+    "Glass pluck arp": (["synth", "pluck", "glass"], "glass_pluck", {}, "Guitar - Clean shimmer"),
+    "Icy glass pluck": (["synth", "pluck", "icy"], "glass_pluck/Icy", {}, "Synth - Wide pad"),
+    "Soft glass pluck": (["synth", "pluck", "soft"], "glass_pluck/Soft", {}, "Keys - Dreamy EP"),
+    "Long glass pluck": (["synth", "pluck", "long"], "glass_pluck/Long", {}, "Space - Dark cave"),
+    "High zither shimmer": (["world", "plucked", "high"], "zither", {"octave": 1}, "Synth - Wide pad"),
 }
 
 MASTER = {

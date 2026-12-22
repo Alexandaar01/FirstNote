@@ -1,4 +1,4 @@
-# What FirstNote Studio can and cannot do (version 0.26.0)
+# What FirstNote Studio can and cannot do (version 0.27.0)
 
 An honest summary, written for the end of the first big run (0.7.0 to 0.20.0). The long wish list is in [FEATURES.md](../FEATURES.md) and the plan is in [ROADMAP.md](../ROADMAP.md); this page says what is really in the app today.
 
@@ -12,7 +12,7 @@ An honest summary, written for the end of the first big run (0.7.0 to 0.20.0). T
 
 **Making music (FirstNote Studio)**
 - Up to 6 tracks of notes, drums or recordings, 1 to 32 bars with named parts (Intro, Verse, Chorus...), tempo, swing, undo, a piano roll with note velocity and a 16-pad drum grid, a volume lane for each track, Pan, and a mixer with meters.
-- 154 instruments in 12 groups, 5 drum kits, 29 effects (compressor, equalizer, reverb, echo, chorus, auto-tune, vocoder, Denoise and more) in a rack of up to 10 per track plus master effects, and **998 factory presets**.
+- 160 instruments in 12 groups, 5 drum kits, 29 effects (compressor, equalizer, reverb, echo, chorus, auto-tune, vocoder, Denoise and more) in a rack of up to 10 per track plus master effects, and **1042 factory presets**.
 - Right-click menus for tracks, notes and recordings, an Inspector panel, three looks (Dark, Studio grey, Light) and nine colour schemes, a designer for your own sounds.
 - A **Record** page with input choice, One mic or Multi-input, gain, a level meter, a tuner, a count-in and click, hearing yourself in headphones, clean-up, takes, mic chains and a lyrics pad. Recording only starts when you click, with a red banner showing the whole time.
 - A **Learn** page with ear training (intervals, chords, higher or lower) and a saved score.

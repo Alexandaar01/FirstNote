@@ -1785,6 +1785,8 @@ class App:
             return handler
         self.root.bind("<space>", studio_key(lambda: self.studio.toggle_play()))
         self.root.bind(f"<{mod}-z>", studio_key(lambda: self.studio.undo()))
+        self.root.bind(f"<{mod}-Z>", studio_key(lambda: self.studio.redo()))               # Ctrl+Shift+Z
+        self.root.bind(f"<{mod}-y>", studio_key(lambda: self.studio.redo()))
         self.root.bind(f"<{mod}-s>", studio_key(lambda: self.studio.save_song()))
         self.root.bind("<t>", studio_key(lambda: self.studio.tap()))
         self.root.bind("<Left>", studio_key(lambda: self.studio.page(-1)))
@@ -1921,7 +1923,7 @@ class App:
         ("Making a song in FirstNote Studio", [
             "FirstNote Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
             "grid (or pick a preset), and press Play.",
-            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 154 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
+            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 160 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
             "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (29 effects, including Denoise, Auto-tune with a key finder and pitch graph, Harmonizer, Robot voice, Vocoder, Gater, Octaver, Auto-wah and Resonator; up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Comp takes... (when you have two or more recordings) lets you pick the best bar from each take. Presets... opens the Preset menu: 815 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
             "Record a take opens the Record page. It has a mic setup panel (pick the input, set the gain, test the level, use the tuner, count-in and click) and a list of your takes; nothing records until you click Record, and a red banner shows while the microphone is on. Then choose Use in Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit). Right-click a take for clean-up and mic chains.",
             "Pan places each track left or right (mixer strip, Inspector or right-click), and the Volume lane button under the track list opens a volume lane above the piano roll you draw on (click to add points, drag to move, right-click for fade in, fade out and duck). Right-click a track, a note, a mixer strip or a recording for the quick menus (rename, duplicate, humanize, quantize, denoise, normalize, fade, trim, louder, quieter, repeat to fill the song, split). Inspector shows the picked track on the right in a wide window. Settings has Dark, Studio grey, Midnight, Forest and Light looks.",
@@ -1943,7 +1945,7 @@ class App:
             "No luck with MP3 or M4A? Install the free ffmpeg tool, or export a WAV from your DAW.",
         ]),
         ("Shortcuts", [
-            "Ctrl+O (Cmd+O on a Mac): open a file.   Ctrl+1 to 9: switch pages.   In FirstNote Studio: Space plays or stops, T (or a click on the word Tempo) taps the tempo, Ctrl+Z (Cmd+Z) undoes, Ctrl+S (Cmd+S) saves, arrow keys move between bars.",
+            "Ctrl+O (Cmd+O on a Mac): open a file.   Ctrl+1 to 9: switch pages.   In FirstNote Studio: Space plays or stops, T (or a click on the word Tempo) taps the tempo, Ctrl+Z (Cmd+Z) undoes and Ctrl+Shift+Z (or Ctrl+Y) redoes, Ctrl+S (Cmd+S) saves, arrow keys move between bars.",
             "Write notes: a piece has parts (up to 6). Each notes part has its own Studio sound; write chords as C4+E4+G4:2 or pick Chords above the piano; pick a Scale to dim keys outside it. A S D F G H J are the white keys, W E T Y U the black keys. Save to the Studio sends the piece to the Studio. Ctrl+Enter checks your melody.",
         ]),
         ("Your privacy", [

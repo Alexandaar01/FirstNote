@@ -670,7 +670,7 @@ def test_sound_browser_picks_an_instrument_and_preset(app, monkeypatch):
     groups.selection_set(instruments.CATEGORIES.index("Mallets"))
     groups.event_generate("<<ListboxSelect>>")
     app.root.update()
-    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica", "Tuned cowbell", "Wind-up box", "Handbells", "Ice bells", "Rain chimes"]
+    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica", "Tuned cowbell", "Wind-up box", "Handbells", "Ice bells", "Rain chimes", "Wood block"]
     insts.selection_set(0)
     insts.event_generate("<<ListboxSelect>>")
     app.root.update()
@@ -1857,3 +1857,58 @@ def test_chord_menu_and_whole_song_key_change_in_the_studio(app):
     app.set_theme("dark")
     page.popup = None
     app.popup_menu(chords[0][1], types.SimpleNamespace(x_root=-2000, y_root=-2000))      # builds a real menu with a sub-menu without showing it
+
+
+def test_redo_puts_back_what_undo_took_away(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    app.studio_undo, app.studio_redo = [], []
+    page.edit()
+    studio.toggle_note(t, 0, 60, 2)
+    page.draw()
+    page.undo()
+    app.root.update()
+    assert app.project.tracks[0].notes == [] and len(app.studio_redo) == 1
+    app.studio.redo()
+    app.root.update()
+    assert [n[1] for n in app.project.tracks[0].notes] == [60] and not app.studio_redo and len(app.studio_undo) == 1
+    app.studio.undo()                                                 # undo again, then a fresh change ends the way forward
+    app.root.update()
+    app.studio.edit()
+    assert app.studio_redo == []
+    app.studio.redo()
+    app._drain_ui_queue()
+    assert "Nothing to redo" in app.status_text.get()
+    app.studio_undo, app.studio_redo = [], []
+
+
+def test_rows_can_be_made_taller_and_clicks_still_hit_the_right_note(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    app.studio_row_h = None
+    del app.studio_row_h
+    base = page.row_h
+    page.roll_zoom(+1)
+    app.root.update()
+    page = app.studio
+    assert page.row_h > base
+    labels = [i[0] for i in page.roll_menu(types.SimpleNamespace(x=5, y=5)) if i]
+    assert "Make the rows shorter" in labels
+    t = app.project.tracks[0]
+    t.notes = []
+    steps, x0, sw = page.geometry()
+    ev = types.SimpleNamespace(x=x0 + 3 * sw + 2, y=page.row_h * 5 + 3, x_root=0, y_root=0)
+    page.click(ev)
+    assert len(t.notes) == 1 and t.notes[0][1] == app.studio_low + 28 - 1 - 5
+    for _ in range(6):
+        page = app.studio
+        page.roll_zoom(-1)
+        app.root.update()
+    assert app.studio.row_h == 10
+    del app.studio_row_h
+    page = app.studio
+    page.roll_zoom(0)

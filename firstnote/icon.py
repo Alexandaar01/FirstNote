@@ -18,7 +18,7 @@ TILE_TOP, TILE_BOTTOM = (22, 28, 48), (7, 9, 17)
 # The mark (version 5, 0.25.0): a bold "F" that is also a note. Every part is an exact shape (capsules and a circle, joined with a smooth
 # blend), worked out for each pixel at the size you ask for, so edges are crisp and smooth at 16 px and at 1024 px alike.
 STEM = ((402.0, 268.0), (402.0, 716.0), 54.0)        # (from, to, half width)
-FLAG = ((420.0, 268.0), (752.0, 232.0), 54.0)       # the top arm, slanted like a note's flag
+FLAG = ((414.0, 260.0), (752.0, 238.0), 46.0)       # the top arm, slanted like a note's flag
 ARM = ((452.0, 470.0), (650.0, 440.0), 46.0)        # the middle arm
 HEAD = ((352.0, 716.0), 104.0)                       # the note head (a circle)
 BLEND = 36.0                                         # how softly the parts melt into each other
@@ -39,7 +39,7 @@ def _smooth_min(a, b, k):
 
 def mark_distance(x, y):
     """How far each point is from the mark's edge (negative inside), in 1024-grid units."""
-    d = _smooth_min(_capsule(x, y, *STEM), _capsule(x, y, *FLAG), 22.0)
+    d = _smooth_min(_capsule(x, y, *STEM), _capsule(x, y, *FLAG), 12.0)
     d = _smooth_min(d, _capsule(x, y, *ARM), BLEND)                    # the others melt in, their outer ends well inside the stem
     return _smooth_min(d, np.hypot(x - HEAD[0][0], y - HEAD[0][1]) - HEAD[1], BLEND)
 
@@ -76,7 +76,9 @@ def render(accent, accent2, size=256, tile_only=False):
     t = t * t * (3 - 2 * t)
     colour = (1 - t) * ga + t * gb
     rgb = tile
-    rgb = rgb * (1 - inner_rim[..., None] * 0.55) + ((ga + gb) / 2) * inner_rim[..., None] * 0.55
+    rt = np.clip(((x - TILE[0]) + (y - TILE[1])) / ((TILE[2] - TILE[0]) + (TILE[3] - TILE[1])), 0, 1)[..., None]
+    rim_colour = (1 - rt) * ga + rt * gb                                   # the lit edge runs through the same gradient as the mark
+    rgb = rgb * (1 - inner_rim[..., None] * 0.7) + rim_colour * inner_rim[..., None] * 0.7
     rgb = rgb * (1 - mark[..., None]) + colour * mark[..., None]
     return np.dstack([np.clip(rgb, 0, 255), body * 255]).round().astype(np.uint8)
 

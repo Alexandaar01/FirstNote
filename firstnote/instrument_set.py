@@ -357,6 +357,16 @@ NEW = {
                           presets={"Short": dict(release=0.8), "Deep": dict(spectrum=[1, .25, .1, .05]), "Bright": dict(spectrum=[1, .7, .5, .35])}),
     "sub_drone": _voice("Synth pads", "Sub drone", 89, spectrum=[1, .3, .08], floor=1.0, decay=0.0, attack=1.4, release=2.0, unison=[-4, 0, 4],
                         presets={"Warm": dict(spectrum=[1, .5, .2]), "Fast": dict(attack=0.4), "Wide": dict(unison=[-10, -3, 3, 10])}),
+    # ---- added in 0.27.0
+    "zither": _string("World", "Zither", 15, 2.6, 0.3, "wood", pick=0.12, presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.15), "Long": dict(ring=4.0)}),
+    "autoharp": _string(G, "Autoharp", 46, 2.2, 0.25, "wood", pick=0.15, presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.12), "Long": dict(ring=3.6)}),
+    "mellow_horn": _voice("Brass", "Mellow horn", 60, spectrum=[1, .5, .25, .12], floor=1.0, decay=0.0, attack=0.1, release=0.2, vibrato=(5.0, 10, 0.4),
+                          presets={"Soft": dict(attack=0.18), "Bright": dict(spectrum=[1, .7, .5, .3]), "Stab": dict(attack=0.02, release=0.1)}),
+    "wood_block": _voice("Mallets", "Wood block", 115, ratios=[1, 2.4, 4.1], spectrum=[1, .5, .2], decay=9.0, bright=0.4, floor=0.0, attack=0.001, release=0.05,
+                         presets={"Low": dict(ratios=[1, 2.1, 3.6]), "Dry": dict(decay=14.0), "Ring": dict(decay=5.0)}),
+    "cello_pizz": _string("Strings", "Cello pizzicato", 45, 0.9, 0.35, "wood", pick=0.2, presets={"Soft": dict(soft=0.55), "Bright": dict(soft=0.15), "Long": dict(ring=1.6)}),
+    "glass_pluck": _voice("Synth plucks and arps", "Glass pluck", 98, ratios=[1, 3.0, 5.0], spectrum=[1, .5, .3], decay=4.0, bright=0.5, floor=0.0, attack=0.001, release=0.2,
+                          presets={"Soft": dict(spectrum=[1, .2, .1]), "Long": dict(decay=2.0), "Icy": dict(spectrum=[1, .8, .6])}),
 }
 
 # Sound groups, in the order the sound browser shows them.

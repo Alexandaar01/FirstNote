@@ -56,6 +56,7 @@ class StudioPage:
             app.project_path = None
             app.project_dirty = False
             app.studio_undo = []
+            app.studio_redo = []
             app.studio_selected = 0
             app.studio_page_start = 0     # first bar shown
             app.studio_low = 48           # lowest pitch shown (C3)
@@ -83,21 +84,47 @@ class StudioPage:
         a.studio_selected = min(a.studio_selected, len(self.p.tracks) - 1)
         return self.p.tracks[a.studio_selected]
 
+    @property
+    def row_h(self):
+        """How tall each piano-roll row is (the Zoom up/down choice in the roll menu)."""
+        return getattr(self.app, "studio_row_h", ROW_H)
+
+    def roll_zoom(self, delta):
+        a = self.app
+        sizes = (10, 12, 14, 16, 18, 22)
+        now = min(sizes, key=lambda v: abs(v - self.row_h))
+        a.studio_row_h = sizes[max(0, min(len(sizes) - 1, sizes.index(now) + delta))]
+        a.set_status(f"Rows are {a.studio_row_h} pixels tall." if a.studio_row_h != ROW_H else "Rows are back to the normal height.")
+        a.show_page("studio")
+
     def edit(self):
         """Call before changing the song: remembers it for Undo and marks it as changed."""
         a = self.app
         a.studio_undo.append(studio.copy_project(self.p))
         del a.studio_undo[:-50]
+        a.studio_redo = []                                         # a new change ends the way forward
         a.project_dirty = True
 
     def undo(self):
         a = self.app
         if a.studio_undo:
+            a.studio_redo = getattr(a, "studio_redo", []) + [studio.copy_project(self.p)]
             a.project = a.studio_undo.pop()
             a.project_dirty = True
             self.app.show_page("studio")
         else:
             a.set_status("Nothing to undo.")
+
+    def redo(self):
+        """Put back what Undo took away (Ctrl+Shift+Z, or Ctrl+Y; Cmd on a Mac)."""
+        a = self.app
+        if getattr(a, "studio_redo", None):
+            a.studio_undo.append(studio.copy_project(self.p))
+            a.project = a.studio_redo.pop()
+            a.project_dirty = True
+            self.app.show_page("studio")
+        else:
+            a.set_status("Nothing to redo.")
 
     # ---- the page ----
 
@@ -131,9 +158,14 @@ class StudioPage:
         row.pack(fill="x")
         self.play_btn = FlatButton(row, "Play", self.toggle_play, a, glyph="play")
         self.play_btn.pack(side="left")
-        FlatButton(row, "Stop", self.stop, a, kind="secondary").pack(side="left", padx=6)
-        FlatButton(row, "Undo", self.undo, a, kind="secondary").pack(side="left")
-        self.clock = tk.Label(row, text="1 . 1", width=6, font=a.f_lcd, bg=c["entry"], fg=c["accent"], pady=5, highlightthickness=1, highlightbackground=c["line"])
+        FlatButton(row, "Stop", self.stop, a, kind="secondary").pack(side="left", padx=4)
+        undo_box = tk.Frame(row, bg=c["entry"], padx=2, pady=2)               # Undo and Redo side by side as one small control
+        undo_box.pack(side="left")
+        for text, fn in (("Undo", self.undo), ("Redo", self.redo)):
+            chip = tk.Label(undo_box, text=text, width=4, cursor="hand2", font=a.f_small, pady=4, bg=c["card2"], fg=c["text"])
+            chip.pack(side="left", padx=1)
+            chip.bind("<Button-1>", lambda e, f=fn: f())
+        self.clock = tk.Label(row, text="1 . 1", width=5, font=a.f_lcd, bg=c["entry"], fg=c["accent"], pady=5, highlightthickness=1, highlightbackground=c["line"])
         self.clock.pack(side="left", padx=(8, 4))
         from .widgets import LevelMeter
         self.meter = LevelMeter(row, a, width=20)
@@ -450,7 +482,7 @@ class StudioPage:
             FlatButton(opts, "Clear", self.clear_track, a, kind="secondary").pack(side="right", padx=(0, 6))
         else:
             FlatButton(head, "Clear", self.clear_track, a, kind="secondary").pack(side="right", padx=(0, 6))
-        h = ROWS * ROW_H if t.kind == "melody" else len(studio.DRUMS) * PAD_H
+        h = ROWS * self.row_h if t.kind == "melody" else len(studio.DRUMS) * PAD_H
         self.canvas = tk.Canvas(self.editor_card, height=h, bg=c["entry"], highlightthickness=0)
         self.canvas.pack(fill="x", pady=(6, 0))
         self.canvas.bind("<Configure>", lambda e: self.draw())
@@ -782,7 +814,7 @@ class StudioPage:
         if t.kind == "melody":
             for r in range(ROWS):
                 pitch = a.studio_low + ROWS - 1 - r
-                y = r * ROW_H
+                y = r * self.row_h
                 black = pitch % 12 in BLACK
                 row_fill = mix(c["entry"], c["bg"], 0.6) if black else mix(c["entry"], c["card2"], 0.5)
                 scale = getattr(a, "studio_scale", None)
@@ -796,12 +828,12 @@ class StudioPage:
                         row_fill = mix(row_fill, "#ffffff", 0.07)
                 for bar in range((steps + 15) // 16):       # every other bar a little lighter, so the bars are easy to follow
                     shade = mix(row_fill, c["card2"], 0.75) if (a.studio_page_start + bar) % 2 else row_fill
-                    cv.create_rectangle(x0 + bar * 16 * sw, y, min(x0 + steps * sw, x0 + (bar + 1) * 16 * sw), y + ROW_H, fill=shade, outline="")
-                cv.create_rectangle(0, y, x0 - 2, y + ROW_H, fill=c["key_white"], outline=c["line"])
+                    cv.create_rectangle(x0 + bar * 16 * sw, y, min(x0 + steps * sw, x0 + (bar + 1) * 16 * sw), y + self.row_h, fill=shade, outline="")
+                cv.create_rectangle(0, y, x0 - 2, y + self.row_h, fill=c["key_white"], outline=c["line"])
                 if black:                                   # a short dark key on top of the white one
-                    cv.create_rectangle(0, y + 1, (x0 - 2) * 0.62, y + ROW_H - 1, fill=c["key_black"], outline="")
+                    cv.create_rectangle(0, y + 1, (x0 - 2) * 0.62, y + self.row_h - 1, fill=c["key_black"], outline="")
                 if pitch % 12 == 0:
-                    cv.create_text(x0 - 6, y + ROW_H / 2, text=f"C{pitch // 12 - 1}", anchor="e", font=a.f_small, fill=c["muted"])
+                    cv.create_text(x0 - 6, y + self.row_h / 2, text=f"C{pitch // 12 - 1}", anchor="e", font=a.f_small, fill=c["muted"])
             for n in t.notes:
                 s, pitch, ln = n[0], n[1], n[2]
                 s -= base
@@ -809,12 +841,12 @@ class StudioPage:
                 if 0 <= r < ROWS and -ln < s < steps:
                     s0, s1 = max(s, 0), min(s + ln, steps)
                     from .gui import rounded
-                    nx0, nx1, ny = x0 + s0 * sw + 1, x0 + s1 * sw - 1, r * ROW_H
-                    rounded(cv, nx0 - 2, ny - 1, nx1 + 2, ny + ROW_H + 1, 6, fill=mix(col, c["entry"], 0.62), outline="")     # a soft glow round the note
-                    rounded(cv, nx0, ny + 1, nx1, ny + ROW_H - 1, 4, fill=mix(col, "#000000", 0.12), outline=mix(col, "#ffffff", 0.25))
+                    nx0, nx1, ny = x0 + s0 * sw + 1, x0 + s1 * sw - 1, r * self.row_h
+                    rounded(cv, nx0 - 2, ny - 1, nx1 + 2, ny + self.row_h + 1, 6, fill=mix(col, c["entry"], 0.62), outline="")     # a soft glow round the note
+                    rounded(cv, nx0, ny + 1, nx1, ny + self.row_h - 1, 4, fill=mix(col, "#000000", 0.12), outline=mix(col, "#ffffff", 0.25))
                     if nx1 - nx0 > 10:                          # a soft highlight along the top
                         cv.create_line(nx0 + 4, ny + 3, nx1 - 4, ny + 3, fill=mix(col, "#ffffff", 0.5))
-            height = ROWS * ROW_H
+            height = ROWS * self.row_h
         else:
             for r, d in enumerate(studio.DRUMS):
                 y = r * PAD_H
@@ -861,7 +893,7 @@ class StudioPage:
             return
         step = a.studio_page_start * 16 + s
         if t.kind == "melody":
-            r = int(event.y // ROW_H)
+            r = int(event.y // self.row_h)
             if not 0 <= r < ROWS:
                 return
             self.edit()
@@ -1049,7 +1081,7 @@ class StudioPage:
         step = self.app.studio_page_start * 16 + s
         items = []
         if t.kind == "melody":
-            r = int(event.y // ROW_H)
+            r = int(event.y // self.row_h)
             pitch = self.app.studio_low + ROWS - 1 - r
             n = studio.note_at(t, step, pitch) if 0 <= s < steps and 0 <= r < ROWS else None
             if n is not None:
@@ -1066,6 +1098,8 @@ class StudioPage:
             items += [(f"Highlight the scale: {studio.NOTE_NAMES[guess[0]]} {'minor' if guess[1] else 'major'} (best guess)", lambda: self.set_scale(guess)) if guess else False,
                       ("Hide the scale highlight", lambda: self.set_scale(None)) if scale is not None else False,
                       None]
+            items += [("Make the rows taller", lambda: self.roll_zoom(+1)) if self.row_h < 22 else False,
+                      ("Make the rows shorter", lambda: self.roll_zoom(-1)) if self.row_h > 10 else False, None]
             items += [("Move all notes up a step", lambda: self.track_notes(t, "up")), ("Move all notes down a step", lambda: self.track_notes(t, "down")),
                       ("Move all notes up an octave", lambda: self.track_notes(t, "oct_up")), ("Move all notes down an octave", lambda: self.track_notes(t, "oct_down")),
                       ("Keep notes in the scale of the Write page", lambda: self.track_notes(t, "scale")) if getattr(self.app, "write_scale", None) is not None and self.app.write_scale.get() != "Off" else False,
@@ -1078,7 +1112,10 @@ class StudioPage:
                       ("Turn chords into an arpeggio (notes one after another)", lambda: self.track_notes(t, "arpeggio")),
                       None, ("Clear all notes", lambda: self.track_notes(t, "clear"))]
         else:
-            items += [("Clear all drum hits", lambda: self.track_notes(t, "clear"))]
+            items += [("Move every hit one step later", lambda: self.track_notes(t, "later")),
+                      ("Move every hit one step earlier", lambda: self.track_notes(t, "earlier")),
+                      ("Add a few quiet hi-hat hits (ghost notes)", lambda: self.track_notes(t, "ghost")),
+                      None, ("Clear all drum hits", lambda: self.track_notes(t, "clear"))]
         return clean_menu(items)
 
     def rename(self, k):
@@ -1171,6 +1208,11 @@ class StudioPage:
             studio.humanize_notes(t, steps=self.p.steps)
         elif what == "quantize":
             studio.quantize_track(t)
+        elif what in ("later", "earlier"):
+            studio.shift_pattern(t, 1 if what == "later" else -1)
+        elif what == "ghost":
+            n = studio.ghost_hits(t)
+            self.app.set_status(f"Added {n} quiet hi-hat hit{'s' if n != 1 else ''}." if n else "There was no room for ghost hits (or no hi-hat steps free).")
         elif what == "arpeggio":
             n = studio.arpeggiate(t, self.p.steps)
             self.app.set_status(f"Turned {n} chord{'s' if n != 1 else ''} into arpeggios." if n else "There are no chords (three or more notes at the same moment) to turn into arpeggios.")
@@ -1603,7 +1645,7 @@ class StudioPage:
             return
         self.stop()
         a.project, a.project_path, a.project_dirty = studio.new_project(), None, False
-        a.studio_undo, a.studio_selected, a.studio_page_start = [], 0, 0
+        a.studio_undo, a.studio_redo, a.studio_selected, a.studio_page_start = [], [], 0, 0
         a.show_page("studio")
 
     def ok_to_leave(self, doing):
@@ -1634,7 +1676,7 @@ class StudioPage:
             return
         self.stop()
         a.project, a.project_path, a.project_dirty = proj, path, False
-        a.studio_undo, a.studio_selected, a.studio_page_start = [], 0, 0
+        a.studio_undo, a.studio_redo, a.studio_selected, a.studio_page_start = [], [], 0, 0
         a.show_page("studio")
         a.set_status(f"Opened {os.path.basename(path)}.")
 

@@ -487,3 +487,18 @@ def test_chords_arpeggios_and_whole_song_key_changes():
     p.tracks[0].notes = [[0, 60, 2]]
     assert studio.transpose_song(p, 7) == 1 and p.tracks[0].notes[0][1] == 67
     assert studio.transpose_song(studio.new_project(), 2) == 0
+
+
+def test_drum_pattern_shift_wraps_round_and_ghost_hits_only_fill_empty_steps():
+    t = studio.drums_track(32)
+    t.pattern["kick"][:] = [0] * 32
+    t.pattern["kick"][0] = t.pattern["kick"][31] = 1
+    studio.shift_pattern(t, 1)
+    assert t.pattern["kick"][1] == 1 and t.pattern["kick"][0] == 1 and sum(t.pattern["kick"]) == 2   # step 31 came round to step 0
+    studio.shift_pattern(t, -1)
+    assert t.pattern["kick"][0] == 1 and t.pattern["kick"][31] == 1 and t.pattern["kick"][1] == 0
+    t.pattern["hat"][:] = [1] * 32
+    assert studio.ghost_hits(t, seed=1) == 0                          # nothing is empty, nothing is added
+    t.pattern["hat"][:] = [0] * 32
+    n = studio.ghost_hits(t, seed=1, chance=1.0)
+    assert n == 16 and all(v in (0, 3) for v in t.pattern["hat"]) and t.pattern["hat"][0] == 0 and t.pattern["hat"][1] == 3

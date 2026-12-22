@@ -422,6 +422,29 @@ def transpose_song(p, semitones):
     return moved
 
 
+def shift_pattern(t, by):
+    """Move every drum hit `by` steps later (negative: earlier); hits that fall off one end come round to the other end of the song."""
+    for d, row in t.pattern.items():
+        if row:
+            k = by % len(row)
+            row[:] = row[-k:] + row[:-k] if k else row
+
+
+def ghost_hits(t, seed=None, chance=0.2):
+    """Add quiet ghost hits (the 'ghost' strength, 3) on the closed hi-hat in some empty steps, so a plain beat feels played. Returns how many."""
+    import random
+    rng = random.Random(seed)
+    row = t.pattern.get("hat")
+    if not row:
+        return 0
+    added = 0
+    for k in range(len(row)):
+        if row[k] == 0 and k % 2 == 1 and rng.random() < chance:
+            row[k] = 3
+            added += 1
+    return added
+
+
 def reverse_notes(t, steps):
     """Play the melody backwards: every note moves to the mirror place inside the song (`steps` long), keeping its pitch and length."""
     for n in t.notes:

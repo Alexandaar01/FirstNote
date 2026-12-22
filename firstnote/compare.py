@@ -46,7 +46,7 @@ def _step_scores(qi, ri, qr, rr):
 
 
 FULL_LENGTH = 11   # a match of this many steps (plus 2 notes) counts at full strength; shorter ones are scaled down
-MERGE = 0.75   # score when a left-out (or added) note leaves the surrounding steps adding up to the same total
+MERGE = 1.0   # score when a left-out (or added) note leaves the surrounding steps adding up to the same total
 
 
 def _merge_scores(qi, ri):

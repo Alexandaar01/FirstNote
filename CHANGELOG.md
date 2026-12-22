@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.27.0: Redo, taller or shorter piano-roll rows, drum tools, a better check for tunes with notes left out
+
+Undo | Redo side by side (Ctrl+Shift+Z or Ctrl+Y redoes), make the piano-roll rows taller or shorter, move drum hits a step and add ghost hi-hats, 6 instruments and 44 presets (160 and 1,042 in all), the icon's top arm and tile edge refined, and "Check my song" finds more tunes with notes left out (the quarter-left-out stress test 39 to 42 of 48; 1,029 of 1,056 overall; one more false alarm in the big library, 8 of 200). The notes for 0.27.0 hold the full list.
+
 ## 0.26.0: add chords, arpeggios, change the key of a whole song, a Forest look
 
 Right-click the piano roll to add a chord (major, minor, 7th, major 7th, sus4) or turn chords into arpeggios, move the whole song up or down a step or a fifth from the Parts strip menu, a deep-green Forest look, sub-menus in the right-click menus, 6 instruments and 44 presets (154 and 998 in all), and the icon's top corner smoothed. The accuracy test grew to 22 kinds of change (1,026 of 1,056 found, 0 false alarms of 90). The notes for 0.26.0 hold the full list.

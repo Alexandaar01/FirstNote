@@ -59,7 +59,8 @@ def _slow_similarity(query, ref):
     return best[0], int(L[best[1], best[2]]), best[1], best[2]
 
 
-def test_fast_comparison_matches_simple_version():
+def test_fast_comparison_matches_simple_version(monkeypatch):
+    monkeypatch.setattr(compare, "_merge_scores", lambda q, r: None)       # the simple version has no left-out-note move
     rng = random.Random(1)
     for k in range(40):
         a = _random_melody(rng, rng.randint(6, 30))

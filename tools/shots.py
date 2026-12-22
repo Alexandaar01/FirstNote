@@ -152,6 +152,15 @@ app.studio_selected = len(p.tracks) - 1
 vox.rack = [rack.new_effect("denoise", "Voice"), rack.new_effect("compressor", "Vocal")]
 app.studio_inspector = True
 app.show_page("studio")
-root.update()
+for w in root.winfo_children():              # no pop-up window may be left lying over the page
+    if isinstance(w, tk.Toplevel):
+        w.destroy()
+root.lift()
+import time  # noqa: E402
+end = time.time() + 0.8
+while time.time() < end:                    # let the cards settle their size
+    root.update()
+    time.sleep(0.02)
+print([ (w.winfo_class(), w.winfo_geometry()) for w in root.winfo_children()][:8])
 shot("inspector", root)
 root.destroy()

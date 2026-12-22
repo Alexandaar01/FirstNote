@@ -243,5 +243,17 @@
   "problem": "In the Presets window the list's slim scrollbar stays visible at full height when there is nothing to scroll (for example under Favourites). Only the look is affected. Seen on a Mac (not checked on Windows or Linux).",
   "status": "Fixed",
   "fixed_in": "0.15.1"
+ },
+ {
+  "id": "v0160-track-list-clipped",
+  "versions": "0.16.0",
+  "from": "0.16.0",
+  "to": "0.16.0",
+  "systems": [
+   "Linux"
+  ],
+  "problem": "In the Studio, picking a recording (audio) track could cut off the track list on the left so the tracks under the first one were hidden until you picked a note track again. Found while taking screenshots on Linux; the layout is the same on every system, so it probably affected older versions too.",
+  "status": "Fixed",
+  "fixed_in": "0.17.0"
  }
 ]

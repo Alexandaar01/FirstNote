@@ -1329,3 +1329,20 @@ def test_inspector_does_not_open_in_a_narrow_window(app):
     app.studio.toggle_inspector()
     app.root.update()
     assert app.studio.inspector_box is None and "wider" in app.status_text.get()
+
+
+def test_track_list_is_not_cut_off_when_a_short_recording_track_is_picked(app):
+    import numpy as np
+    from firstnote import studio
+    app.show_page("studio")
+    for name in ("Take 1", "Take 2"):
+        studio.add_track(app.project, "audio", name, audio=(0.05 * np.sin(np.arange(22050) * 0.07)).astype("float32"))
+    app.studio_selected = len(app.project.tracks) - 1                 # the editor for a recording is short
+    app.show_page("studio")
+    import time
+    end = time.time() + 0.6
+    while time.time() < end:                                           # let the cards settle
+        app.root.update()
+        time.sleep(0.02)
+    card = app.studio.left.winfo_children()[0]
+    assert app.studio.left.winfo_height() >= card.winfo_reqheight() - 2, "the track list was clipped by the short editor"

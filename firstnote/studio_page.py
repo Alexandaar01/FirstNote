@@ -173,10 +173,26 @@ class StudioPage:
         right.pack(side="left", fill="both", expand=True)
         self.left = left
         self.build_tracks()
+        self.fit_left()
+        for ms in (20, 120):                                     # the cards settle their size a moment after they are built
+            left.after(ms, self.fit_left)
         self.editor_card = a.card(right, pady=(0, 0))
         self.build_editor()
         if self.inspector_box is not None:
             self.build_inspector()
+
+    def fit_left(self):
+        """Keep the track list as tall as its cards need, so a short editor beside it (a recording) never cuts it short."""
+        try:
+            left = self.left
+            left.update_idletasks()
+            kids = left.winfo_children()
+            if kids:
+                want = max(kids[0].winfo_reqheight(), 10)
+                if int(left["height"]) != want:
+                    left.configure(height=want)
+        except tk.TclError:
+            pass                                                  # the page was rebuilt meanwhile
 
     def toggle_inspector(self):
         a = self.app
@@ -203,7 +219,9 @@ class StudioPage:
             a.caption(box, "Sound").pack(anchor="w")
             FlatButton(box, instruments.label(t.sound)[:22], lambda: self.open_sounds(t), a, kind="secondary").pack(fill="x", pady=(4, 8))
         a.caption(box, "Volume").pack(anchor="w")
-        self.slider(box, t)
+        vol = tk.Frame(box, bg=c["card"])
+        vol.pack(fill="x", pady=(2, 0))
+        self.slider(vol, t)
         row = tk.Frame(box, bg=c["card"])
         row.pack(fill="x", pady=(10, 4))
         for text, attr in (("Mute", "mute"), ("Solo", "solo")):
@@ -293,7 +311,7 @@ class StudioPage:
             l1 = tk.Frame(strip, bg=strip["bg"])
             l1.pack(fill="x")
             kind = {"melody": "notes", "drums": "drums", "audio": "audio"}[t.kind]
-            name = tk.Label(l1, text=t.name, anchor="w", cursor="hand2", font=a.f_button,
+            name = tk.Label(l1, text=t.name if len(t.name) <= 10 else t.name[:9] + "…", anchor="w", cursor="hand2", font=a.f_button,
                             bg=strip["bg"], fg=c["text"] if sel else c["muted"])
             name.pack(side="left")
             tk.Label(l1, text=kind, font=a.f_small, bg=strip["bg"], fg=c["muted"]).pack(side="left", padx=6)

@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.17.0: right-click menus, Denoise, a track inspector, a separate Ubuntu download
+
+Right-click menus on tracks, notes and the mixer, a new Denoise effect with three voice-cleaner chains, an Inspector panel for the picked track, and an Ubuntu build as its own fourth download. The notes for 0.17.0 hold the full list.
+
 ## 0.16.0: a smooth logo, rhythm-only search and match timeline, a polished piano roll
 
 The logo is redrawn smooth (and made at exactly its size in the app, vector on a Mac), Check my song finds a tune re-written on other notes by its rhythm and shows a timeline of where matches sit, and the piano roll shades bars and glows notes. The notes for 0.16.0 hold the full list and the new accuracy numbers.

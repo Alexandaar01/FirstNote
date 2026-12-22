@@ -2,6 +2,7 @@
 name: tests
 on:
   push:
+    branches: [main]            # branch pushes are not tested separately (the release build runs everything again); it kept the Mac runners busy
   pull_request:
   schedule:
     - cron: "0 6 * * *"

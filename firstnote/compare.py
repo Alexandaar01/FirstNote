@@ -149,8 +149,12 @@ def change_hint(query, ref, match):
                 best_start, best_len = run_start, run
         else:
             run = 0
-    if best_len < 4:
-        return ""
+    if best_len < 4:                                  # no long exact stretch: point at the stretch that matched, with softer advice
+        if match.length < 5:
+            return ""
+        first, last = match.query_start + 1, match.query_start + match.length
+        return (f"Your notes {first} to {last} follow the song's shape closely, although few steps are exactly the same. "
+                f"Changing several notes in that stretch (around note {(first + last) // 2}) and its rhythm would make it more your own.")
     first = a + best_start + 1                       # the first note of the run (1-based), and the last: a run of n steps spans n + 1 notes
     last = first + best_len
     middle = (first + last) // 2

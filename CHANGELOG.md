@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.23.0: loop and click while you play, a Midnight look, six more beats, advice for every close match
+
+Loop the song and a metronome click (from the Parts strip menu), a deep-navy Midnight look, six more drum beats (866 presets), the icon's level bars re-spaced, and every close match in "Check my song" now comes with advice on what to change (705 of 705; 618 before). The notes for 0.23.0 hold the full list.
+
 ## 0.22.0: song overview, copy and repeat bars, 6 new instruments, fewer false alarms
 
 A Song overview strip for long songs (click to jump), Copy/Repeat bars and parts from the Parts strip, 6 new instruments (136) and 860 presets, and "Check my song" wrongly flags 7 of 200 random melodies in a 3,000-song library (21 before) with the same 705 of 720 changed copies found. The notes for 0.22.0 hold the full list.

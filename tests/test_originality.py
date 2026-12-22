@@ -158,3 +158,13 @@ def test_the_library_gives_the_hint_and_the_report_shows_it(tmp_path):
     assert hits and hits[0].score >= 0.8 and "Changing note" in hits[0].hint
     r = {"file": "x.mid", "notes": copy, "tempo": 120, "library_size": 1, "hits": hits}
     assert "To change it:" in checker.format_report(r)
+
+
+def test_a_close_match_with_no_long_exact_stretch_still_gets_advice():
+    """When no run of 4 identical steps exists, the hint now points at the stretch that matched instead of saying nothing."""
+    tune = notation.parse_melody(accuracy.TUNES["Ode to Joy"], 120)
+    changed = [n.__class__(n.pitch + (1 if i % 3 == 1 else 0), n.start, n.duration) for i, n in enumerate(tune)]   # every third note a step off
+    m = compare.melody_similarity(changed, tune)
+    assert m.length >= 5
+    hint = compare.change_hint(changed, tune, m)
+    assert hint.startswith("Your notes") and "follow the song's shape" in hint and "Changing several notes" in hint

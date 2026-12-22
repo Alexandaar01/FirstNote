@@ -431,10 +431,12 @@ class StudioPage:
             row2.pack(fill="x", pady=(6, 0))
             a.label(row2, "Presets", "small").pack(side="left", padx=(0, 6))
             names = list(studio.DRUM_PRESETS)
-            row3 = tk.Frame(self.editor_card, bg=c["card"])
-            row3.pack(fill="x", pady=(4, 0))
+            rows = [row2]
             for k, name in enumerate(names):
-                tag = tk.Label(row2 if k < 5 else row3, text=name, cursor="hand2", font=a.f_small, padx=8, pady=4,
+                if k // 6 >= len(rows):                                  # six to a line, so the window never has to be wider
+                    rows.append(tk.Frame(self.editor_card, bg=c["card"]))
+                    rows[-1].pack(fill="x", pady=(4, 0))
+                tag = tk.Label(rows[k // 6], text=name, cursor="hand2", font=a.f_small, padx=8, pady=4,
                                bg=c["card2"], fg=c["text"])
                 tag.pack(side="left", padx=(0, 6))
                 tag.bind("<Button-1>", lambda e, n=name: self.drum_preset(n))

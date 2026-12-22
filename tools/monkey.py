@@ -164,7 +164,7 @@ def step():
     elif r < 0.96:
         root.geometry(f"{rnd.choice([1040, 1100, 1300])}x{rnd.choice([740, 800, 900])}")
     else:
-        app.set_theme(rnd.choice(["dark", "studio", "light"]))
+        app.set_theme(rnd.choice(["dark", "studio", "midnight", "light"]))
     root.update()
 
 

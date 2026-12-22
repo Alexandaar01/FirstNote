@@ -9,7 +9,7 @@ import os
 DEFAULTS = {
     "check_updates_on_start": False,   # opt-in: asks GitHub if a new version exists
     "update_library_weekly": False,    # opt-in: refresh installed song sources about once a week
-    "theme": "dark",                   # "dark", "studio" (graphite grey) or "light"
+    "theme": "dark",                   # "dark", "studio" (graphite grey), "midnight" (deep navy) or "light"
     "look": 15,                        # which design the saved colours were picked for (15 = the 0.15 look)
     "palette": "signal",               # colour scheme: a name from PALETTES, or "custom"
     "custom_accent": "#2ee6a8",        # the two colours used when palette is "custom"

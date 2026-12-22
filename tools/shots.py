@@ -229,6 +229,7 @@ app.prefs["learn"] = {}
 
 # the new Studio grey look
 app.set_theme("studio")
+app.studio_selected = 0
 root.geometry("1180x800+0+0")
 app.show_page("studio")
 end = time.time() + 0.8
@@ -236,4 +237,14 @@ while time.time() < end:
     root.update()
     time.sleep(0.02)
 shot("studiogrey", root)
+
+# the Midnight look (0.23.0)
+app.set_theme("midnight")
+app.studio_selected = 0
+app.show_page("studio")
+end = time.time() + 0.8
+while time.time() < end:
+    root.update()
+    time.sleep(0.02)
+shot("midnight", root)
 root.destroy()

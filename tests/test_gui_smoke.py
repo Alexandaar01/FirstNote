@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "light"):
+    for theme in ("dark", "studio", "midnight", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -1010,7 +1010,7 @@ def test_preset_window_searches_hears_uses_favourites_and_saves_mine(app, monkey
     w.pick_kind("beat")
     w.query.set("")
     app.root.update()
-    assert w.list.size() == 10
+    assert w.list.size() == len(studio.DRUM_PRESETS)
     w.pick_kind("setup")
     app.root.update()
     w.list.selection_set(0)

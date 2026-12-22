@@ -274,6 +274,13 @@ DRUM_PRESETS = {
     "Disco": {"kick": "x...x...x...x...", "snare": "....x.......x...", "openhat": "..x...x...x...x.", "hat": "x.x.x.x.x.x.x.x.",
               "cowbell": "x..x..x..x..x..."},
     "Dembow": {"kick": "x..x..x.x..x..x.", "snare": "...x..x....x..x.", "hat": "x.x.x.x.x.x.x.x.", "rim": "...x..x....x..x."},
+    # ---- added in 0.23.0
+    "Rock": {"kick": "x.....x.x.......", "snare": "....x.......x...", "hat": "x.x.x.x.x.x.x.x.", "openhat": "..............x."},
+    "Drum and bass": {"kick": "x.........x.....", "snare": "....x.......x...", "hat": "x.x.x.x.x.x.x.x.", "ride": "..x.....x...x..."},
+    "Reggae one drop": {"kick": "........x.......", "rim": "........x.......", "hat": "x.x.x.x.x.x.x.x.", "shaker": "..x...x...x...x."},
+    "Bossa nova": {"kick": "x..x..x...x..x..", "rim": "x..x..x...x..x..", "hat": "x.x.x.x.x.x.x.x."},
+    "Soft ballad": {"kick": "x.......x.x.....", "snare": "........x.......", "hat": "x...x...x...x...", "shaker": "x.x.x.x.x.x.x.x."},
+    "Afrobeat": {"kick": "x.....x...x.....", "snare": "....x..x.x..x...", "hat": "xxxxxxxxxxxxxxxx", "cowbell": "x..x..x...x.x..."},
 }
 _STEP_CHAR = {"x": 1, "X": 2, "o": 3}
 

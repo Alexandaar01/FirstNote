@@ -143,7 +143,7 @@ def layers():
     soft = art.filter(ImageFilter.GaussianBlur(17 * u))
     art = soft.point(lambda v: 0 if v < 120 else 255 if v > 136 else int((v - 120) * 255 / 16))   # a crisp edge, just rounded
     d = ImageDraw.Draw(art)
-    for x, top in ((556, 624), (618, 548), (680, 596), (742, 656)):                       # level bars (version 4.2: four of them, like a live meter)
+    for x, top in ((556, 640), (618, 576), (680, 612), (742, 672)):                       # level bars (version 4.2: four of them, like a live meter)
         d.rounded_rectangle([p(x, top), p(x + 38, 760)], radius=19 * u, fill=255)
     SHAPES[:] = contours(art)
 

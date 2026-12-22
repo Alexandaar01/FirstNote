@@ -40,7 +40,7 @@ def test_logo_is_made_at_its_real_size_and_stays_smooth():
     assert small.shape == (52, 52, 4)
     assert small[26, 26, 3] == 255 and small[0, 0, 3] < 40                      # the tile fills the picture; its corner is see-through
     edge = small[..., 3][(small[..., 3] > 0) & (small[..., 3] < 255)]
-    assert len(set(edge.tolist())) > 12                                         # soft anti-aliased edges, not a stair of 0 and 255
+    assert len(set(edge.tolist())) > 8                                          # soft anti-aliased edges, not a stair of 0 and 255
     big = icon.render("#2ee6a8", "#5b8cff", 400, tile_only=True)
     assert big.shape == (400, 400, 4)
 
@@ -59,6 +59,26 @@ def test_area_resize_averages_instead_of_dropping_pixels():
 
 def test_vector_logo_outlines_are_closed_smooth_shapes():
     from firstnote import logo_data
-    assert len(logo_data.SHAPES) == 6                                           # the note, four level bars and the peak dot
-    assert all(len(s) >= 12 for s in logo_data.SHAPES)
-    assert all(0 <= x <= 1024 and 0 <= y <= 1024 for s in logo_data.SHAPES for x, y in s)
+    assert len(logo_data.BANDS) >= 20                                           # the gradient is a stack of exact shapes
+    assert [t for t, _ in logo_data.BANDS] == sorted(t for t, _ in logo_data.BANDS)
+    assert all(len(shape) >= 12 for _, shape in logo_data.BANDS)
+    assert all(0 <= x <= 1024 and 0 <= y <= 1024 for _, shape in logo_data.BANDS for x, y in shape)
+    first = logo_data.BANDS[0][1]                                               # the whole mark: many points, so every curve is smooth
+    assert len(first) > 150
+
+
+def test_icon_is_drawn_for_each_size_with_narrow_crisp_edges():
+    """Version 5 draws the icon for exactly the size asked, so the edge of the mark is about one pixel wide at every size (no blur)."""
+    for size in (32, 64, 128, 512):
+        pic = icon.render("#2ee6a8", "#5b8cff", size)
+        assert pic.shape == (size, size, 4)
+        row = pic[size * 3 // 8, :, :3].astype(int)                           # a row across the stem and arms
+        bright = row.max(axis=1) > 110
+        edges = np.abs(np.diff(bright.astype(int))).sum()
+        assert edges >= 2                                                        # the mark is found
+        grad = np.abs(np.diff(row.max(axis=1))).max()
+        assert grad > 60                                                         # and goes from dark to bright in a step, not a slow blur
+    a = icon.render("#2ee6a8", "#5b8cff", 64)
+    b = icon.render("#2ee6a8", "#5b8cff", 64)
+    assert np.array_equal(a, b)
+    assert 2 <= len(set(icon.render("#2ee6a8", "#5b8cff", 16)[..., 3].ravel().tolist())) <= 256

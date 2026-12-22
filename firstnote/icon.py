@@ -1,60 +1,84 @@
-"""Paint the FirstNote icon in any two colours while the app runs (numpy only, no image libraries).
+"""Paint the FirstNote icon in any two colours at any size while the app runs (numpy only, no image libraries).
 
-assets/icon-masks.npz holds the icon's three shapes (made by tools/make_icon.py). We stack the dark tile, glows, the mark with lit and shaded edges and a gloss (see compose), the
-colourful parts in a diagonal gradient from your accent colours, and hand Tk a small PNG.
+The icon is drawn from exact shapes (a rounded tile, and a mark made of capsules and a circle) for exactly the size asked, with edges
+that are anti-aliased from each pixel's distance to the shape, then handed to Tk as a small PNG. Nothing is stretched or shrunk.
 """
 
 import base64
-import os
 import struct
-import sys
 import zlib
 
 import numpy as np
 
 
-LAYERS = ("body", "shade", "glow_tile", "glow", "rim", "art", "art_lo", "art_hi", "sheen")
+TILE = (80.0, 80.0, 944.0, 944.0)                 # the dark rounded square inside the 1024 grid (the margin is for the shadow Mac adds)
+TILE_RADIUS = 215.0
+TILE_TOP, TILE_BOTTOM = (22, 28, 48), (7, 9, 17)
+
+# The mark (version 5, 0.25.0): a bold "F" that is also a note. Every part is an exact shape (capsules and a circle, joined with a smooth
+# blend), worked out for each pixel at the size you ask for, so edges are crisp and smooth at 16 px and at 1024 px alike.
+STEM = ((402.0, 268.0), (402.0, 716.0), 54.0)        # (from, to, half width)
+FLAG = ((452.0, 270.0), (752.0, 232.0), 54.0)       # the top arm, slanted like a note's flag
+ARM = ((452.0, 470.0), (650.0, 440.0), 46.0)        # the middle arm
+HEAD = ((352.0, 716.0), 104.0)                       # the note head (a circle)
+BLEND = 36.0                                         # how softly the parts melt into each other
+MARK_BOX = (248.0, 190.0, 790.0, 830.0)
 
 
-def _masks():
-    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    with np.load(os.path.join(base, "assets", "icon-masks.npz")) as z:
-        return {k: z[k].astype(float) / 255 for k in LAYERS}
+def _capsule(x, y, a, b, r):
+    (ax, ay), (bx, by) = a, b
+    dx, dy = bx - ax, by - ay
+    t = np.clip(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1)
+    return np.hypot(x - (ax + t * dx), y - (ay + t * dy)) - r
+
+
+def _smooth_min(a, b, k):
+    h = np.maximum(k - np.abs(a - b), 0) / k
+    return np.minimum(a, b) - h * h * k / 4
+
+
+def mark_distance(x, y):
+    """How far each point is from the mark's edge (negative inside), in 1024-grid units."""
+    d = _smooth_min(_capsule(x, y, *STEM), _capsule(x, y, *FLAG), 22.0)
+    d = _smooth_min(d, _capsule(x, y, *ARM), BLEND)                    # the others melt in, their outer ends well inside the stem
+    return _smooth_min(d, np.hypot(x - HEAD[0][0], y - HEAD[0][1]) - HEAD[1], BLEND)
+
+
+def tile_distance(x, y):
+    l, t, r, b = TILE
+    cx, cy, hw, hh = (l + r) / 2, (t + b) / 2, (r - l) / 2 - TILE_RADIUS, (b - t) / 2 - TILE_RADIUS
+    qx, qy = np.abs(x - cx) - hw, np.abs(y - cy) - hh
+    return np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - TILE_RADIUS
 
 
 def _rgb(colour):
     return [int(colour[i:i + 2], 16) for i in (1, 3, 5)]
 
 
-TILE_TOP, TILE_BOTTOM = (20, 24, 38), (6, 8, 13)
+def render(accent, accent2, size=256, tile_only=False):
+    """The icon as a size x size RGBA array (uint8), the mark painted in a gradient from accent to accent2.
 
-
-def compose(m, accent, accent2):
-    """Stack the masks into the finished icon: shadow, dark tile, tile glow, mark glow, rim, mark, its edges, and a gloss on top.
-
-    m is a dict of float arrays (0..1) with the names in LAYERS. Returns an RGBA uint8 array."""
-    n = m["body"].shape[0]
-    t = (np.add.outer(np.arange(n), np.arange(n)) / (2.0 * (n - 1)))[..., None]
+    It is drawn for exactly this size (never a stretched or shrunk picture), with anti-aliased edges worked out from each pixel's distance to the
+    shape, so it is sharp on a Retina screen too. tile_only crops away the empty margin round the tile (used for the logo in the top bar)."""
+    lo, hi = (TILE[0], TILE[2]) if tile_only else (0.0, 1024.0)
+    step = (hi - lo) / size
+    axis = lo + (np.arange(size) + 0.5) * step
+    x, y = np.meshgrid(axis, axis)
+    px = 1.0 / step                                                   # pixels per grid unit
+    cover = lambda d: np.clip(0.5 - d * px, 0.0, 1.0)
+    body = cover(tile_distance(x, y))
+    inner_rim = body * (1.0 - cover(tile_distance(x, y) + 7.0))     # a thin lit edge inside the tile
+    mark = cover(mark_distance(x, y))
     ga, gb = np.array(_rgb(accent), float), np.array(_rgb(accent2), float)
-    grad = (1 - t) * ga + t * gb                                   # across the whole tile (rim, glow)
-    tm = np.clip((t - 0.30) / 0.42, 0, 1)                         # across the mark itself, so it shows the full gradient
-    grad_mark = (1 - tm) * ga + tm * gb
-    v = (np.arange(n) / (n - 1))[:, None, None]
-    tile = np.broadcast_to((1 - v) * np.array(TILE_TOP, float) + v * np.array(TILE_BOTTOM, float), (n, n, 3))
-    # The mark is brighter at the top, so it reads as lit from above.
-    mark = np.clip(grad_mark * (1.10 - 0.22 * v) + 255 * 0.08 * (1 - v), 0, 255)
-    white, black = np.full((n, n, 3), 255.0), np.zeros((n, n, 3))
-    stack = ((tile, m["body"]), (grad, m["glow_tile"]), (grad_mark, m["glow"]), (grad, m["rim"]), (mark, m["art"]),
-             (black, m["art_lo"]), (white, m["art_hi"]), (white, m["sheen"]))
-    a = m["shade"]
-    rgb = np.zeros((n, n, 3))
-    for layer_rgb, layer_a in stack:
-        out_a = layer_a + a * (1 - layer_a)
-        with np.errstate(invalid="ignore", divide="ignore"):
-            rgb = np.where(out_a[..., None] > 0,
-                           (layer_rgb * layer_a[..., None] + rgb * (a * (1 - layer_a))[..., None]) / out_a[..., None], 0)
-        a = out_a
-    return np.dstack([np.clip(rgb, 0, 255), a * 255]).astype(np.uint8)
+    v = ((y - TILE[1]) / (TILE[3] - TILE[1]))[..., None]
+    tile = (1 - v) * np.array(TILE_TOP, float) + v * np.array(TILE_BOTTOM, float)
+    t = np.clip(((x - MARK_BOX[0]) / (MARK_BOX[2] - MARK_BOX[0]) + (y - MARK_BOX[1]) / (MARK_BOX[3] - MARK_BOX[1])) / 2, 0, 1)[..., None]
+    t = t * t * (3 - 2 * t)
+    colour = (1 - t) * ga + t * gb
+    rgb = tile
+    rgb = rgb * (1 - inner_rim[..., None] * 0.55) + ((ga + gb) / 2) * inner_rim[..., None] * 0.55
+    rgb = rgb * (1 - mark[..., None]) + colour * mark[..., None]
+    return np.dstack([np.clip(rgb, 0, 255), body * 255]).round().astype(np.uint8)
 
 
 def area_resize(rgba, size):
@@ -78,19 +102,6 @@ def area_resize(rgba, size):
     with np.errstate(invalid="ignore", divide="ignore"):
         rgb = np.where(alpha > 0, out[..., :3] / alpha, 0)
     return np.dstack([np.clip(rgb, 0, 255), out[..., 3:]]).round().astype(np.uint8)
-
-
-def render(accent, accent2, size=256, tile_only=False):
-    """The icon as a size x size RGBA array (uint8), painted in a gradient from accent to accent2.
-
-    tile_only crops away the empty margin round the tile (used for the logo in the top bar). It is always made from the 512 px
-    pictures and shrunk once, so it stays smooth at any size."""
-    full = compose(_masks(), accent, accent2)
-    if tile_only:
-        n = full.shape[0]
-        full = full[round(n * 80 / 1024):round(n * 944 / 1024), round(n * 80 / 1024):round(n * 944 / 1024)]
-        full = full[:min(full.shape[:2]), :min(full.shape[:2])]
-    return area_resize(full, size)
 
 
 def png(rgba):

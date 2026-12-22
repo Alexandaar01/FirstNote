@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .notes import intervals, rhythm_ratios
+from .notes import Note, intervals, rhythm_ratios
 
 MIN_PHRASE = 5  # matches shorter than this many steps are too common to mean much
 MISMATCH, GAP, NEAR = -1.0, 1.5, 0.5   # score for a wrong step, a skipped note, and a nearly-right step (forgiving, since listening makes small slips)
@@ -148,6 +148,9 @@ def relation(query, ref, match):
     if run < 5:
         return ""
     qs, rs = query[a:a + run + 1], ref[b:b + run + 1]
+    gaps = [(qs[k + 1].start - qs[k].start) / (rs[k + 1].start - rs[k].start) for k in range(len(qs) - 1) if rs[k + 1].start - rs[k].start > 1e-6]
+    if gaps and (min(gaps) <= 0 or max(gaps) / min(gaps) > 1.5):        # the notes are not paired one to one (some are split or joined): do not guess
+        return ""
     shift = qs[0].pitch - rs[0].pitch
     parts = []
     if shift:
@@ -165,6 +168,19 @@ def relation(query, ref, match):
         elif ratio < 0.77:
             parts.append("twice as fast" if 0.42 <= ratio <= 0.57 else f"about {1 / ratio:.1f} times as fast")
     return ("Compared with the song, yours is " + " and ".join(parts) + ".") if parts else ""
+
+
+def merge_repeats(notes):
+    """Join each run of the same note played again and again right after itself into one longer note (a held note and the same note
+    struck twice sound much alike in a melody). Returns (the new notes, for each new note the 0-based position of its first old note)."""
+    out, origin = [], []
+    for k, n in enumerate(notes):
+        if out and out[-1].pitch == n.pitch and n.start - (out[-1].start + out[-1].duration) <= 0.5 * out[-1].duration + 1e-6:
+            out[-1] = Note(n.pitch, out[-1].start, max(out[-1].duration, n.start + n.duration - out[-1].start))
+        else:
+            out.append(Note(n.pitch, n.start, n.duration))
+            origin.append(k)
+    return out, origin
 
 
 def change_hint(query, ref, match):

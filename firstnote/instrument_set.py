@@ -331,6 +331,19 @@ NEW = {
                          presets={"Round": dict(spectrum="tri"), "Long": dict(decay=2.5), "Dirty": dict(drive=0.4)}),
     "bright_pluck": _voice("Synth plucks and arps", "Bright pluck", 84, spectrum="saw", floor=0.0, decay=6.0, attack=0.001, release=0.08, open=(1.5, 10, 0.1),
                            presets={"Soft": dict(spectrum="square"), "Long": dict(decay=3.0), "Wide": dict(unison=[-8, 8])}),
+    # ---- added in 0.25.0
+    "bowed_saw": _voice("World", "Bowed saw", 41, spectrum=[1, .12, .04], floor=1.0, decay=0.0, attack=0.25, release=0.35, vibrato=(5.2, 34, 0.35), breath=0.01,
+                        presets={"Eerie": dict(vibrato=(6.0, 60, 0.2)), "Steady": dict(vibrato=(4.0, 10, 0.5)), "Slow": dict(attack=0.6)}),
+    "kora_harp": _voice("World", "Kora", 46, ratios=[1, 2.0, 3.01, 4.02], spectrum=[1, .5, .3, .15], decay=2.4, bright=0.45, floor=0.0, attack=0.002, release=0.4,
+                        presets={"Soft": dict(spectrum=[1, .3, .1, .05]), "Bright": dict(spectrum=[1, .7, .5, .3]), "Ring": dict(release=1.2)}),
+    "lofi_keys": _voice("Keys", "Lo-fi keys", 4, ratios=[1, 2.0, 3.0, 4.01], spectrum=[1, .35, .15, .08], decay=2.0, bright=0.4, floor=0.0, attack=0.004, release=0.3,
+                        tremolo=(4.2, 0.12), noise=0.03, presets={"Dusty": dict(noise=0.08), "Warm": dict(spectrum=[1, .2, .05, .02]), "Wobbly": dict(tremolo=(2.5, 0.3))}),
+    "horn_lead": _voice("Synth leads", "Horn lead", 62, spectrum="saw", floor=1.0, decay=0.0, attack=0.08, release=0.18, unison=[-6, 0, 6], open=(1.6, 4, 0.2),
+                           presets={"Soft": dict(attack=0.15), "Stab": dict(attack=0.01, release=0.08), "Big": dict(unison=[-12, -4, 4, 12])}),
+    "glass_lead": _voice("Synth leads", "Glass lead", 83, ratios=[1, 2.0, 3.0, 5.0], spectrum=[1, .4, .3, .2], floor=1.0, decay=0.0, attack=0.02, release=0.3,
+                         vibrato=(5.0, 12, 0.3), presets={"Soft": dict(spectrum=[1, .2, .1, .05]), "Icy": dict(spectrum=[1, .6, .5, .4]), "Plain": dict(vibrato=None)}),
+    "pulse_sub": _voice("Bass", "Pulse sub", 39, spectrum="pulse", pulse=0.35, floor=0.4, decay=5.0, attack=0.004, release=0.1, open=(1.0, 3, 0.1),
+                        presets={"Wide": dict(pulse=0.5), "Thin": dict(pulse=0.2), "Short": dict(decay=9.0)}),
 }
 
 # Sound groups, in the order the sound browser shows them.

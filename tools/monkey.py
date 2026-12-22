@@ -150,6 +150,9 @@ def step():
                 from firstnote import studio as studio_mod
                 app.studio.bars.set(rnd.choice(studio_mod.BAR_CHOICES))
                 app.studio.set_bars()
+        if rnd.random() < 0.15:                                  # tap the tempo a few times
+            for _ in range(rnd.randint(1, 5)):
+                app.studio.tap()
         if rnd.random() < 0.2:                                   # the scale highlight: guess a key, show it, hide it
             app.show_page("studio")
             roll = getattr(app.studio, "canvas", None)

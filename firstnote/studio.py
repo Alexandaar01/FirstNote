@@ -373,6 +373,46 @@ def humanize_notes(t, amount=0.2, seed=None, steps=None):
     t.notes.sort()
 
 
+def reverse_notes(t, steps):
+    """Play the melody backwards: every note moves to the mirror place inside the song (`steps` long), keeping its pitch and length."""
+    for n in t.notes:
+        n[0] = _num(max(0.0, steps - n[0] - n[2]))
+    t.notes.sort()
+
+
+def articulate_notes(t, how, steps):
+    """Change how connected the notes are. "legato": each note lasts until the next one starts (the last one keeps its length).
+    "staccato": each note becomes half as long (never shorter than a quarter of a step)."""
+    notes = sorted(t.notes)
+    for k, n in enumerate(notes):
+        if how == "staccato":
+            n[2] = _num(max(0.25, n[2] / 2))
+        else:
+            later = [m[0] for m in notes[k + 1:] if m[0] > n[0]]
+            end = later[0] if later else n[0] + n[2]
+            n[2] = _num(max(n[2], min(end, steps) - n[0]))
+
+
+def harmony_notes(t, key=None):
+    """Notes for a second voice a third above `t` (notes copied as [start, pitch, length]). With a key (root, 0 major / 1 minor) the notes stay in
+    that scale (two scale steps up); without one they move up four semitones, a major third."""
+    out = []
+    for n in t.notes:
+        pitch = n[1]
+        if key is not None:
+            scale = SCALE_STEPS[key[1]]
+            rel = (pitch - key[0]) % 12
+            if rel in scale:
+                k = scale.index(rel) + 2
+                pitch = pitch - rel + scale[k % 7] + 12 * (k // 7)
+            else:
+                pitch += 4
+        else:
+            pitch += 4
+        out.append([n[0], max(0, min(127, pitch)), n[2]] + list(n[3:]))
+    return out
+
+
 def quantize_track(t):
     """Snap every note's start to the nearest grid step (the opposite of humanize)."""
     for n in t.notes:
@@ -660,6 +700,19 @@ def export_stems(p, folder, sr=SR):
         _audio.save_wav(path, x, sr)
         paths.append(path)
     return paths
+
+
+def tap_tempo(taps, now):
+    """Tap the tempo: add the time of a tap (seconds) to `taps` and say the beats per minute they suggest, or None while there are too few.
+    A pause of more than two seconds starts over; the last eight taps count."""
+    if taps and now - taps[-1] > 2.0:
+        taps.clear()
+    taps.append(now)
+    del taps[:-8]
+    if len(taps) < 3:
+        return None
+    gaps = [b - a for a, b in zip(taps, taps[1:])]
+    return int(round(max(40, min(300, 60.0 / (sum(gaps) / len(gaps))))))
 
 
 SCALE_STEPS = {0: (0, 2, 4, 5, 7, 9, 11), 1: (0, 2, 3, 5, 7, 8, 10)}      # major and natural minor

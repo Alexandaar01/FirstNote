@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.25.0: a new smooth icon and logo, tap the tempo, add a harmony, the check finds tunes with repeated notes
+
+The icon and the in-app logo were redrawn from exact shapes for every size (no blur, sharp on Retina), tap the tempo (the word Tempo or the T key), add a harmony track, play notes backwards / flowing / short, bar numbers in the piano roll, 6 instruments and 44 presets (148 and 954 in all), and "Check my song" now finds copies with repeated notes (48 of 48; 24 before). The notes for 0.25.0 hold the full list.
+
 ## 0.24.0: the check tells you how a copy differs, scale highlight, tracks as separate files, 6 new instruments
 
 "Check my song" now adds a line such as "yours is 7 semitones higher and twice as slow" when it is sure (144 of 144 right, 0 wrong claims), a scale highlight for the piano roll, "Save every track as its own WAV file", 6 instruments and 44 presets (142 and 910 in all), and a peak dot on the icon's level bars. The stale inspector hint is fixed. The notes for 0.24.0 hold the full list.

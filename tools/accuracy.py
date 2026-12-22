@@ -65,6 +65,11 @@ RELATION_EXPECT = {"moved up a fifth": "7 semitones higher", "moved down a sixth
                    "half the speed": "twice as slow"}
 
 
+# Copies where saying nothing is fine, but anything the app does say must be true (the key changes only halfway, the speed drifts)
+RELATION_IF_SAID = {"key change in the middle (second half a tone higher)": "2 semitones higher",
+                    "slowing down all the way (each note 3% longer than the last)": "slow"}
+
+
 def variants(notes, rng):
     """Changed copies of a melody: {what was done: notes}."""
     base = [(n.pitch, n.duration / 0.9) for n in notes]
@@ -110,6 +115,11 @@ def variants(notes, rng):
         added[i + 1] = (added[i + 1][0], added[i + 1][1] / 2)
     out["two notes added"] = _rebuild(added)
     out["a quarter of the notes left out (stress test)"] = _rebuild([x for i, x in enumerate(base) if i % 4 != 1])
+    # harder ones (added in 0.25.0)
+    out["slowing down all the way (each note 3% longer than the last)"] = _rebuild([(p, d * (1.03 ** i)) for i, (p, d) in enumerate(base)])
+    half = len(base) // 2
+    out["key change in the middle (second half a tone higher)"] = _rebuild([(p + (2 if i >= half else 0), d) for i, (p, d) in enumerate(base)])
+    out["every long note played as two repeated notes"] = _rebuild([x for p, d in base for x in (((p, d / 2), (p, d / 2)) if d >= 1.9 * min(dd for _, dd in base) else ((p, d),))])
     return out
 
 
@@ -146,7 +156,7 @@ def run(distractors=40, unrelated=30, seed=1):
                 if expect and top1:
                     related[0] += 1
                     related[1] += expect in hits[0].relation
-                elif top1 and hits[0].relation:
+                elif top1 and hits[0].relation and not (what in RELATION_IF_SAID and RELATION_IF_SAID[what] in hits[0].relation):
                     related[2] += 1                           # said "another key" or "faster/slower" about a copy that kept its key and speed
                 found_total += top1
                 k = kinds.setdefault(what, [0, 0, 0])

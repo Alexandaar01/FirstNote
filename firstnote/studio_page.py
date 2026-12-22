@@ -49,6 +49,8 @@ def clean_menu(items):
 class StudioPage:
     def __init__(self, app):
         self.app = app
+        self.taps = []
+        self.canvas = None            # there is no piano roll until the page is built (menus and measuring must cope with that)
         if getattr(app, "project", None) is None:
             app.project = studio.new_project()
             app.project_path = None
@@ -136,7 +138,9 @@ class StudioPage:
         from .widgets import LevelMeter
         self.meter = LevelMeter(row, a, width=20)
         self.meter.pack(side="left", padx=(0, 8))
-        a.label(row, "Tempo", "small").pack(side="left")
+        tempo_label = a.label(row, "Tempo", "small", cursor="hand2")
+        tempo_label.pack(side="left")
+        tempo_label.bind("<Button-1>", lambda ev: self.tap())          # click the word (or press T) in time with the beat
         self.bpm = tk.StringVar(value=f"{p.bpm:g}")
         e = a.entry(row, self.bpm, width=4)
         e.pack(side="left", padx=(4, 6), ipady=3)
@@ -829,6 +833,9 @@ class StudioPage:
         for s in range(0, steps + 1, 4):   # a line for each beat, a stronger one for each bar
             strong = s % 16 == 0
             cv.create_line(x0 + s * sw, 0, x0 + s * sw, height, fill=mix(c["line"], c["muted"], 0.55) if strong else mix(c["card2"], c["line"], 0.6))
+        for bar in range((steps + 15) // 16):          # the number of each bar, small, in its top corner
+            cv.create_text(x0 + bar * 16 * sw + 5, 2, text=str(a.studio_page_start + bar + 1), anchor="nw", font=a.f_small,
+                           fill=mix(c["muted"], c["card2"], 0.35))
         self.playhead = cv.create_line(-5, 0, -5, height, fill=c["accent2"], width=2)
         self.height = height
         self.draw_lane()
@@ -1057,6 +1064,10 @@ class StudioPage:
                       ("Keep notes in the scale of the Write page", lambda: self.track_notes(t, "scale")) if getattr(self.app, "write_scale", None) is not None and self.app.write_scale.get() != "Off" else False,
                       None, ("Humanize timing (a little off the grid)", lambda: self.track_notes(t, "humanize")),
                       ("Quantize (snap to the grid)", lambda: self.track_notes(t, "quantize")),
+                      ("Play the notes backwards", lambda: self.track_notes(t, "reverse")),
+                      ("Make the notes flow (each lasts until the next)", lambda: self.track_notes(t, "legato")),
+                      ("Make the notes short and detached", lambda: self.track_notes(t, "staccato")),
+                      ("Add a harmony on a new track (a third above)", self.add_harmony),
                       None, ("Clear all notes", lambda: self.track_notes(t, "clear"))]
         else:
             items += [("Clear all drum hits", lambda: self.track_notes(t, "clear"))]
@@ -1152,12 +1163,31 @@ class StudioPage:
             studio.humanize_notes(t, steps=self.p.steps)
         elif what == "quantize":
             studio.quantize_track(t)
+        elif what == "reverse":
+            studio.reverse_notes(t, self.p.steps)
+        elif what in ("legato", "staccato"):
+            studio.articulate_notes(t, what, self.p.steps)
         elif what == "scale":
             for n in t.notes:
                 n[1] = self.app.snap_to_scale(n[1])
         else:
             studio.transpose_notes(t, {"up": 1, "down": -1, "oct_up": 12, "oct_down": -12}[what])
         self.draw()
+
+    def add_harmony(self):
+        """A new melody track that sings a third above the picked one."""
+        src = self.track()
+        self.edit()
+        t = studio.add_track(self.p, "melody", name=f"{src.name} harmony")
+        if t is None:
+            self.app.studio_undo.pop()
+            self.app.set_status(f"A song can have up to {studio.MAX_TRACKS} tracks. Remove one first.")
+            return
+        t.sound, t.notes = src.sound, studio.harmony_notes(src, studio.guess_key(src))
+        t.volume = src.volume * 0.8
+        self.app.studio_selected = len(self.p.tracks) - 1
+        self.app.set_status("Added a harmony a third above. It follows the key your notes seem to be in; check it by ear.")
+        self.app.show_page("studio")
 
     def select(self, k):
         self.app.studio_selected = k
@@ -1383,6 +1413,21 @@ class StudioPage:
         if bpm != self.p.bpm:
             self.edit()
             self.p.bpm = bpm
+
+    def tap(self):
+        """Tap the tempo: click the word Tempo, or press T, in time with the beat."""
+        import time
+        bpm = studio.tap_tempo(self.taps, time.monotonic())
+        if bpm is None:
+            self.app.set_status("Keep tapping (click the word Tempo, or press T) in time with the beat...")
+            return
+        if bpm != self.p.bpm:
+            if len(self.taps) <= 3:
+                self.edit()                                 # one Undo step for a whole round of tapping
+            self.p.bpm = float(bpm)
+            self.app.project_dirty = True
+        self.bpm.set(f"{bpm}")
+        self.app.set_status(f"Tempo {bpm}. Keep tapping to follow the beat, or stop and it stays.")
 
     def set_swing(self, value):
         self.p.swing = round(value / 100, 3)

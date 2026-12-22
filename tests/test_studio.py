@@ -430,3 +430,44 @@ def test_guess_key_finds_a_scale_from_the_notes():
     assert studio.guess_key(t) == (9, 1)
     t.notes = t.notes[:3]
     assert studio.guess_key(t) is None                                              # too few notes to say
+
+
+def test_tap_tempo_follows_the_taps_and_starts_over_after_a_pause():
+    taps = []
+    assert studio.tap_tempo(taps, 10.0) is None and studio.tap_tempo(taps, 10.5) is None
+    assert studio.tap_tempo(taps, 11.0) == 120
+    assert studio.tap_tempo(taps, 11.5) == 120
+    assert studio.tap_tempo(taps, 20.0) is None            # a long pause: a new round
+    assert len(taps) == 1
+    slow = []
+    for k in range(4):
+        last = studio.tap_tempo(slow, k * 3.0 * 0.6)
+    assert last == 40                                      # a very slow round is held at the lowest tempo
+    fast = []
+    for k in range(4):
+        last = studio.tap_tempo(fast, k * 0.1)
+    assert last == 300
+
+
+def test_merge_repeats_joins_repeated_notes_only():
+    from firstnote import compare
+    n = [Note(60, 0.0, 0.4), Note(60, 0.5, 0.4), Note(62, 1.0, 0.5), Note(60, 1.5, 0.5), Note(60, 5.0, 0.5)]
+    merged, origin = compare.merge_repeats(n)
+    assert [m.pitch for m in merged] == [60, 62, 60, 60] and origin == [0, 2, 3, 4]    # the last note is far away: it stays on its own
+    assert abs(merged[0].duration - 0.9) < 1e-9
+
+
+def test_reverse_legato_staccato_and_harmony_edit_the_notes_sensibly():
+    t = studio.Track("m")
+    t.notes = [[0, 60, 2], [4, 62, 2], [8, 64, 4]]
+    studio.reverse_notes(t, 16)
+    assert t.notes == [[4, 64, 4], [10, 62, 2], [14, 60, 2]]
+    studio.articulate_notes(t, "legato", 16)
+    assert [n[2] for n in t.notes] == [6, 4, 2]                       # each lasts until the next starts, the last keeps its length
+    studio.articulate_notes(t, "staccato", 16)
+    assert [n[2] for n in t.notes] == [3, 2, 1]
+    c = studio.Track("c")
+    c.notes = [[0, 60, 2], [2, 62, 2], [4, 64, 2], [6, 65, 2]]
+    assert [n[1] for n in studio.harmony_notes(c, (0, 0))] == [64, 65, 67, 69]          # a third above, in C major
+    assert [n[1] for n in studio.harmony_notes(c, None)] == [64, 66, 68, 69]            # no key known: a plain major third
+    assert c.notes[0][1] == 60                                                          # the source is untouched

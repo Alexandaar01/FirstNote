@@ -2,34 +2,24 @@
 
     python tools/make_icon.py        (needs Pillow, a developer-only tool; the app itself doesn't)
 
-Writes assets/icon-masks.npz (the shapes, so the app can recolour the icon), assets/icon.png (1024), icon-256.png, icon.ico (Windows, 16-256), icon.icns (Mac, 16-1024)
-and docs/icon.png for the website. The picture (version 4, 0.15.0): a dark glass tile with a thin lit rim and a bold "F" that is also a music note
-(the stem ends in a note head, the arms are slanted beams), in the app's accent gradient. Earlier versions: a purple-to-teal tile with a white note (v1 to v3).
+Writes assets/icon.png (1024), icon-256.png, icon.ico (Windows, 16-256), icon.icns (Mac, 16-1024), docs/icon.png for the website, and
+firstnote/logo_data.py (the mark as outlines, so a Mac can draw the logo with crisp vector shapes). Version 5 (0.25.0): the picture is drawn from
+exact shapes (firstnote/icon.py: a rounded tile, and a bold "F" that is also a note, made of capsules and a circle) separately for EVERY size,
+never shrunk or stretched from one big picture, so edges are smooth and sharp at 16 px and at 1024 px. Earlier versions were bitmaps with
+blurred glows (v1 to v4).
 """
 
 import io
 import os
 import struct
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import sys  # noqa: E402
 sys.path.insert(0, ROOT)
 ACCENT, ACCENT2 = (46, 230, 168), (91, 140, 255)         # the same colours as the app's default scheme
-S = 4096                                                 # draw big, then shrink: smooth edges
-
-
-def bezier(points, steps=60):
-    out = []
-    for i in range(steps + 1):
-        t = i / steps
-        a = [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t ** 2 * (1 - t), t ** 3]
-        out.append((sum(a[k] * points[k][0] for k in range(4)), sum(a[k] * points[k][1] for k in range(4))))
-    return out
-
-
-SHAPES = []                                              # the outline of the mark, filled in by layers() (see contours)
+BANDS = 28                                               # the logo's gradient is drawn as this many overlapping vector shapes
 
 
 def contours(mask, level=128, grid=1024, tolerance=0.5):
@@ -114,114 +104,88 @@ def _simplify(points, tolerance):
     return _simplify(points[:index + 1], tolerance)[:-1] + _simplify(points[index:], tolerance)
 
 
-def _arr(im):
+def mark_outline_mask(cut=None):
+    """The mark as a picture whose value crosses 128 exactly at its edge (linear in the distance, so the traced outline is exact)."""
     import numpy as np
-    return np.asarray(im.resize((1024, 1024), Image.LANCZOS), dtype=float) / 255
-
-
-def layers():
-    """The pieces of the icon as 1024-pixel float masks (see firstnote/icon.py for how they stack)."""
-    u = S / 1024                                         # work in a 1024 grid
-    p = lambda x, y: (x * u, y * u)
-    L = lambda: Image.new("L", (S, S), 0)
-    mask = L()
-    ImageDraw.Draw(mask).rounded_rectangle([p(80, 80), p(944, 944)], radius=215 * u, fill=255)
-    shade = ImageChops.offset(mask.filter(ImageFilter.GaussianBlur(26 * u)).point(lambda v: v * 0.5), 0, int(16 * u))
-
-    # Version 4 (0.15.0): a bold "F" that is also a note, with three level bars beside it.
-    art = L()
-    d = ImageDraw.Draw(art)
-    head = L()
-    ImageDraw.Draw(head).ellipse([p(236, 628), p(500, 812)], fill=255)
-    head = head.rotate(20, center=p(368, 720), resample=Image.BICUBIC)
-    art.paste(255, (0, 0), head)
-    d.rounded_rectangle([p(398, 232), p(496, 700)], radius=16 * u, fill=255)              # stem
-    d.polygon([p(398, 232), p(790, 182), p(790, 308), p(398, 358)], fill=255)             # top beam
-    d.polygon([p(398, 424), p(690, 388), p(690, 504), p(398, 540)], fill=255)             # middle beam
-    # Version 4.1 (0.16.0): smooth it. Blurring and cutting again rounds every corner and puts a soft curve where the
-    # stem meets the note head and the beams, so the mark has no sharp blocky corners at any size.
-    soft = art.filter(ImageFilter.GaussianBlur(17 * u))
-    art = soft.point(lambda v: 0 if v < 120 else 255 if v > 136 else int((v - 120) * 255 / 16))   # a crisp edge, just rounded
-    d = ImageDraw.Draw(art)
-    for x, top in ((556, 640), (618, 576), (680, 612), (742, 672)):                       # level bars (version 4.2: four of them, like a live meter)
-        d.rounded_rectangle([p(x, top), p(x + 38, 760)], radius=19 * u, fill=255)
-    d.ellipse([p(621, 530), p(655, 564)], fill=255)                                      # version 4.3: a peak-hold dot above the tallest bar, as on a real meter
-    SHAPES[:] = contours(art)
-
-    def edge(dx, dy, blur):
-        moved = ImageChops.offset(art, int(dx * u), int(dy * u))
-        return ImageChops.subtract(art, moved).filter(ImageFilter.GaussianBlur(blur * u))
-
-    art_hi = ImageChops.lighter(edge(7, 9, 1.6).point(lambda v: min(255, v * 0.55)),
-                                ImageChops.multiply(art, Image.linear_gradient("L").rotate(180).resize((S, S)).point(lambda v: max(0, v - 90) * 0.22)))
-    art_lo = ImageChops.subtract(art, ImageChops.offset(art, int(-10 * u), int(-12 * u))).filter(ImageFilter.GaussianBlur(2.2 * u)).point(lambda v: v * 0.30)
-    glow = art.filter(ImageFilter.GaussianBlur(70 * u)).point(lambda v: v * 0.40)
-    # A coloured glow rising from the bottom corner of the tile, a thin lit rim and a soft gloss across the top.
-    radial = Image.radial_gradient("L").resize((S * 2 // 2, S * 2 // 2))              # black in the middle, white at the edge
-    corner = ImageChops.offset(ImageChops.invert(radial), int(S * 0.20), int(S * 0.24))
-    glow_tile = ImageChops.multiply(corner.point(lambda v: v * 0.30), mask)
-    shrunk = L()
-    ImageDraw.Draw(shrunk).rounded_rectangle([p(93, 93), p(931, 931)], radius=202 * u, fill=255)
-    rim = ImageChops.subtract(mask, shrunk).filter(ImageFilter.GaussianBlur(1.5 * u))
-    sheen = L()
-    ImageDraw.Draw(sheen).ellipse([p(-60, -420), p(1100, 330)], fill=255)
-    sheen = ImageChops.multiply(sheen.filter(ImageFilter.GaussianBlur(40 * u)).point(lambda v: v * 0.10), mask)
-    out = dict(body=mask, shade=shade, glow_tile=glow_tile, glow=glow, rim=rim, art=art, art_lo=art_lo, art_hi=art_hi, sheen=sheen)
-    return {k: _arr(v) for k, v in out.items()}
-
-
-def draw(accent=ACCENT, accent2=ACCENT2):
-    """The finished icon (1024 px, transparent corners) in the given gradient colours."""
     from firstnote import icon
-    hexcol = lambda c: "#%02x%02x%02x" % tuple(c)
-    return Image.fromarray(icon.compose(layers(), hexcol(accent), hexcol(accent2)), "RGBA")
+    axis = (np.arange(1024) + 0.5)
+    x, y = np.meshgrid(axis, axis)
+    d = icon.mark_distance(x, y)
+    if cut is not None:
+        d = np.maximum(d, cut(x, y))
+    return Image.fromarray(np.clip(128 - 32 * d, 0, 255).astype("uint8"), "L")
 
 
-def save_masks(path, size=512):
-    """The icon's masks at 512 px, so the app can paint the icon in any colours and any size at run time."""
-    import numpy as np
-    out = {k: np.asarray(Image.fromarray((v * 255).astype("uint8")).resize((size, size), Image.LANCZOS)) for k, v in layers().items()}
-    np.savez_compressed(path, **out)
+def band_value(x, y):
+    from firstnote import icon
+    b = icon.MARK_BOX
+    t = ((x - b[0]) / (b[2] - b[0]) + (y - b[1]) / (b[3] - b[1])) / 2
+    return t
 
 
 def save_shapes(path):
-    """The mark's outlines as plain numbers (firstnote/logo_data.py), so a Mac can draw the logo with crisp vector lines."""
-    lines = ['"""The FirstNote logo mark as outlines in a 1024 x 1024 grid (made by tools/make_icon.py, do not edit by hand)."""', "",
-             "SHAPES = ["]
-    for loop in SHAPES:
-        lines.append("    [" + ", ".join("(%.1f, %.1f)" % (x, y) for x, y in loop) + "],")
+    """The mark's outlines as plain numbers (firstnote/logo_data.py): BANDS shapes, each the part of the mark beyond a step of the diagonal
+    gradient, to be drawn in order in growing colour, so a Mac draws the logo with crisp vector shapes at the screen's real sharpness."""
+    lines = ['"""The FirstNote logo mark as outlines in a 1024 x 1024 grid (made by tools/make_icon.py, do not edit by hand).',
+             '', 'BANDS lists (position along the gradient 0..1, outline); draw them in order, each in the colour of its position."""', "",
+             "BANDS = ["]
+    for k in range(BANDS):
+        t0 = k / BANDS
+        loops = contours(mark_outline_mask(lambda x, y, t0=t0: (t0 - band_value(x, y)) * 800), tolerance=0.12)
+        for loop in loops:
+            lines.append("    (%.4f, [" % t0 + ", ".join("(%.1f, %.1f)" % (px, py) for px, py in loop) + "]),")
     lines += ["]", ""]
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
 
 
-def png_bytes(img, size):
+def draw_at(size):
+    """The icon made for exactly this size (see firstnote/icon.py)."""
+    from firstnote import icon
+    return Image.fromarray(icon.render("#%02x%02x%02x" % ACCENT, "#%02x%02x%02x" % ACCENT2, size), "RGBA")
+
+
+def png_bytes(img_or_size):
     buf = io.BytesIO()
-    img.resize((size, size), Image.LANCZOS).save(buf, "PNG", optimize=True)
+    draw_at(img_or_size).save(buf, "PNG", optimize=True)
     return buf.getvalue()
 
 
-def icns(img):
-    """Write a Mac .icns by hand: a list of PNG pictures, each tagged with its size."""
+def icns():
+    """Write a Mac .icns by hand: a list of PNG pictures, each tagged with its size and each drawn for exactly that size."""
     kinds = [(b"icp4", 16), (b"icp5", 32), (b"icp6", 64), (b"ic07", 128), (b"ic08", 256), (b"ic09", 512),
              (b"ic10", 1024), (b"ic11", 32), (b"ic12", 64), (b"ic13", 256), (b"ic14", 512)]
-    body = b"".join(k + struct.pack(">I", 8 + len(d)) + d for k, d in ((k, png_bytes(img, s)) for k, s in kinds))
+    body = b"".join(k + struct.pack(">I", 8 + len(d)) + d for k, d in ((k, png_bytes(s)) for k, s in kinds))
     return b"icns" + struct.pack(">I", 8 + len(body)) + body
 
 
+def ico(sizes):
+    """Write a Windows .ico by hand: one PNG picture per size, each drawn for exactly that size."""
+    pics = [png_bytes(n) for n in sizes]
+    head = struct.pack("<HHH", 0, 1, len(sizes))
+    offset = 6 + 16 * len(sizes)
+    entries = b""
+    for n, data in zip(sizes, pics):
+        entries += struct.pack("<BBBBHHII", n % 256, n % 256, 0, 0, 1, 32, len(data), offset)
+        offset += len(data)
+    return head + entries + b"".join(pics)
+
+
 def main():
-    img = draw()
     out = os.path.join(ROOT, "assets")
     os.makedirs(out, exist_ok=True)
-    img.save(os.path.join(out, "icon.png"), optimize=True)
-    img.resize((256, 256), Image.LANCZOS).save(os.path.join(out, "icon-256.png"), optimize=True)
-    img.save(os.path.join(out, "icon.ico"), sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
+    draw_at(1024).save(os.path.join(out, "icon.png"), optimize=True)
+    draw_at(256).save(os.path.join(out, "icon-256.png"), optimize=True)
+    sizes = (16, 24, 32, 48, 64, 128, 256)
+    with open(os.path.join(out, "icon.ico"), "wb") as f:
+        f.write(ico(sizes))
     with open(os.path.join(out, "icon.icns"), "wb") as f:
-        f.write(icns(img))
+        f.write(icns())
     with open(os.path.join(ROOT, "docs", "icon.png"), "wb") as f:
-        f.write(png_bytes(img, 512))
-    save_masks(os.path.join(out, "icon-masks.npz"))
+        f.write(png_bytes(512))
     save_shapes(os.path.join(ROOT, "firstnote", "logo_data.py"))
+    if os.path.exists(os.path.join(out, "icon-masks.npz")):
+        os.remove(os.path.join(out, "icon-masks.npz"))
     print("Wrote", sorted(os.listdir(out)))
 
 

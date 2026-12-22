@@ -373,6 +373,29 @@ class Library:
                                 compare.change_hint(notes, ref, m) if m.score >= 0.6 else "",
                                 compare.relation(notes, ref, m) if m.score >= 0.6 else ""))
 
+    def _repeat_hits(self, notes, candidates, hits, seen):
+        """A last look when nothing close was found: a held note and the same note struck again and again sound alike, so join every run
+        of repeated notes in your tune and in each song (the song's repeated notes are joined the same way) and compare those."""
+        merged, origin = compare.merge_repeats(notes)
+        if len(merged) == len(notes) or len(merged) < compare.MIN_PHRASE:
+            return
+        grams = [gram_key(g) for g in compare.ngrams(merged) | compare.folded_ngrams(merged)]
+        for item in self._candidates(grams, candidates):
+            title, part, path, data = self.db.execute("SELECT title, part, path, notes FROM items WHERE id=?", (item,)).fetchone()
+            ref, _ = compare.merge_repeats(unpack_notes(data))
+            m = compare.melody_similarity(merged, ref)
+            if m.score < 0.6:
+                continue
+            first = origin[m.query_start]
+            last = origin[min(m.query_start + m.length, len(origin)) - 1] if m.length else first
+            t = ref[m.ref_start].start
+            hint = (f"Your notes {first + 1} to {last + 1} follow the song's shape closely once repeated notes are counted as one held note. "
+                    f"Changing several notes in that stretch and its rhythm would make it more your own.")
+            hits.append(Hit(title, part, path, "melody", m.score,
+                            f"{m.length} notes alike (repeated notes counted as one), starting at note {first + 1} of yours "
+                            f"and around {int(t // 60)}:{int(t % 60):02d} in theirs", first, m.length, hint,
+                            compare.relation(merged, ref, m)))
+
     def search(self, notes=None, pattern=None, limit=10, candidates=60):
         hits = []
         if notes and len(notes) >= compare.MIN_PHRASE:
@@ -385,6 +408,8 @@ class Library:
                 rescue = [gram_key(g) for g in compare.split_ngrams(notes)]
                 if rescue:
                     self._melody_hits(notes, self._candidates(rescue, candidates), hits, seen)
+            if not any(h.score >= 0.6 for h in hits):
+                self._repeat_hits(notes, candidates, hits, seen)
             hits += self._rhythm_hits(notes, candidates)
         if pattern is not None and any(pattern):
             for title, part, path, pat, tempo in self.db.execute(

@@ -235,6 +235,27 @@ SETUPS = {
     "Long pluck": (["synth", "pluck", "long"], "bright_pluck/Long", {}, "Space - Dark cave"),
     "Hush bowl low": (["world", "calm", "low"], "singing_bowl/Deep", {"octave": -1}, "Space - Dark cave"),
     "Lullaby whistle": (["world", "calm", "lullaby"], "tin_whistle/Soft", {"octave": 1}, "Keys - Dreamy EP"),
+    # ---- added in 0.25.0
+    "Eerie saw": (["world", "eerie", "ghost"], "bowed_saw/Eerie", {}, "Space - Dark cave"),
+    "Bowed saw ballad": (["world", "ballad", "soft"], "bowed_saw", {}, "Keys - Dreamy EP"),
+    "Slow bowed saw": (["world", "slow", "ambient"], "bowed_saw/Slow", {}, "Synth - Wide pad"),
+    "Kora arpeggio": (["world", "plucked", "bright"], "kora_harp", {}, "Guitar - Clean shimmer"),
+    "Soft kora": (["world", "plucked", "soft"], "kora_harp/Soft", {}, "Keys - Dreamy EP"),
+    "Ringing kora": (["world", "plucked", "ring"], "kora_harp/Ring", {}, "Guitar - Tape slap"),
+    "Lo-fi study keys": (["keys", "lo-fi", "chill"], "lofi_keys", {}, "Keys - Dreamy EP"),
+    "Dusty lo-fi keys": (["keys", "lo-fi", "dusty"], "lofi_keys/Dusty", {}, "Guitar - Tape slap"),
+    "Wobbly tape keys": (["keys", "lo-fi", "tape"], "lofi_keys/Wobbly", {}, "Space - Dark cave"),
+    "Horn lead stab": (["synth", "brass", "stab"], "horn_lead/Stab", {}, "Guitar - Clean shimmer"),
+    "Soft horn lead": (["synth", "brass", "soft"], "horn_lead/Soft", {}, "Synth - Wide pad"),
+    "Big horn lead": (["synth", "brass", "big"], "horn_lead/Big", {}, "Synth - Wide pad"),
+    "Glass lead": (["synth", "lead", "bright"], "glass_lead", {}, "Lead - Sweet flute"),
+    "Icy glass lead": (["synth", "lead", "icy"], "glass_lead/Icy", {}, "Keys - Dreamy EP"),
+    "Soft glass lead": (["synth", "lead", "soft"], "glass_lead/Soft", {}, "Synth - Wide pad"),
+    "Pulse sub bass": (["bass", "sub", "synth"], "pulse_sub", {}, "Guitar - Clean shimmer"),
+    "Wide pulse bass": (["bass", "wide", "synth"], "pulse_sub/Wide", {}, "Guitar - Tape slap"),
+    "Short pulse bass": (["bass", "short", "tight"], "pulse_sub/Short", {}, "Guitar - Clean shimmer"),
+    "Low saw drone": (["world", "drone", "low"], "bowed_saw", {"octave": -1}, "Space - Dark cave"),
+    "High lo-fi bells": (["keys", "lo-fi", "bell"], "lofi_keys", {"octave": 1}, "Keys - Dreamy EP"),
 }
 
 MASTER = {

@@ -1385,7 +1385,9 @@ def test_vector_logo_draws_on_any_canvas_in_the_chosen_colours(app):
     cv = tk.Canvas(app.root, width=120, height=120)
     logo.draw(cv, 4, 4, 100, "#2ee6a8", "#5b8cff")
     items = cv.find_withtag("logo")
-    assert len(items) >= 1 + 2 * len(logo.SHAPES)                        # the tile, then each shape and its shadow
+    assert len(items) >= 1 + len(logo.BANDS)                             # the tile, then each step of the gradient as an exact shape
+    fills = {cv.itemcget(i, "fill") for i in items}
+    assert len(fills) > 15                                               # a smooth run of colours, not a few flat blocks
     assert "#" in cv.itemcget(items[-1], "fill")
 
 
@@ -1797,3 +1799,37 @@ def test_scale_highlight_is_offered_for_a_melody_and_the_inspector_hint_goes_awa
 def test_track_menu_offers_stems(app):
     app.show_page("studio")
     assert any(i and i[0].startswith("Save every track") for i in app.studio.track_menu(0))
+
+
+def test_tapping_the_tempo_changes_it_with_one_undo(app):
+    from firstnote import studio_page
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    app.studio_undo = []
+    times = iter([100.0, 100.4, 100.8, 101.2])
+    import time as _time
+    real = _time.monotonic
+    _time.monotonic = lambda: next(times)
+    try:
+        for _ in range(4):
+            page.tap()
+    finally:
+        _time.monotonic = real
+    assert page.p.bpm == 150 and page.bpm.get() == "150"
+    assert len(app.studio_undo) == 1
+
+
+def test_harmony_goes_on_a_new_track_with_one_undo(app):
+    app.show_page("studio")
+    t = app.project.tracks[0]
+    t.notes = []
+    for k, pitch in enumerate([60, 62, 64, 65, 67, 65, 64, 62]):
+        studio.toggle_note(t, k * 2, pitch, 2)
+    before, undo = len(app.project.tracks), len(app.studio_undo)
+    app.studio.add_harmony()
+    assert len(app.project.tracks) == before + 1 and len(app.studio_undo) == undo + 1
+    new = app.project.tracks[-1]
+    assert new.name.endswith("harmony") and len(new.notes) == 8 and new.notes[0][1] == 64
+    texts = [i[0] for i in app.studio.roll_menu(types.SimpleNamespace(x=5, y=5)) if i]
+    assert "Play the notes backwards" in texts and "Make the notes flow (each lasts until the next)" in texts

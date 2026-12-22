@@ -106,6 +106,7 @@ class Hit:
     query_start: int = 0   # first note of YOUR melody that matched, and how many notes (for the match timeline)
     query_len: int = 0
     hint: str = ""         # for a close melody match: where to change it (see compare.change_hint)
+    relation: str = ""     # how it differs from the song: another key, faster or slower (see compare.relation)
 
 
 class Library:
@@ -369,7 +370,8 @@ class Library:
                 hits.append(Hit(title, part, path, "melody", m.score,
                                 f"{m.length} notes alike, starting at note {m.query_start + 1} of yours "
                                 f"and around {int(t // 60)}:{int(t % 60):02d} in theirs", m.query_start, m.length,
-                                compare.change_hint(notes, ref, m) if m.score >= 0.6 else ""))
+                                compare.change_hint(notes, ref, m) if m.score >= 0.6 else "",
+                                compare.relation(notes, ref, m) if m.score >= 0.6 else ""))
 
     def search(self, notes=None, pattern=None, limit=10, candidates=60):
         hits = []

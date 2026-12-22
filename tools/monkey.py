@@ -150,6 +150,14 @@ def step():
                 from firstnote import studio as studio_mod
                 app.studio.bars.set(rnd.choice(studio_mod.BAR_CHOICES))
                 app.studio.set_bars()
+        if rnd.random() < 0.2:                                   # the scale highlight: guess a key, show it, hide it
+            app.show_page("studio")
+            roll = getattr(app.studio, "canvas", None)
+            if roll is not None:
+                ev = types.SimpleNamespace(x=rnd.randrange(0, 900), y=rnd.randrange(0, 300), x_root=0, y_root=0)
+                picks = [i for i in app.studio.roll_menu(ev) if i and ("scale" in i[0].lower())]
+                if picks:
+                    rnd.choice(picks)[1]()
         if rnd.random() < 0.2:                                   # the volume lane: show it, click, drag and use its menu
             app.studio_lane = True
             app.show_page("studio")

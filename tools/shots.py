@@ -247,4 +247,20 @@ while time.time() < end:
     root.update()
     time.sleep(0.02)
 shot("midnight", root)
+
+# the scale highlight (0.24.0): the notes of the key stay light, the others sink into the dark
+app.set_theme("dark")
+app.studio_selected = 0
+t0 = app.project.tracks[0]
+t0.notes = []
+for k, pitch in enumerate([62, 66, 69, 67, 66, 64, 62, 69, 66, 62, 61, 64, 67, 66]):
+    studio.toggle_note(t0, k * 2 + 1, pitch, 2)
+app.studio_low = 48
+app.studio_scale = studio.guess_key(t0)
+app.show_page("studio")
+end = time.time() + 0.8
+while time.time() < end:
+    root.update()
+    time.sleep(0.02)
+shot("scale", root)
 root.destroy()

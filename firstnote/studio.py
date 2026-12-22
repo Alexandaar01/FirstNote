@@ -643,6 +643,49 @@ def render_stereo(p, sr=SR, tail=0.5, stems=None):
     return out / peak * 0.9 if peak > 0 else out
 
 
+def export_stems(p, folder, sr=SR):
+    """Save every audible track as its own mono WAV file in `folder` (with its effects and volume, at the levels it has in the mix).
+    Returns the list of file paths. Names come from the track names, made safe and never repeated."""
+    import re
+    from . import audio as _audio
+    stems, paths, used = [], [], set()
+    render_stereo(p, sr, stems=stems)
+    for k, (t, x) in enumerate(stems):
+        base = re.sub(r"[^A-Za-z0-9 _-]+", "", t.name).strip() or f"Track {k + 1}"
+        name, n = base, 2
+        while name.lower() in used:
+            name, n = f"{base} {n}", n + 1
+        used.add(name.lower())
+        path = os.path.join(folder, f"{name}.wav")
+        _audio.save_wav(path, x, sr)
+        paths.append(path)
+    return paths
+
+
+SCALE_STEPS = {0: (0, 2, 4, 5, 7, 9, 11), 1: (0, 2, 3, 5, 7, 8, 10)}      # major and natural minor
+NOTE_NAMES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
+
+
+def guess_key(t):
+    """The most likely key of a melody track from its notes (longer notes count more): (root 0-11, 0 major / 1 minor), or None.
+    A song in C major and one in A minor use the same notes, so the guess can land on the relative key."""
+    if t.kind != "melody" or len(t.notes) < 6:
+        return None
+    from .vocal import _MAJOR, _MINOR
+    hist = np.zeros(12)
+    for n in t.notes:
+        hist[n[1] % 12] += n[2]
+    if hist.std() == 0:
+        return None
+    best = (-2.0, 0, 0)
+    for mode, profile in ((0, _MAJOR), (1, _MINOR)):
+        for key in range(12):
+            r = float(np.corrcoef(hist, np.roll(profile, key))[0, 1])
+            if r > best[0]:
+                best = (r, key, mode)
+    return best[1], best[2]
+
+
 LEVEL_HOP = 0.04      # seconds between meter readings
 
 

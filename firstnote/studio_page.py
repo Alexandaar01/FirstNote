@@ -206,6 +206,7 @@ class StudioPage:
             a.set_status(f"Make the window wider (at least {INSPECTOR_MIN_WINDOW} pixels) to show the inspector.")
             return
         a.studio_inspector = self.inspector_box is None            # follow what is really on screen
+        a.set_status("Ready. Your music stays on this computer.")   # the old 'make the window wider' hint must not stay
         a.show_page("studio")
 
     def build_inspector(self):
@@ -576,6 +577,12 @@ class StudioPage:
             items += [None, ("Remove all parts", lambda: self.section_edit("clear", bar))]
         return items
 
+    def set_scale(self, key):
+        a = self.app
+        a.studio_scale = key
+        a.set_status("Notes of the scale are light, the others dark." if key else "Scale highlight off.")
+        self.draw()
+
     def switch(self, name, label):
         a = self.app
         setattr(a, name, not getattr(a, name, False))
@@ -770,6 +777,15 @@ class StudioPage:
                 y = r * ROW_H
                 black = pitch % 12 in BLACK
                 row_fill = mix(c["entry"], c["bg"], 0.6) if black else mix(c["entry"], c["card2"], 0.5)
+                scale = getattr(a, "studio_scale", None)
+                if scale is not None:                       # the notes of the picked scale stay light, the rest sink into the dark, the root is tinted
+                    rel = (pitch - scale[0]) % 12
+                    if rel not in studio.SCALE_STEPS[scale[1]]:
+                        row_fill = mix(row_fill, "#000000", 0.55)
+                    elif rel == 0:
+                        row_fill = mix(row_fill, col, 0.30)
+                    else:
+                        row_fill = mix(row_fill, "#ffffff", 0.07)
                 for bar in range((steps + 15) // 16):       # every other bar a little lighter, so the bars are easy to follow
                     shade = mix(row_fill, c["card2"], 0.75) if (a.studio_page_start + bar) % 2 else row_fill
                     cv.create_rectangle(x0 + bar * 16 * sw, y, min(x0 + steps * sw, x0 + (bar + 1) * 16 * sw), y + ROW_H, fill=shade, outline="")
@@ -1010,7 +1026,8 @@ class StudioPage:
                       ("Effects rack...", lambda: self.open_rack(t))]
         else:
             items += [("Effects rack...", lambda: self.open_rack(t))]
-        items += [None, ("Delete track", lambda: self.remove(k)) if len(self.p.tracks) > 1 else False]
+        items += [None, ("Save every track as its own WAV file (stems)...", self.export_stems),
+                  ("Delete track", lambda: self.remove(k)) if len(self.p.tracks) > 1 else False]
         return clean_menu(items)
 
     def roll_menu(self, event):
@@ -1030,6 +1047,11 @@ class StudioPage:
                           ("Note up an octave", lambda: self.note_edit(t, n, "oct_up")), ("Note down an octave", lambda: self.note_edit(t, n, "oct_down")),
                           ("Make note longer", lambda: self.note_edit(t, n, "longer")), ("Make note shorter", lambda: self.note_edit(t, n, "shorter")),
                           None]
+            scale = getattr(self.app, "studio_scale", None)
+            guess = studio.guess_key(t)
+            items += [(f"Highlight the scale: {studio.NOTE_NAMES[guess[0]]} {'minor' if guess[1] else 'major'} (best guess)", lambda: self.set_scale(guess)) if guess else False,
+                      ("Hide the scale highlight", lambda: self.set_scale(None)) if scale is not None else False,
+                      None]
             items += [("Move all notes up a step", lambda: self.track_notes(t, "up")), ("Move all notes down a step", lambda: self.track_notes(t, "down")),
                       ("Move all notes up an octave", lambda: self.track_notes(t, "oct_up")), ("Move all notes down an octave", lambda: self.track_notes(t, "oct_down")),
                       ("Keep notes in the scale of the Write page", lambda: self.track_notes(t, "scale")) if getattr(self.app, "write_scale", None) is not None and self.app.write_scale.get() != "Off" else False,
@@ -1566,6 +1588,15 @@ class StudioPage:
         if path:
             studio.export_wav(self.p, path)
             self.app.set_status(f"Saved {os.path.basename(path)}. Drag it into your DAW or music app.")
+
+    def export_stems(self):
+        if studio.is_empty(self.p):
+            self.app.set_status("The song is empty, so there is nothing to export yet.")
+            return
+        folder = filedialog.askdirectory(title="Choose a folder for the track files")
+        if folder:
+            paths = studio.export_stems(self.p, folder)
+            self.app.set_status(f"Saved {len(paths)} track file{'s' if len(paths) != 1 else ''} in {os.path.basename(folder) or folder}. Drag them into your DAW.")
 
     def export_midi(self):
         if studio.is_empty(self.p):

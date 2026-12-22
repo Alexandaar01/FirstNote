@@ -318,6 +318,19 @@ NEW = {
                         presets={"Squelch": dict(open=(2.5, 9, 0.1)), "Round": dict(drive=0.1, open=(1.0, 4, 0.1)), "Long": dict(decay=2.5)}),
     "square_arp": _voice("Synth plucks and arps", "Square arp", 80, spectrum="square", floor=0.0, decay=5.0, attack=0.001, release=0.05,
                        presets={"Long": dict(decay=2.5), "Thin": dict(spectrum="pulse", pulse=0.25), "Soft": dict(spectrum="tri")}),
+    # ---- added in 0.24.0
+    "singing_bowl": _voice("World", "Singing bowl", 112, ratios=[1, 2.71, 5.15], spectrum=[1, .5, .25], decay=0.5, bright=0.2, floor=0.0, attack=0.02, release=2.5,
+                           presets={"Small": dict(ratios=[1, 2.9, 5.6], release=1.6), "Deep": dict(spectrum=[1, .3, .1]), "Struck": dict(attack=0.002)}),
+    "tin_whistle": _voice("World", "Tin whistle", 78, spectrum=[1, .12, .05], floor=1.0, decay=0.0, attack=0.04, release=0.12, noise=0.05,
+                          presets={"Soft": dict(attack=0.08), "Breathy": dict(noise=0.15), "Bright": dict(spectrum=[1, .3, .1])}),
+    "ice_bells": _voice("Mallets", "Ice bells", 14, ratios=[1, 3.0, 7.2, 11.0], spectrum=[1, .45, .3, .15], decay=1.0, bright=0.5, floor=0.0, attack=0.001, release=1.5,
+                        presets={"Short": dict(release=0.5), "Dark": dict(spectrum=[1, .25, .1, .05]), "Wide": dict(unison=[-6, 6])}),
+    "dream_pad": _voice("Synth pads", "Cloud pad", 89, spectrum="tri", floor=1.0, decay=0.0, attack=1.1, release=1.6, unison=[-9, -3, 4, 10],
+                        presets={"Slower": dict(attack=1.8), "Open": dict(open=(1.0, 3, 0.4)), "Thin": dict(unison=[-4, 4])}),
+    "synth_pluck_bass": _voice("Bass", "Synth pluck bass", 33, spectrum="saw", floor=0.0, decay=5.0, attack=0.002, release=0.12, open=(1.2, 8, 0.1),
+                         presets={"Round": dict(spectrum="tri"), "Long": dict(decay=2.5), "Dirty": dict(drive=0.4)}),
+    "bright_pluck": _voice("Synth plucks and arps", "Bright pluck", 84, spectrum="saw", floor=0.0, decay=6.0, attack=0.001, release=0.08, open=(1.5, 10, 0.1),
+                           presets={"Soft": dict(spectrum="square"), "Long": dict(decay=3.0), "Wide": dict(unison=[-8, 8])}),
 }
 
 # Sound groups, in the order the sound browser shows them.

@@ -145,6 +145,7 @@ def layers():
     d = ImageDraw.Draw(art)
     for x, top in ((556, 640), (618, 576), (680, 612), (742, 672)):                       # level bars (version 4.2: four of them, like a live meter)
         d.rounded_rectangle([p(x, top), p(x + 38, 760)], radius=19 * u, fill=255)
+    d.ellipse([p(621, 530), p(655, 564)], fill=255)                                      # version 4.3: a peak-hold dot above the tallest bar, as on a real meter
     SHAPES[:] = contours(art)
 
     def edge(dx, dy, blur):

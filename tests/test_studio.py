@@ -1,3 +1,4 @@
+import os
 import numpy as np
 import pytest
 
@@ -405,3 +406,27 @@ def test_every_new_instrument_makes_sound():
         for preset in instruments.INSTRUMENTS[k]["presets"]:
             y = instruments.synth_note(60, 0.6, k if preset == "Default" else f"{k}/{preset}")
             assert np.isfinite(y).all() and np.abs(y).max() > 0.01
+
+
+def test_stems_are_saved_one_wav_per_track_with_safe_unique_names(tmp_path):
+    import wave
+    p = song()
+    p.tracks[0].name = "Lead: vocal?"
+    p.tracks[1].name = "Lead vocal"                       # the same name once the odd characters are gone
+    paths = studio.export_stems(p, str(tmp_path))
+    names = sorted(os.path.basename(x) for x in paths)
+    assert len(paths) == len([t for t in p.tracks if t in studio.audible(p)])
+    assert len(set(names)) == len(names) and all(n.endswith(".wav") and ":" not in n and "?" not in n for n in names)
+    with wave.open(paths[0]) as w:
+        assert w.getnchannels() == 1 and w.getnframes() > 1000
+
+
+def test_guess_key_finds_a_scale_from_the_notes():
+    p = song()
+    t = p.tracks[0]
+    t.notes = []
+    for k, pitch in enumerate([57, 60, 64, 62, 60, 59, 57, 64, 60, 57]):          # A minor
+        studio.toggle_note(t, k * 2, pitch, 2)
+    assert studio.guess_key(t) == (9, 1)
+    t.notes = t.notes[:3]
+    assert studio.guess_key(t) is None                                              # too few notes to say

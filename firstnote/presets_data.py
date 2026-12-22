@@ -214,6 +214,27 @@ SETUPS = {
     "Wide pulse pad": (["synth", "pad", "wide"], "pwm_pad", {}, "Synth - Wide pad"),
     "Dreamy saloon keys": (["keys", "piano", "dream"], "honky_tonk/Saloon", {}, "Keys - Dreamy EP"),
     "Cave taiko": (["world", "drum", "cave", "big"], "taiko_tone/Deep", {"octave": -1}, "Space - Dark cave"),
+    # ---- added in 0.24.0
+    "Meditation bowl": (["world", "calm", "ambient", "bell"], "singing_bowl", {}, "Space - Dark cave"),
+    "Small bowl chime": (["world", "calm", "bell"], "singing_bowl/Small", {}, "Keys - Dreamy EP"),
+    "Struck bowl": (["world", "bell", "bright"], "singing_bowl/Struck", {}, "Lead - Sweet flute"),
+    "Irish whistle": (["world", "folk", "winds"], "tin_whistle", {}, "Lead - Sweet flute"),
+    "Breathy whistle": (["world", "folk", "winds", "soft"], "tin_whistle/Breathy", {}, "Space - Dark cave"),
+    "Frozen bells": (["bells", "bright", "winter"], "ice_bells", {}, "Keys - Dreamy EP"),
+    "Short frost bells": (["bells", "bright", "short"], "ice_bells/Short", {}, "Guitar - Tape slap"),
+    "Wide ice bells": (["bells", "wide", "dream"], "ice_bells/Wide", {}, "Synth - Wide pad"),
+    "Dream cloud pad": (["pad", "dream", "ambient"], "dream_pad", {}, "Synth - Wide pad"),
+    "Slow dream pad": (["pad", "dream", "slow"], "dream_pad/Slower", {}, "Space - Dark cave"),
+    "Open dream pad": (["pad", "dream", "open"], "dream_pad/Open", {}, "Synth - Wide pad"),
+    "Plucked synth bass": (["bass", "synth", "tight"], "synth_pluck_bass", {}, "Guitar - Clean shimmer"),
+    "Round pluck bass": (["bass", "soft", "round"], "synth_pluck_bass/Round", {}, "Guitar - Tape slap"),
+    "Dirty pluck bass": (["bass", "gritty"], "synth_pluck_bass/Dirty", {}, "Guitar - Tape slap"),
+    "Bright synth pluck": (["synth", "pluck", "bright"], "bright_pluck", {}, "Keys - Dreamy EP"),
+    "Soft square pluck": (["synth", "pluck", "soft"], "bright_pluck/Soft", {}, "Guitar - Clean shimmer"),
+    "Wide pluck": (["synth", "pluck", "wide"], "bright_pluck/Wide", {}, "Synth - Wide pad"),
+    "Long pluck": (["synth", "pluck", "long"], "bright_pluck/Long", {}, "Space - Dark cave"),
+    "Hush bowl low": (["world", "calm", "low"], "singing_bowl/Deep", {"octave": -1}, "Space - Dark cave"),
+    "Lullaby whistle": (["world", "calm", "lullaby"], "tin_whistle/Soft", {"octave": 1}, "Keys - Dreamy EP"),
 }
 
 MASTER = {

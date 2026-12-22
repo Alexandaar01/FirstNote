@@ -670,7 +670,7 @@ def test_sound_browser_picks_an_instrument_and_preset(app, monkeypatch):
     groups.selection_set(instruments.CATEGORIES.index("Mallets"))
     groups.event_generate("<<ListboxSelect>>")
     app.root.update()
-    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica", "Tuned cowbell", "Wind-up box", "Handbells"]
+    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica", "Tuned cowbell", "Wind-up box", "Handbells", "Ice bells"]
     insts.selection_set(0)
     insts.event_generate("<<ListboxSelect>>")
     app.root.update()
@@ -1762,3 +1762,38 @@ def test_loop_and_click_change_what_is_played_and_show_on_the_parts_strip(app, m
     texts = [s.sections.itemcget(i, "text") for i in s.sections.find_all() if s.sections.type(i) == "text"]
     assert any("LOOP" in t for t in texts)
     s.switch("studio_loop", "Loop")
+
+
+def test_scale_highlight_is_offered_for_a_melody_and_the_inspector_hint_goes_away(app, monkeypatch):
+    from firstnote import studio_page
+    app.show_page("studio")
+    app.root.update()
+    t = app.project.tracks[0]
+    t.notes = []
+    for k, pitch in enumerate([57, 60, 64, 62, 60, 59, 57, 64, 60, 57]):
+        studio.toggle_note(t, k * 2, pitch, 2)
+    labels = [i[0] for i in app.studio.roll_menu(types.SimpleNamespace(x=5, y=5)) if i]
+    assert any(x.startswith("Highlight the scale: A minor") for x in labels)
+    app.studio.set_scale((9, 1))
+    assert app.studio_scale == (9, 1)
+    labels = [i[0] for i in app.studio.roll_menu(types.SimpleNamespace(x=5, y=5)) if i]
+    assert "Hide the scale highlight" in labels
+    app.studio.set_scale(None)
+    # the old "make the window wider" hint must not stay once the inspector opens
+    app.studio_inspector = False
+    app.show_page("studio")
+    monkeypatch.setattr(studio_page, "INSPECTOR_MIN_WINDOW", 100000)
+    app.studio.toggle_inspector()
+    app.root.update()
+    assert "wider" in app.status_text.get()
+    monkeypatch.setattr(studio_page, "INSPECTOR_MIN_WINDOW", 0)
+    app.studio.toggle_inspector()
+    app.root.update()
+    assert "wider" not in app.status_text.get()
+    app.studio_inspector = False
+    app.studio_scale = None
+
+
+def test_track_menu_offers_stems(app):
+    app.show_page("studio")
+    assert any(i and i[0].startswith("Save every track") for i in app.studio.track_menu(0))

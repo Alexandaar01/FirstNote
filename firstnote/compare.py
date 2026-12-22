@@ -134,6 +134,39 @@ def melody_similarity(query, ref):
     return MelodyMatch(round(float(purity * length_factor), 3), steps + 1, i - steps, j - steps)
 
 
+def relation(query, ref, match):
+    """In plain words how your melody differs from the song it matched: moved to another key, played faster or slower.
+
+    Only said when the matched stretch STARTS with at least five steps that are exactly the same as the song's, because only then are
+    the notes paired up for certain (after a left-out or added note the pairing is a guess, and a wrong claim is worse than none).
+    Returns "" when it is the same key and speed, or when it cannot be said for certain."""
+    qi, ri = intervals(query), intervals(ref)
+    a, b = match.query_start, match.ref_start
+    run = 0
+    while run < 12 and a + run < len(qi) and b + run < len(ri) and qi[a + run] == ri[b + run]:
+        run += 1
+    if run < 5:
+        return ""
+    qs, rs = query[a:a + run + 1], ref[b:b + run + 1]
+    shift = qs[0].pitch - rs[0].pitch
+    parts = []
+    if shift:
+        octaves, rest = divmod(abs(shift), 12)
+        way = "higher" if shift > 0 else "lower"
+        if rest == 0:
+            parts.append(f"{octaves} octave{'s' if octaves != 1 else ''} {way}")
+        else:
+            parts.append(f"{abs(shift)} semitones {way}" if abs(shift) != 1 else f"1 semitone {way}")
+    span_q, span_r = qs[-1].start - qs[0].start, rs[-1].start - rs[0].start
+    if span_q > 0 and span_r > 0:
+        ratio = span_q / span_r
+        if ratio > 1.3:
+            parts.append("twice as slow" if 1.75 <= ratio <= 2.4 else f"about {ratio:.1f} times as slow")
+        elif ratio < 0.77:
+            parts.append("twice as fast" if 0.42 <= ratio <= 0.57 else f"about {1 / ratio:.1f} times as fast")
+    return ("Compared with the song, yours is " + " and ".join(parts) + ".") if parts else ""
+
+
 def change_hint(query, ref, match):
     """Where to change a close match: the longest stretch where your note steps are exactly the same as theirs, and the one note in
     the middle of it that would break the stretch up. Returns a plain sentence, or "" when there is no long exact stretch."""

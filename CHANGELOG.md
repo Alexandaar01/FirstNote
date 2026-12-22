@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.24.0: the check tells you how a copy differs, scale highlight, tracks as separate files, 6 new instruments
+
+"Check my song" now adds a line such as "yours is 7 semitones higher and twice as slow" when it is sure (144 of 144 right, 0 wrong claims), a scale highlight for the piano roll, "Save every track as its own WAV file", 6 instruments and 44 presets (142 and 910 in all), and a peak dot on the icon's level bars. The stale inspector hint is fixed. The notes for 0.24.0 hold the full list.
+
 ## 0.23.0: loop and click while you play, a Midnight look, six more beats, advice for every close match
 
 Loop the song and a metronome click (from the Parts strip menu), a deep-navy Midnight look, six more drum beats (866 presets), the icon's level bars re-spaced, and every close match in "Check my song" now comes with advice on what to change (705 of 705; 618 before). The notes for 0.23.0 hold the full list.

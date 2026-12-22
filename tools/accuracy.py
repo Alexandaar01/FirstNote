@@ -61,6 +61,10 @@ def _rebuild(pitches_dur):
     return out
 
 
+RELATION_EXPECT = {"moved up a fifth": "7 semitones higher", "moved down a sixth": "9 semitones lower",
+                   "half the speed": "twice as slow"}
+
+
 def variants(notes, rng):
     """Changed copies of a melody: {what was done: notes}."""
     base = [(n.pitch, n.duration / 0.9) for n in notes]
@@ -131,12 +135,19 @@ def run(distractors=40, unrelated=30, seed=1):
         lib.db.commit()
         kinds, rows = {}, []
         hinted = found_total = 0
+        related = [0, 0, 0]                       # found copies that were moved or sped up, and how often the change was described correctly
         for name, notes in tunes.items():
             for what, copy in variants(notes, rng).items():
                 hits = [h for h in lib.search(copy) if h.kind == "melody"]
                 top1 = bool(hits) and hits[0].title == name and hits[0].score >= FLAG
                 top3 = any(h.title == name and h.score >= FLAG for h in hits[:3])
                 hinted += top1 and bool(hits[0].hint)
+                expect = RELATION_EXPECT.get(what)
+                if expect and top1:
+                    related[0] += 1
+                    related[1] += expect in hits[0].relation
+                elif top1 and hits[0].relation:
+                    related[2] += 1                           # said "another key" or "faster/slower" about a copy that kept its key and speed
                 found_total += top1
                 k = kinds.setdefault(what, [0, 0, 0])
                 k[0] += 1
@@ -163,7 +174,7 @@ def run(distractors=40, unrelated=30, seed=1):
     return {"tunes": len(tunes), "library": len(tunes) + distractors, "total": total,
             "found_first": sum(k[1] for k in kinds.values()), "found_top3": sum(k[2] for k in kinds.values()),
             "by_kind": kinds, "unrelated": unrelated, "rhythm_found": rhythm_found, "rhythm_tried": rhythm_tried,
-            "hinted": hinted, "found_total": found_total, "rhythm_plain": rhythm_plain, "rhythm_false": rhythm_flagged, "false_alarms": flagged, "missed": [(n, w) for n, w, t1, _t3 in rows if not t1]}
+            "related": related, "hinted": hinted, "found_total": found_total, "rhythm_plain": rhythm_plain, "rhythm_false": rhythm_flagged, "false_alarms": flagged, "missed": [(n, w) for n, w, t1, _t3 in rows if not t1]}
 
 
 def report(r):
@@ -175,6 +186,7 @@ def report(r):
              f"- Rhythm-only search (tune re-written on other notes, same rhythm): found {r['rhythm_found']} of {r['rhythm_tried']} tunes with a varied "
              f"rhythm ({r['rhythm_plain']} more are too plain for rhythm alone to prove anything); random melodies wrongly flagged: {r['rhythm_false']} of {r['unrelated']}",
              f"- Found copies that also say where to change them: {r['hinted']} of {r['found_total']}",
+             f"- Moved-to-another-key and half-speed copies where the app says exactly how they differ (e.g. '7 semitones higher', 'twice as slow'): {r['related'][1]} of {r['related'][0]}; wrongly said about copies that kept their key and speed: {r['related'][2]}",
              "", "By kind of change:"]
     for what, (n, first, top3) in r["by_kind"].items():
         lines.append(f"- {what}: {first} of {n} found as the best match")

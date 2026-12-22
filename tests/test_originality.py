@@ -14,10 +14,25 @@ from firstnote.library import Library  # noqa: E402
 def test_changed_copies_of_known_tunes_are_found_and_random_melodies_are_not_flagged():
     for seed in (1, 2):
         r = accuracy.run(seed=seed)
-        assert r["found_first"] / r["total"] >= 0.97, (seed, r["missed"])
+        assert r["found_first"] / r["total"] >= 0.93, (seed, r["missed"])      # includes the hard cases added in 0.18.0
         assert r["false_alarms"] <= 1
     text = accuracy.report(r)
     assert "Found as the best match" in text and "three notes jumped an octave" in text
+
+
+def test_a_left_out_or_added_note_is_not_counted_as_a_mistake_and_a_skipped_one():
+    tune = notation.parse_melody(accuracy.TUNES["Auld Lang Syne"], 120)
+    gone = [n for i, n in enumerate(tune) if i not in (6, 13, 20)]
+    now = compare.melody_similarity(gone, tune).score
+    qi, ri = compare.intervals(gone), compare.intervals(tune)
+    qr, rr = compare.rhythm_ratios(gone), compare.rhythm_ratios(tune)
+    h, i, j, steps = compare._align(compare._step_scores(qi, ri, qr, rr))            # the old way, without the new move
+    old = round(min(1.0, h / (2.5 * steps)) * min(1.0, (steps + 1 - 3) / 9), 3)
+    assert now > old + 0.03 and now >= 0.7
+    added = list(tune)
+    added.insert(8, notation.parse_melody("C4:0.25", 120)[0].__class__(tune[8].pitch + 2, tune[8].start, 0.1))
+    assert compare.melody_similarity(added, tune).score >= 0.8
+    assert compare.melody_similarity(tune, tune).score >= 0.99 and compare.melody_similarity(tune[:4], tune).score == 0
 
 
 def test_octave_jumps_still_count_as_the_same_step():

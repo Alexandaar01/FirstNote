@@ -98,8 +98,14 @@ def variants(notes, rng):
     for i in rng.sample(range(2, len(base) - 2), 4):
         four[i] = (four[i][0] + rng.choice([-4, -2, -1, 1, 2, 4]), four[i][1])
     out["four wrong notes"] = _rebuild(four)
-    twice = [x for i, x in enumerate(base) if i % 4 != 1]
-    out["a quarter of the notes left out"] = _rebuild(twice)
+    two = [x for i, x in enumerate(base) if i not in (rng.randint(3, len(base) // 2), rng.randint(len(base) // 2 + 1, len(base) - 4))]
+    out["two notes left out"] = _rebuild(two)
+    added = list(base)
+    for i in sorted(rng.sample(range(3, len(base) - 3), 2), reverse=True):
+        added.insert(i, (base[i][0] + rng.choice([-2, -1, 1, 2]), base[i][1] / 2))
+        added[i + 1] = (added[i + 1][0], added[i + 1][1] / 2)
+    out["two notes added"] = _rebuild(added)
+    out["a quarter of the notes left out (stress test)"] = _rebuild([x for i, x in enumerate(base) if i % 4 != 1])
     return out
 
 

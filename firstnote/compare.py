@@ -45,15 +45,40 @@ def _step_scores(qi, ri, qr, rr):
     return s
 
 
-def _align(S, gap=GAP):
+MERGE = 0.75   # score when a left-out (or added) note leaves the surrounding steps adding up to the same total
+
+
+def _merge_scores(qi, ri):
+    """Scores for a note that was left out or added.
+
+    ma[i, j]: your step i equals their steps j-1 and j added together (you left a note out).
+    mb[i, j]: your steps i-1 and i added together equal their step j (you added a note).
+    Without this, one left-out note looks like a wrong step and a skipped one, and a tune with every fourth note missing
+    scored far too low."""
+    q, r = np.asarray(qi), np.asarray(ri)
+    n, m = len(q), len(r)
+    ma = np.full((n, m), -np.inf)
+    mb = np.full((n, m), -np.inf)
+    if m >= 2:
+        pair = r[:-1] + r[1:]
+        ma[:, 1:] = np.where((q[:, None] == pair[None, :]) & (q[:, None] != 0), MERGE, -np.inf)
+    if n >= 2:
+        pair = q[:-1] + q[1:]
+        mb[1:, :] = np.where((pair[:, None] == r[None, :]) & (r[None, :] != 0), MERGE, -np.inf)
+    return ma, mb
+
+
+def _align(S, gap=GAP, merges=None):
     """Smith-Waterman local alignment over a table of step scores S (rows: your steps, columns: theirs).
 
     Each row of the table is worked out in one numpy step (the gap along the row is a running maximum),
-    which is much faster than looping over every cell. Returns (best score, row, column, steps in the best stretch)."""
+    which is much faster than looping over every cell. `merges` is the pair of tables from _merge_scores
+    (a note left out, a note added). Returns (best score, row, column, steps in the best stretch)."""
     n, m = S.shape
     cols = np.arange(m)
     prev_h = np.zeros(m + 1)
     prev_l = np.zeros(m + 1, dtype=int)
+    prev2_h, prev2_l = prev_h.copy(), prev_l.copy()
     best = (0.0, 0, 0)
     best_steps = 0
     for i in range(1, n + 1):
@@ -61,6 +86,19 @@ def _align(S, gap=GAP):
         up = prev_h[1:] - gap
         base = np.maximum(np.maximum(diag, up), 0.0)
         base_l = np.where(base <= 0, 0, np.where(base == diag, prev_l[:-1] + 1, prev_l[1:]))
+        if merges is not None:
+            ma, mb = merges
+            if m >= 2:                                       # their two steps j-1, j matched by your one step i
+                cand = np.full(m, -np.inf)
+                cand[1:] = prev_h[:m - 1] + ma[i - 1][1:]
+                better = cand > base
+                base = np.where(better, cand, base)
+                base_l = np.where(better, np.concatenate(([0], prev_l[:m - 1] + 1)), base_l)
+            if i >= 2:                                       # your steps i-1, i matched by their one step j
+                cand = prev2_h[:m] + mb[i - 1]
+                better = cand > base
+                base = np.where(better, cand, base)
+                base_l = np.where(better, prev2_l[:m] + 1, base_l)
         # Moving along the row costs `gap` per step, so row[j] = max over k<=j of base[k] - gap * (j - k).
         lifted = base + gap * cols
         running = np.maximum.accumulate(lifted)
@@ -71,6 +109,7 @@ def _align(S, gap=GAP):
         if row[top] > best[0]:
             best = (float(row[top]), i, top + 1)
             best_steps = int(row_l[top])
+        prev2_h, prev2_l = prev_h, prev_l
         prev_h = np.concatenate(([0.0], row))
         prev_l = np.concatenate(([0], row_l))
     return best[0], best[1], best[2], best_steps
@@ -83,7 +122,7 @@ def melody_similarity(query, ref):
     n, m = len(qi), len(ri)
     if n < MIN_PHRASE - 1 or m < MIN_PHRASE - 1:
         return MelodyMatch(0.0, 0, 0, 0)
-    h, i, j, steps = _align(_step_scores(qi, ri, qr, rr))
+    h, i, j, steps = _align(_step_scores(qi, ri, qr, rr), merges=_merge_scores(qi, ri))
     if steps < MIN_PHRASE - 1:
         return MelodyMatch(0.0, 0, 0, 0)
     # Perfect score per step is 2.5. A longer identical stretch is stronger evidence:

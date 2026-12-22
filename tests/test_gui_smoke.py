@@ -1612,3 +1612,60 @@ def test_lyrics_pad_on_the_record_page_is_saved_with_the_song(app, tmp_path):
     assert app.record_view.lyrics.get("1.0", "end-1c") == "la la la"       # it is still there when you come back
     app.project.lyrics = ""
     app.project_dirty = False
+
+
+def test_lyrics_are_kept_when_you_leave_the_page_with_the_cursor_still_in_the_box(app):
+    """Found on the Mac check of 0.20.0: words typed and then a page change lost the words."""
+    app.show_page("record")
+    v = app.record_view
+    v.lyrics.focus_force()
+    v.lyrics.insert("end", "words with the cursor still here")      # no key release, as with pasted or dropped text
+    app.show_page("learn")
+    assert app.project.lyrics == "words with the cursor still here"
+    app.show_page("record")
+    assert app.record_view.lyrics.get("1.0", "end-1c") == "words with the cursor still here"
+    app.project.lyrics = ""
+    app.project_dirty = False
+
+
+def test_inspector_button_only_says_on_when_the_panel_is_there(app, monkeypatch):
+    """Found on the Mac check of 0.19.0: the button said 'Inspector on' with no panel."""
+    from firstnote import studio_page
+    monkeypatch.setattr(studio_page, "INSPECTOR_MIN_WINDOW", 100000)     # a window that is too narrow for the panel
+    app.studio_inspector = True
+    app.show_page("studio")
+    assert app.studio_inspector is False and app.studio.inspector_box is None
+    monkeypatch.setattr(studio_page, "INSPECTOR_MIN_WINDOW", 0)
+    app.studio.toggle_inspector()
+    assert app.studio.inspector_box is not None
+    app.studio.toggle_inspector()
+    assert app.studio.inspector_box is None
+
+
+def test_roll_menu_does_not_fail_when_a_recording_is_picked(app):
+    """Found by the random-click test: a recording track has no piano roll, but its geometry was still asked for."""
+    import types
+    import numpy as np
+    from firstnote import studio
+    app.show_page("studio")
+    studio.add_track(app.project, "audio", "Take", audio=np.zeros(2000, dtype="float32"))
+    app.studio.select(len(app.project.tracks) - 1)
+    assert app.studio.canvas is None and app.studio.geometry()[0] > 0
+    app.studio.roll_menu(types.SimpleNamespace(x=10, y=10))
+
+
+def test_hear_without_the_effect_survives_the_track_going_away(app, monkeypatch):
+    """Found by the random-click test: the effects window was open while Undo or Delete removed its track."""
+    import numpy as np
+    from firstnote import rack, studio
+    monkeypatch.setattr("firstnote.notation.play_samples", lambda *a, **k: None)
+    app.show_page("studio")
+    tr = studio.add_track(app.project, "audio", "Vocal", audio=np.zeros(3000, dtype="float32"))
+    tr.rack = [rack.new_effect("filter", "Dark")]
+    app.studio_selected = len(app.project.tracks) - 1
+    app.show_page("studio")
+    app.studio.open_rack(tr)
+    app.root.update()
+    w = app.studio.rack_window
+    app.project.tracks.remove(tr)
+    w.hear_dry()                                                      # no error box

@@ -79,9 +79,9 @@ class RecordView:
             self.rec_btn.configure(state="disabled")
             self.test_btn.configure(state="disabled")
 
+        self.build_lyrics(left)                                   # built first so it is never pushed off the bottom of a small window
         self.takes_card = a.card(left, expand=True)
         self.draw_takes()
-        self.build_lyrics(left)
         self.side = a.card(right)
         self.build_setup()
 
@@ -92,12 +92,23 @@ class RecordView:
             a._studio()                                   # the song is made the first time anything needs it
         box = a.card(parent)
         a.caption(box, "Lyrics pad").pack(anchor="w")
-        self.lyrics = tk.Text(box, height=6, wrap="word", font=a.f_body, bg=c["entry"], fg=c["text"], insertbackground=c["text"],
+        self.lyrics = tk.Text(box, height=4, wrap="word", font=a.f_body, bg=c["entry"], fg=c["text"], insertbackground=c["text"],
                               relief="flat", highlightthickness=1, highlightbackground=c["line"], highlightcolor=c["accent"], padx=8, pady=6)
         self.lyrics.pack(fill="x", pady=(6, 4))
         self.lyrics.insert("1.0", a.project.lyrics)
-        self.lyrics.bind("<KeyRelease>", self.lyrics_changed)
-        a.label(box, "Words for your song. They are saved inside the song file (Save in the Studio) and nowhere else.", "small").pack(anchor="w")
+        for ev in ("<KeyRelease>", "<<Paste>>", "<<Cut>>", "<FocusOut>"):
+            self.lyrics.bind(ev, self.lyrics_changed, add="+")
+        self.lyrics.bind("<<Modified>>", self.lyrics_modified)
+        a.label(box, "Words for your song, saved inside the song file only.", "small").pack(anchor="w")
+
+    def lyrics_modified(self, event=None):
+        """Any change at all (typing, pasting, dropping text) saves the words, so leaving the page can never lose them."""
+        try:
+            if self.lyrics.edit_modified():
+                self.lyrics.edit_modified(False)
+                self.lyrics_changed()
+        except tk.TclError:
+            pass
 
     def lyrics_changed(self, event=None):
         a = self.app
@@ -357,6 +368,10 @@ class RecordView:
     def leave(self):
         """Called when you go to another page: the microphone must not stay on behind your back."""
         a = self.app
+        try:
+            self.lyrics_changed()                                 # the words are kept even if the box still had the cursor
+        except tk.TclError:
+            pass
         if self.counting is not None:
             self.cancel_count()
         if a.rec_mode == "record":

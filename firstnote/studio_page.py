@@ -166,6 +166,8 @@ class StudioPage:
         left.pack(side="left", fill="y", padx=(0, 10))
         left.pack_propagate(False)
         self.inspector_box = None
+        if getattr(a, "studio_inspector", False) and a.root.winfo_width() < INSPECTOR_MIN_WINDOW:
+            a.studio_inspector = False                            # the window shrank: the button must not say "on" with no panel
         if getattr(a, "studio_inspector", False) and getattr(a, "studio_mode", "edit") == "edit":
             self.inspector_box = tk.Frame(cols, bg=c["bg"], width=INSPECTOR_W)
             self.inspector_box.pack(side="right", fill="y", padx=(10, 0))
@@ -200,7 +202,7 @@ class StudioPage:
         if not getattr(a, "studio_inspector", False) and a.root.winfo_width() < INSPECTOR_MIN_WINDOW:
             a.set_status(f"Make the window wider (at least {INSPECTOR_MIN_WINDOW} pixels) to show the inspector.")
             return
-        a.studio_inspector = not getattr(a, "studio_inspector", False)
+        a.studio_inspector = self.inspector_box is None            # follow what is really on screen
         a.show_page("studio")
 
     def build_inspector(self):
@@ -357,7 +359,7 @@ class StudioPage:
         FlatButton(box, "Master effects" + (f" ({n})" if n else ""), lambda: self.open_rack("master"), a, kind="secondary").pack(fill="x", pady=(0, 4))
         if sum(1 for t in self.p.tracks if t.kind == "audio" and t.audio is not None) >= 2:
             FlatButton(box, "Comp takes...", self.open_comp, a, kind="secondary").pack(fill="x", pady=(0, 4))
-        FlatButton(box, "Inspector " + ("on" if getattr(a, "studio_inspector", False) else "off"), self.toggle_inspector, a, kind="secondary").pack(fill="x", pady=(0, 4))
+        FlatButton(box, "Inspector " + ("on" if self.inspector_box is not None else "off"), self.toggle_inspector, a, kind="secondary").pack(fill="x", pady=(0, 4))
         FlatButton(box, "Volume lane " + ("on" if getattr(a, "studio_lane", False) else "off"), self.toggle_lane, a, kind="secondary").pack(fill="x", pady=(0, 4))
         FlatButton(box, "Check this project", self.check_song, a).pack(fill="x", pady=(2, 2))
 
@@ -587,7 +589,7 @@ class StudioPage:
         if a.studio_page_start >= p.bars:                     # a song with fewer bars was opened or picked: go back to its start
             a.studio_page_start = 0
         steps = max(1, min(self.view, p.bars - a.studio_page_start)) * 16
-        w = max(self.canvas.winfo_width(), 200)
+        w = max(self.canvas.winfo_width(), 200) if self.canvas is not None else 600      # a recording has no piano roll to measure
         kw = PAD_KEY_W if self.track().kind == "drums" else KEY_W
         return steps, kw, (w - kw - 2) / steps
 

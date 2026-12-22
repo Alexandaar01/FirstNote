@@ -265,7 +265,9 @@ class RackWindow:
         if self.target == "master":
             items, idx = project.master, None
         else:
-            idx = self.page.p.tracks.index(self.target)
+            if not any(t is self.target for t in self.page.p.tracks):
+                return                                           # the track was deleted or the song changed (Undo) while this window was open
+            idx = next(i for i, t in enumerate(self.page.p.tracks) if t is self.target)
             items = project.tracks[idx].rack
         if 0 <= self.index < len(items):
             items[self.index]["on"] = False

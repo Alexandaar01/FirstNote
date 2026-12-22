@@ -267,5 +267,41 @@
   "problem": "In the Studio, if you were looking at a later page of bars and then opened or started a song with fewer bars, an error box could appear (Copy error details). Nothing was lost and the app kept running. Found by the random-click test on Linux; the code is the same on every system, so it may also have happened on a Mac or Windows.",
   "status": "Fixed",
   "fixed_in": "0.18.0"
+ },
+ {
+  "id": "v0200-lyrics-lost",
+  "versions": "0.20.0 (test version, never made public)",
+  "from": "0.20.0",
+  "to": "0.20.0",
+  "systems": [
+   "Mac"
+  ],
+  "problem": "On the Record page, words typed in the Lyrics pad could be lost if you changed page while the cursor was still in the box. On a small window the pad was also partly cut off at the bottom. Found by the Mac check before release.",
+  "status": "Fixed before release",
+  "fixed_in": "0.20.1"
+ },
+ {
+  "id": "v0190-inspector-button",
+  "versions": "0.19.0 (test version, never made public)",
+  "from": "0.19.0",
+  "to": "0.19.0",
+  "systems": [
+   "Mac"
+  ],
+  "problem": "In the Studio the Inspector button could say \"Inspector on\" while the panel was not showing; pressing it off and on brought the panel back. Only the look was affected. Found by the Mac check before release.",
+  "status": "Fixed before release",
+  "fixed_in": "0.20.1"
+ },
+ {
+  "id": "v0190-rare-studio-errors",
+  "versions": "0.19.0 and older (some for many versions)",
+  "from": "0.17.0",
+  "to": "0.20.0",
+  "systems": [
+   "Linux"
+  ],
+  "problem": "Two rare errors in the Studio: asking for a piano-roll menu while a recording track was picked, and pressing 'Hear without the effect' after Undo or Delete had removed the track the effects window was about. An error box (Copy error details) could appear; nothing was lost. Found by the random-click test on Linux; the code is the same on every system.",
+  "status": "Fixed",
+  "fixed_in": "0.20.1"
  }
 ]

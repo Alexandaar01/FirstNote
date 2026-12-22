@@ -135,10 +135,12 @@ def _load_ffmpeg(path, sr):
 
 
 def save_wav(path, samples, sr=SAMPLE_RATE):
-    """Write mono float samples to a 16-bit WAV (used by tests and demos)."""
+    """Write float samples to a 16-bit WAV: mono (a flat array) or stereo (an array of shape (n, 2))."""
+    samples = np.asarray(samples)
+    channels = samples.shape[1] if samples.ndim == 2 else 1
     data = (np.clip(samples, -1, 1) * 32767).astype("<i2")
     with wave.open(path, "wb") as w:
-        w.setnchannels(1)
+        w.setnchannels(channels)
         w.setsampwidth(2)
         w.setframerate(sr)
         w.writeframes(data.tobytes())

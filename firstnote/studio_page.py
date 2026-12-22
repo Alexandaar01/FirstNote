@@ -222,6 +222,15 @@ class StudioPage:
         vol = tk.Frame(box, bg=c["card"])
         vol.pack(fill="x", pady=(2, 0))
         self.slider(vol, t)
+        a.caption(box, "Pan").pack(anchor="w", pady=(6, 0))
+        pan = tk.Frame(box, bg=c["card"])
+        pan.pack(fill="x", pady=(2, 0))
+        from .widgets import FlatSlider
+        sl = FlatSlider(pan, a, -100, 100, t.pan * 100, lambda v: self.set_pan(t, v), width=84, on_press=self.edit)
+        sl.pack(side="left", padx=6)
+        sl.bind("<Double-Button-1>", lambda e: (self.set_pan(t, 0), sl.set(0)), add="+")
+        self.pan_text = a.label(pan, "centre" if not t.pan else f"{abs(t.pan) * 100:.0f}% {'left' if t.pan < 0 else 'right'}", "small")
+        self.pan_text.pack(side="left")
         row = tk.Frame(box, bg=c["card"])
         row.pack(fill="x", pady=(10, 4))
         for text, attr in (("Mute", "mute"), ("Solo", "solo")):
@@ -604,7 +613,7 @@ class StudioPage:
         else:
             demo = studio.copy_project(studio.Project(p.bpm, 1, [t])).tracks[0]
             song = studio.Project(p.bpm, 1 if t.kind == "drums" else 2, [demo], p.swing)
-        play_samples(studio.render_project(song, tail=1.5), "firstnote_note.wav")
+        play_samples(studio.render_stereo(song, tail=1.5), "firstnote_note.wav")
 
     def hear_song(self, project=None):
         """The first seconds of the whole song (used to hear master effects)."""
@@ -615,7 +624,7 @@ class StudioPage:
         if studio.is_empty(p):
             self.app.set_status("The song is empty. Click some notes or drum hits in first.")
             return
-        play_samples(studio.render_project(p)[:int(8 * studio.SR)], "firstnote_note.wav")
+        play_samples(studio.render_stereo(p)[:int(8 * studio.SR)], "firstnote_note.wav")
 
     def open_tune(self, t):
         from .fx_page import TuneWindow
@@ -688,6 +697,9 @@ class StudioPage:
                  ("Unmute" if t.mute else "Mute", lambda: self.flip(t, "mute")),
                  ("Unsolo" if t.solo else "Solo", lambda: self.flip(t, "solo")),
                  ("Reset volume", lambda: self.reset_volume(t)),
+                 ("Pan left", lambda: self.pan_to(t, -1.0)) if t.pan > -0.99 else False,
+                 ("Pan to the centre", lambda: self.pan_to(t, 0.0)) if abs(t.pan) > 0.01 else False,
+                 ("Pan right", lambda: self.pan_to(t, 1.0)) if t.pan < 0.99 else False,
                  None,
                  ("Move up", lambda: self.move(k, -1)) if k > 0 else False,
                  ("Move down", lambda: self.move(k, +1)) if k < len(self.p.tracks) - 1 else False,
@@ -1030,6 +1042,18 @@ class StudioPage:
         if mixer is not None and id(t) in mixer.faders:
             mixer.faders[id(t)].set(t.volume * 100)
 
+    def set_pan(self, t, value):
+        t.pan = round(float(value)) / 100
+        self.app.project_dirty = True
+        mixer = getattr(self, "mixer", None)
+        if mixer is not None and id(t) in mixer.pans:
+            mixer.pans[id(t)].set(t.pan * 100)
+
+    def pan_to(self, t, value):
+        self.edit()
+        t.pan = value
+        self.app.show_page("studio")
+
     def flip(self, t, attr):
         self.edit()
         setattr(t, attr, not getattr(t, attr))
@@ -1109,9 +1133,9 @@ class StudioPage:
         from .notation import play_samples
         self.set_tempo()
         stems = []
-        y = studio.render_project(self.p, stems=stems)
+        y = studio.render_stereo(self.p, stems=stems)
         play_samples(y)
-        self.levels = studio.loudness_curve(y)
+        self.levels = studio.loudness_curve(y.mean(axis=1))
         self.stem_levels = {id(t): studio.loudness_curve(x) for t, x in stems}
         self.play_started = time.time()
         self.play_len = len(y) / studio.SR

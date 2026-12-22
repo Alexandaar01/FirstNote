@@ -16,18 +16,18 @@ STRIP_H = 468
 class MixerView:
     def __init__(self, page, parent):
         self.page, self.app, self.parent = page, page.app, parent
-        self.meters, self.faders = {}, {}    # id(track) -> VMeter / VFader
+        self.meters, self.faders, self.pans = {}, {}, {}    # id(track) -> VMeter / VFader / pan slider
         self.master_meter = None
         self.build()
 
     def build(self):
         from .studio_page import track_color
-        from .widgets import VFader, VMeter
+        from .widgets import FlatSlider, VFader, VMeter
         a, c, page = self.app, self.app.c, self.page
         head = tk.Frame(self.parent, bg=c["card"])
         head.pack(fill="x")
         a.caption(head, "Mixer").pack(side="left")
-        a.label(head, "Drag a fader; double-click it to reset. Meters move while it plays.",
+        a.label(head, "Drag a fader; double-click it to reset. The small slider above it places the track left or right. Meters move while it plays.",
                 "small").pack(side="left", padx=12)
         row = tk.Frame(self.parent, bg=c["card"])
         row.pack(fill="both", expand=True, pady=(10, 0))
@@ -51,6 +51,14 @@ class MixerView:
                 a.bind_context(w, lambda e, k=i: page.track_menu(k))
             n = len(rack.active(t.rack))
             self.small_button(strip, "Rack" + (f" ({n})" if n else ""), lambda tr=t: page.open_rack(tr)).pack(pady=(8, 6))
+            pan = tk.Frame(strip, bg=strip["bg"])
+            pan.pack(pady=(0, 4))
+            tk.Label(pan, text="L", font=a.f_small, bg=strip["bg"], fg=c["muted"]).pack(side="left")
+            sl = FlatSlider(pan, a, -100, 100, t.pan * 100, lambda v, tr=t: page.set_pan(tr, v), width=60, on_press=page.edit)
+            sl.pack(side="left")
+            sl.bind("<Double-Button-1>", lambda e, tr=t, w=sl: (page.set_pan(tr, 0), w.set(0)), add="+")
+            tk.Label(pan, text="R", font=a.f_small, bg=strip["bg"], fg=c["muted"]).pack(side="left")
+            self.pans[id(t)] = sl
             body = tk.Frame(strip, bg=strip["bg"])
             body.pack()
             fader = VFader(body, a, t.volume * 100, lambda v, tr=t: page.set_volume(tr, v), height=FADER_H, color=col, on_press=page.edit)

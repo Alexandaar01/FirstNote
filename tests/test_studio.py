@@ -258,3 +258,41 @@ def test_audio_gain_split_and_loop():
     n = studio.audio_loop(p, short)
     assert n >= 2 and len(short.audio) == total
     assert studio.audio_loop(p, short) == 1
+
+
+def test_pan_places_a_track_left_or_right_and_saves(tmp_path):
+    import numpy as np
+    from firstnote import studio
+    p = studio.new_project()
+    t = p.tracks[0]
+    studio.toggle_note(t, 0, 60, 4)
+    for other in p.tracks[1:]:
+        other.mute = True
+    t.pan = -1.0
+    st = studio.render_stereo(p)
+    assert st.shape[1] == 2 and float(np.abs(st[:, 0]).max()) > 0.5 and float(np.abs(st[:, 1]).max()) < 1e-6
+    t.pan = 1.0
+    st = studio.render_stereo(p)
+    assert float(np.abs(st[:, 0]).max()) < 1e-6 and float(np.abs(st[:, 1]).max()) > 0.5
+    t.pan = 0.0
+    st = studio.render_stereo(p)
+    assert np.allclose(st[:, 0], st[:, 1]) and abs(float(np.abs(st).max()) - 0.9) < 0.01
+    l, r = studio.pan_gains(0.0)
+    assert abs(l - r) < 1e-9 and abs(l * l + r * r - 1) < 1e-9                   # equal power across the whole range
+    t.pan = 0.4
+    path = str(tmp_path / "s.firstnote")
+    studio.save_project(p, path)
+    assert abs(studio.load_project(path).tracks[0].pan - 0.4) < 1e-6
+    assert studio.copy_project(p).tracks[0].pan == 0.4
+    studio.export_wav(p, str(tmp_path / "x.wav"))
+    import wave
+    with wave.open(str(tmp_path / "x.wav")) as w:
+        assert w.getnchannels() == 2
+
+
+def test_an_old_song_without_pan_opens_in_the_middle(tmp_path):
+    from firstnote import studio
+    p = studio.new_project()
+    path = str(tmp_path / "old.firstnote")
+    studio.save_project(p, path)
+    assert all(t.pan == 0 for t in studio.load_project(path).tracks)

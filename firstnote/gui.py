@@ -1224,7 +1224,7 @@ class App:
             return
         from . import studio
         self.set_status("Playing your piece...")
-        play_samples(studio.render_project(p))
+        play_samples(studio.render_stereo(p))
 
     def save_midi(self):
         from . import write_page

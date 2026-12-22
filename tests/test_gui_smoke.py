@@ -1499,3 +1499,34 @@ def test_a_stale_bar_page_after_the_song_gets_shorter_does_not_break_drawing(app
     app.root.update()
     assert app.studio_page_start == 0
     app.project_dirty = False
+
+
+def test_pan_slider_on_the_mixer_and_in_the_inspector_and_the_menu(app, monkeypatch):
+    from firstnote import studio_page
+    monkeypatch.setattr(studio_page, "INSPECTOR_MIN_WINDOW", 0)
+    app.root.geometry("1300x800")
+    app.show_page("studio")
+    page = app.studio
+    t = app.project.tracks[0]
+    acts = lambda menu: {i[0]: i[1] for i in menu if i}
+    assert "Pan left" in acts(page.track_menu(0)) and "Pan to the centre" not in acts(page.track_menu(0))
+    acts(page.track_menu(0))["Pan left"]()
+    assert app.project.tracks[0].pan == -1.0
+    assert "Pan to the centre" in acts(app.studio.track_menu(0))
+    app.studio.undo()
+    assert app.project.tracks[0].pan == 0
+    app.studio_mode = "mixer"
+    app.show_page("studio")
+    mixer = app.studio.mixer
+    sl = mixer.pans[id(app.project.tracks[0])]
+    sl.set(50)
+    app.studio.set_pan(app.project.tracks[0], 50)
+    assert app.project.tracks[0].pan == 0.5 and mixer.pans[id(app.project.tracks[0])].get() == 50
+    app.studio_mode = "edit"
+    app.studio_inspector = True
+    app.show_page("studio")
+    app.root.update()
+    assert "PAN" in texts_on_screen(app.studio.inspector_box)
+    app.project.tracks[0].pan = 0
+    app.studio_inspector = False
+    app.project_dirty = False

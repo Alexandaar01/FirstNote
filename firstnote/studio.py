@@ -51,6 +51,7 @@ class Track:
     pads: dict = field(default_factory=dict)        # drums: {"snare": {"vol": 1.0, "pitch": 0, "chance": 1.0}}
     tune: dict = field(default_factory=dict)        # melody: octave, semitones, cents, attack, release, tone (see effects.py)
     rack: list = field(default_factory=list)        # the plugin rack: effects that run in order (see rack.py)
+    pan: float = 0.0                                # -1 (left) .. 0 (centre) .. +1 (right)
 
 
 @dataclass
@@ -238,7 +239,7 @@ def copy_project(p):
     """A copy for undo: lists are copied, recordings are shared (they never change)."""
     return Project(p.bpm, p.bars, [Track(t.name, t.kind, t.sound, t.volume, t.mute, t.solo,
                                          [list(n) for n in t.notes], {k: list(v) for k, v in t.pattern.items()}, t.audio,
-                                         t.kit, {k: dict(v) for k, v in t.pads.items()}, dict(t.tune), copy_rack(t.rack))
+                                         t.kit, {k: dict(v) for k, v in t.pads.items()}, dict(t.tune), copy_rack(t.rack), t.pan)
                                    for t in p.tracks], p.swing, copy_rack(p.master))
 
 
@@ -465,6 +466,36 @@ def render_project(p, sr=SR, tail=0.5, stems=None):
     return y / peak * 0.9 if peak > 0 else y
 
 
+def pan_gains(pan):
+    """(left, right) gains for a pan position from -1 to +1. Equal loudness all the way across, 3 dB down in the middle (the usual pan law)."""
+    angle = (min(1.0, max(-1.0, float(pan))) + 1.0) * np.pi / 4
+    return float(np.cos(angle)), float(np.sin(angle))
+
+
+def render_stereo(p, sr=SR, tail=0.5, stems=None):
+    """Mix every audible track into a stereo float32 array of shape (n, 2), each track placed by its pan (normalised so it never clips).
+
+    The song's master effects run on each side. When nothing is panned both sides are the same and they run once."""
+    pool = audible(p)
+    parts = [render_track(p, t, sr) for t in pool]
+    n = max([len(x) for x in parts] + [int(p.seconds * sr)]) + int(tail * sr)
+    left, right = np.zeros(n, np.float32), np.zeros(n, np.float32)
+    for t, x in zip(pool, parts):
+        gl, gr = pan_gains(t.pan)
+        left[:len(x)] += gl * x
+        right[:len(x)] += gr * x
+    if rack.active(p.master):
+        same = np.array_equal(left, right)
+        left = rack.apply(left, p.master, p.step_seconds, sr)
+        right = left if same else rack.apply(right, p.master, p.step_seconds, sr)
+    peak = float(max(np.abs(left).max(), np.abs(right).max()))
+    out = np.stack([left, right], axis=1)
+    if stems is not None:
+        gain = 0.9 / peak if peak > 0 else 1.0
+        stems.extend((t, x * gain) for t, x in zip(pool, parts))
+    return out / peak * 0.9 if peak > 0 else out
+
+
 LEVEL_HOP = 0.04      # seconds between meter readings
 
 
@@ -551,7 +582,7 @@ def quantize_notes(notes, bpm, bars):
 
 def export_wav(p, path, sr=SR):
     from .audio import save_wav
-    save_wav(path, render_project(p, sr), sr)
+    save_wav(path, render_stereo(p, sr), sr)
 
 
 def to_midi(p, path):
@@ -628,6 +659,8 @@ def save_project(p, path):
             d["tune"] = effects.clean_tune(t.tune)
         if t.rack:
             d["rack"] = rack.clean_rack(t.rack)
+        if t.pan:
+            d["pan"] = round(float(t.pan), 3)
         if t.kind == "audio" and t.audio is not None:
             d["audio"] = f"audio/{i}.wav"
             blobs[d["audio"]] = _wav_bytes(t.audio)
@@ -647,6 +680,10 @@ def _clean_track(d, steps):
     kind = d.get("kind") if d.get("kind") in ("melody", "drums", "audio") else "melody"
     t = Track(str(d.get("name", "Track"))[:40], kind, d.get("sound") if instruments.valid(d.get("sound")) else "piano",
               min(1.0, max(0.0, float(d.get("volume", 0.8)))), bool(d.get("mute")), bool(d.get("solo")))
+    try:
+        t.pan = min(1.0, max(-1.0, float(d.get("pan", 0.0))))
+    except (TypeError, ValueError):
+        t.pan = 0.0
     if isinstance(d.get("tune"), dict) and kind == "melody":
         t.tune = effects.clean_tune(d["tune"])
     if isinstance(d.get("rack"), list):

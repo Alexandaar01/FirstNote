@@ -1301,8 +1301,9 @@ def test_right_click_menus_on_tracks_and_the_roll_do_their_jobs(app, monkeypatch
     assert studio_page_mod.clean_menu([None, False, ("a", 1), None, None, ("b", 2), None]) == [("a", 1), None, ("b", 2)]
 
 
-def test_inspector_shows_the_picked_track_and_adds_effects(app):
-    from firstnote import rack, studio
+def test_inspector_shows_the_picked_track_and_adds_effects(app, monkeypatch):
+    from firstnote import rack, studio, studio_page
+    monkeypatch.setattr(studio_page, "INSPECTOR_MIN_WINDOW", 0)       # a small test screen (GitHub's Windows one) cannot be 1300 wide
     app.root.geometry("1300x800")
     app.root.update()
     app.show_page("studio")

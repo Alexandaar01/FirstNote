@@ -514,6 +514,74 @@ def harmony_notes(t, key=None):
     return out
 
 
+def drum_fill(t, bar, steps):
+    """Replace the last four steps of one bar of a drums track with a short roll round the toms (a fill), and put a crash on the next bar's
+    first step when the song goes on. Returns how many hits were put in (0 if the bar is past the end)."""
+    first = bar * 16 + 12
+    if t.kind != "drums" or first + 4 > steps:
+        return 0
+    for row in t.pattern.values():
+        row[first:first + 4] = [0, 0, 0, 0]
+    hits = [("snare", 12, 3), ("tom_hi", 13, 1), ("tom_mid", 14, 1), ("tom_lo", 15, 2)]
+    for pad, at, v in hits:
+        if pad in t.pattern:
+            t.pattern[pad][bar * 16 + at] = v
+    n = len(hits)
+    if "crash" in t.pattern and first + 4 < steps:
+        t.pattern["crash"][first + 4] = 2
+        n += 1
+    return n
+
+
+def fill_every(t, steps, every=4):
+    """A fill at the end of every `every`th bar (the 4th, 8th, ...). Returns the number of fills."""
+    count = 0
+    for bar in range(every - 1, steps // 16, every):
+        count += bool(drum_fill(t, bar, steps))
+    return count
+
+
+def bass_line(src, steps):
+    """A bass line for a melody track: in every bar that has notes, the lowest note of the bar, played low (below the 53rd key), struck on the
+    first and the third beat. Returns notes as [start, pitch, length]."""
+    out = []
+    for bar in range(steps // 16):
+        got = [n for n in src.notes if bar * 16 <= n[0] < bar * 16 + 16]
+        if not got:
+            continue
+        pitch = min(n[1] for n in got)
+        while pitch > 52:
+            pitch -= 12
+        while pitch < 28:
+            pitch += 12
+        out += [[bar * 16, pitch, 6], [bar * 16 + 8, pitch, 6]]
+    return out
+
+
+def make_idea(rng, key, steps):
+    """A new melody idea in a scale (key is (root, 0 major / 1 minor), or None for C major): it mostly moves by a step, sometimes jumps a third,
+    uses short and long notes that start on the beat grid, and ends on the root. Every call with a different random state gives a different tune.
+    Returns notes as [start, pitch, length]."""
+    root, mode = key if key is not None else (0, 0)
+    scale = SCALE_STEPS[mode]
+    base = 60 + root if root < 6 else 48 + root               # keep the tune between about C4 and B5
+
+    def pitch_of(degree):
+        return base + 12 * (degree // 7) + scale[degree % 7]
+
+    degree, at, out = 0, 0, []
+    while at < steps:
+        length = rng.choice([1, 2, 2, 2, 4, 4, 8] if at % 4 == 0 else [1, 1, 2])
+        length = min(length, steps - at)
+        if steps - at <= 4:                                    # the last note: the root, held
+            out.append([at, pitch_of(0), steps - at])
+            break
+        out.append([at, pitch_of(degree), length])
+        degree = max(-2, min(9, degree + rng.choice([-2, -1, -1, 0, 1, 1, 1, 2])))
+        at += length
+    return out
+
+
 def quantize_track(t):
     """Snap every note's start to the nearest grid step (the opposite of humanize)."""
     for n in t.notes:

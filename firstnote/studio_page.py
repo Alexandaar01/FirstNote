@@ -856,6 +856,9 @@ class StudioPage:
                     picked = (n[0], n[1]) in getattr(a, "studio_sel", ())
                     rounded(cv, nx0, ny + 1, nx1, ny + self.row_h - 1, 4, fill=mix(body, c["entry"], min(0.6, soft * 0.9)) if not picked else mix(col, "#ffffff", 0.55),
                             outline=mix(col, "#ffffff", 0.25) if not picked else "#ffffff")
+                    if self.row_h >= 16 and nx1 - nx0 > 30:     # tall rows: write the note's name inside it
+                        cv.create_text(nx0 + 6, ny + self.row_h / 2 + 1, text=studio.NOTE_NAMES[pitch % 12] + str(pitch // 12 - 1), anchor="w",
+                                       font=a.f_small, fill="#101010" if picked else c["on_accent"])
                     if nx1 - nx0 > 10:                          # a soft highlight along the top
                         cv.create_line(nx0 + 4, ny + 3, nx1 - 4, ny + 3, fill=mix(col, "#ffffff", 0.5))
             height = ROWS * self.row_h
@@ -966,6 +969,53 @@ class StudioPage:
         a.set_status("Picked %d note%s. Ctrl+C copies, Ctrl+D duplicates, Delete removes, the arrow keys move them." % (len(a.studio_sel), "" if len(a.studio_sel) == 1 else "s")
                      if a.studio_sel else "The box touched no notes.")
         self.draw()
+
+    def drum_fills(self, every=None):
+        a, t = self.app, self.track()
+        self.edit()
+        if every:
+            n = studio.fill_every(t, self.p.steps, every)
+        else:
+            n = studio.drum_fill(t, a.studio_page_start, self.p.steps)
+            n = 1 if n else 0
+        if not n:
+            a.studio_undo.pop()
+            a.set_status("There is no room for a fill there (the last four steps of the bar must be inside the song).")
+            return
+        a.set_status("Added %d fill%s: a short roll round the toms, ending with a crash." % (n, "" if n == 1 else "s"))
+        self.draw()
+
+    def add_bass_line(self):
+        src = self.track()
+        self.edit()
+        notes = studio.bass_line(src, self.p.steps)
+        t = studio.add_track(self.p, "melody", name=f"{src.name} bass") if notes else None
+        if t is None:
+            self.app.studio_undo.pop()
+            self.app.set_status("A bass line follows your notes, so write some first." if not notes else f"A song can have up to {studio.MAX_TRACKS} tracks. Remove one first.")
+            return
+        t.sound, t.notes, t.volume = "synth_bass", notes, 0.8
+        self.app.studio_selected = len(self.p.tracks) - 1
+        self.app.set_status("Added a bass line on a new track: the lowest note of each bar, on beats one and three.")
+        self.app.show_page("studio")
+
+    def melody_idea(self):
+        import random
+        a, t = self.app, self.track()
+        key = studio.guess_key(t) or getattr(a, "studio_scale", None)
+        self.edit()
+        notes = studio.make_idea(random.Random(), key, self.p.steps)
+        if t.notes:                                                    # never overwrite: put the idea on a new track
+            t = studio.add_track(self.p, "melody", name="Idea")
+            if t is None:
+                a.studio_undo.pop()
+                a.set_status(f"A song can have up to {studio.MAX_TRACKS} tracks. Remove one first.")
+                return
+            a.studio_selected = len(self.p.tracks) - 1
+        t.notes = notes
+        name = studio.NOTE_NAMES[(key or (0, 0))[0]] + (" minor" if key and key[1] else " major")
+        a.set_status(f"Here is a new tune in {name}. Press Play, and choose Give me a melody idea again for another one.")
+        a.show_page("studio")
 
     def duplicate_picked(self):
         a, t = self.app, self.track()
@@ -1196,11 +1246,15 @@ class StudioPage:
                       ("Accent the beats (louder on the beat, softer between)", lambda: self.track_notes(t, "accent")),
                       ("Vary the loudness a little (sounds played)", lambda: self.track_notes(t, "vary")),
                       ("Give every note the same loudness", lambda: self.track_notes(t, "even")),
+                      ("Give me a melody idea (a new tune in the scale)", self.melody_idea),
+                      ("Add a bass line on a new track (follows your lowest notes)", self.add_bass_line) if t.notes else False,
                       ("Add a harmony on a new track (a third above)", self.add_harmony),
                       ("Turn chords into an arpeggio (notes one after another)", lambda: self.track_notes(t, "arpeggio")),
                       None, ("Clear all notes", lambda: self.track_notes(t, "clear"))]
         else:
-            items += [("Move every hit one step later", lambda: self.track_notes(t, "later")),
+            items += [("Add a fill at the end of the first bar on show", lambda: self.drum_fills()),
+                      ("Add a fill at the end of every fourth bar", lambda: self.drum_fills(4)) if self.p.bars >= 4 else False, None,
+                      ("Move every hit one step later", lambda: self.track_notes(t, "later")),
                       ("Move every hit one step earlier", lambda: self.track_notes(t, "earlier")),
                       ("Add a few quiet hi-hat hits (ghost notes)", lambda: self.track_notes(t, "ghost")),
                       None, ("Clear all drum hits", lambda: self.track_notes(t, "clear"))]

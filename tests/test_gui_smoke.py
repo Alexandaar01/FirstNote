@@ -2026,3 +2026,33 @@ def test_a_box_dragged_with_shift_picks_notes_and_ctrl_d_repeats_them(app):
     page.click(types.SimpleNamespace(x=x0 + 1, y=rh * (28 - 1 - 1) + 2, state=0))   # pitch low+1 is not in C major when low is a C: it snaps
     assert studio.snap_to_scale(t.notes[0][1], (0, 0)) == t.notes[0][1]
     app.studio_scale, app.studio_snap, app.studio_sel = None, False, set()
+
+
+def test_idea_bass_line_and_drum_fill_menu_items_work(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    labels = {i[0]: i[1] for i in page.roll_menu(types.SimpleNamespace(x=5, y=5)) if i}
+    assert "Give me a melody idea (a new tune in the scale)" in labels and not any(k.startswith("Add a bass line") for k in labels)
+    labels["Give me a melody idea (a new tune in the scale)"]()
+    page = app.studio
+    assert app.project.tracks[0].notes
+    labels = {i[0]: i[1] for i in page.roll_menu(types.SimpleNamespace(x=5, y=5)) if i}
+    before = len(app.project.tracks)
+    labels["Add a bass line on a new track (follows your lowest notes)"]()
+    assert len(app.project.tracks) == before + 1 and app.project.tracks[-1].notes
+    drums = [i for i, x in enumerate(app.project.tracks) if x.kind == "drums"][0]
+    app.studio_selected = drums
+    app.show_page("studio")
+    page = app.studio
+    labels = {i[0]: i[1] for i in page.roll_menu(types.SimpleNamespace(x=5, y=5)) if i}
+    labels["Add a fill at the end of the first bar on show"]()
+    assert app.project.tracks[drums].pattern["snare"][12] == 3
+    app.studio_selected = 0
+    app.studio_row_h = 18
+    app.show_page("studio")
+    app.root.update()
+    assert app.studio.canvas is not None                               # tall rows write the note names inside the notes (the page drew without error)
+    del app.studio_row_h

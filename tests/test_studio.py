@@ -580,3 +580,34 @@ def test_snapping_to_a_scale_picks_the_nearest_scale_note():
     assert studio.snap_to_scale(64, c_major) == 64
     assert studio.snap_to_scale(70, c_major) == 69
     assert studio.snap_to_scale(61, None) == 61
+
+
+def test_a_drum_fill_replaces_the_end_of_a_bar_and_adds_a_crash():
+    p = studio.new_project()
+    p.bars = 4
+    studio.set_bars(p, 4)
+    d = [t for t in p.tracks if t.kind == "drums"][0]
+    d.pattern["kick"][14] = 1
+    assert studio.drum_fill(d, 0, p.steps) == 5
+    assert d.pattern["kick"][14] == 0 and d.pattern["snare"][12] == 3 and d.pattern["tom_lo"][15] == 2 and d.pattern["crash"][16] == 2
+    assert studio.drum_fill(d, 3, p.steps) == 4                        # the last bar: no crash after it
+    assert studio.drum_fill(d, 4, p.steps) == 0                        # past the end
+    assert studio.fill_every(d, p.steps, 4) == 1
+    assert studio.drum_fill(studio.Track("m"), 0, 64) == 0
+
+
+def test_a_bass_line_follows_the_lowest_notes_and_an_idea_is_a_tune_in_the_scale():
+    import random
+    t = studio.Track("m")
+    t.notes = [[0, 67, 2], [4, 64, 2], [20, 72, 2], [24, 60, 2]]
+    assert studio.bass_line(t, 32) == [[0, 52, 6], [8, 52, 6], [16, 48, 6], [24, 48, 6]]
+    assert studio.bass_line(studio.Track("x"), 32) == []
+    for key in (None, (2, 0), (9, 1)):
+        for seed in range(5):
+            notes = studio.make_idea(random.Random(seed), key, 32)
+            root, mode = key or (0, 0)
+            assert notes and notes[0][0] == 0
+            assert all((n[1] - root) % 12 in studio.SCALE_STEPS[mode] for n in notes)
+            assert notes[-1][1] % 12 == root % 12 and notes[-1][0] + notes[-1][2] == 32          # it ends on the root, at the end of the song
+            assert all(a[0] + a[2] <= b[0] for a, b in zip(notes, notes[1:]))                  # no overlaps
+    assert studio.make_idea(random.Random(1), None, 32) != studio.make_idea(random.Random(2), None, 32)

@@ -261,6 +261,15 @@ while time.time() < end:
     time.sleep(0.02)
 shot("forest", root)
 
+# taller rows write the note names inside the notes (0.31.0)
+app.set_theme("dark")
+app.studio_row_h = 18
+app.studio_selected = 0
+app.show_page("studio")
+root.update()
+shot("names", root)
+del app.studio_row_h
+
 # the Dusk and Sand looks (0.29.0 and 0.30.0)
 for look in ("dusk", "sand"):
     app.set_theme(look)

@@ -401,6 +401,18 @@ NEW = {
     "gong": _voice("Mallets", "Gong", 117, ratios=[1, 1.47, 2.09, 2.56, 3.7], spectrum=[1, .6, .5, .35, .25], decay=0.35, bright=0.4, floor=0.0, attack=0.004, release=3.0,
                    presets={"Small": dict(decay=0.8, release=1.6), "Deep": dict(ratios=[1, 1.35, 1.9, 2.4]), "Shimmer": dict(spectrum=[1, .8, .7, .6, .5])}),
     "pipa": _string(G, "Pipa", 106, 1.4, 0.2, "wood", pick=0.1, presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.05), "Long": dict(ring=2.4)}),
+    # ---- added in 0.31.0
+    "dizi": _voice("Woodwinds", "Dizi", 77, spectrum=[1, .25, .12, .06], floor=1.0, decay=0.0, attack=0.04, release=0.12, vibrato=(5.5, 9, 0.5), breath=0.04,
+                   presets={"Soft": dict(breath=0.02, attack=0.08), "Bright": dict(spectrum=[1, .5, .3, .15]), "Plain": dict(vibrato=None)}),
+    "santoor": _string("World", "Santoor", 15, 2.4, 0.1, "wood", pick=0.05, presets={"Soft": dict(soft=0.45), "Bright": dict(soft=0.03), "Long": dict(ring=3.8)}),
+    "soprano_sax": _voice("Woodwinds", "Soprano sax", 64, spectrum="saw", floor=1.0, decay=0.0, attack=0.04, release=0.1, open=(2.6, 8, 0.1), vibrato=(5.5, 12, 0.35),
+                          presets={"Soft": dict(open=(1.6, 6, 0.1)), "Edgy": dict(open=(3.6, 10, 0.1)), "Plain": dict(vibrato=None)}),
+    "bass_clarinet": _voice("Woodwinds", "Bass clarinet", 71, spectrum=[1, 0, .7, 0, .45, 0, .25, 0, .15], floor=1.0, decay=0.0, attack=0.06, release=0.12, vibrato=(4.6, 6, 0.4),
+                            presets={"Soft": dict(attack=0.12), "Hollow": dict(spectrum=[1, 0, .4, 0, .2]), "Plain": dict(vibrato=None)}),
+    "muted_trumpet": _voice("Brass", "Muted trumpet", 59, spectrum=[.5, 1, .8, .5, .3, .2], floor=1.0, decay=0.0, attack=0.03, release=0.1, vibrato=(5.5, 8, 0.5),
+                            presets={"Soft": dict(spectrum=[.5, 1, .5, .2]), "Bright": dict(spectrum=[.4, 1, 1, .8, .6, .4]), "Plain": dict(vibrato=None)}),
+    "wurlitzer": _voice("Keys", "Wurlitzer", 4, ratios=[1, 2.0, 4.0], spectrum=[1, .55, .15], decay=2.4, bright=0.5, floor=0.0, attack=0.002, release=0.3, tremolo=(5.2, 0.12),
+                        presets={"Clean": dict(tremolo=None), "Warm": dict(spectrum=[1, .3, .05]), "Bark": dict(spectrum=[1, .8, .35])}),
 }
 
 # Sound groups, in the order the sound browser shows them.

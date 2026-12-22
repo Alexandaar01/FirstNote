@@ -148,6 +148,12 @@ def variants(notes, rng):
     j = rng.randint(3, len(base) - 4)
     fast[j] = (fast[j][0] + rng.choice([-2, -1, 1, 2]), fast[j][1])
     out["twice as fast with one wrong note"] = _rebuild(fast)
+    # harder ones (added in 0.31.0)
+    out["every note played twice (stuttering)"] = _rebuild([x for p, d in base for x in ((p, d / 2), (p, d / 2))])
+    out["first note held three times as long, last note cut short"] = _rebuild(
+        [(p, d * (3 if i == 0 else 0.5 if i == len(base) - 1 else 1)) for i, (p, d) in enumerate(base)])
+    out["major turned minor (every third and seventh note a semitone lower)"] = _rebuild(
+        [(p - 1 if i % 7 in (2, 6) else p, d) for i, (p, d) in enumerate(base)])
     return out
 
 

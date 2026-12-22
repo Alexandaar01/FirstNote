@@ -178,8 +178,12 @@ class Library:
              tempo),
         )
         if notes:
-            self.db.executemany("INSERT OR IGNORE INTO grams VALUES (?,?)",
-                                [(gram_key(g), cur.lastrowid) for g in compare.ngrams(notes[:MAX_NOTES_PER_PART])])
+            part_notes = notes[:MAX_NOTES_PER_PART]
+            grams = compare.ngrams(part_notes)
+            merged, _ = compare.merge_repeats(part_notes)
+            if len(merged) < len(part_notes):                    # a song with repeated notes is also findable by its "held note" shape
+                grams = grams | compare.ngrams(merged)
+            self.db.executemany("INSERT OR IGNORE INTO grams VALUES (?,?)", [(gram_key(g), cur.lastrowid) for g in grams])
             self.db.executemany("INSERT OR IGNORE INTO rgrams VALUES (?,?)",
                                 [(rgram_key(g), cur.lastrowid) for g in compare.rhythm_ngrams(notes[:MAX_NOTES_PER_PART])])
         return cur.lastrowid

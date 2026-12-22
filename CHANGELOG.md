@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.31.0: melody ideas, bass lines, drum fills, note names in the roll, a better check for disguised copies
+
+Right-click for a new melody idea in your scale, a bass line from your lowest notes, and drum fills; note names inside notes when the rows are tall; a soft shadow under the icon's F; 6 instruments and 50 presets (184 and 1,236 in all); the check now also searches songs by their "held note" shape (1,419 became 1,428 found on the same 31-kind test, 0 of 90 false alarms, 2 of 200 in the big library). The notes for 0.31.0 hold the full list.
+
 ## 0.30.0: a box to pick notes, repeat them, snap to a scale, a Sand look, a shinier icon
 
 Shift+drag a box round notes, Ctrl+D repeats the picked notes, new notes can snap to the highlighted scale, a warm Sand look, a spot of light on the icon's note head, 6 instruments and 50 presets (178 and 1,186 in all); the accuracy test now has 28 kinds of change (1,308 of 1,344 found, 0 of 90 false alarms, 1 of 200 in the big library). The notes for 0.30.0 hold the full list.

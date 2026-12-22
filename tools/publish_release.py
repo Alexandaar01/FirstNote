@@ -2,7 +2,7 @@
 
 Usage:  GitHub runs it from the \"publish\" workflow (Actions > publish > Run workflow, type the version).
 It only works on a test version (pre-release). It uses the GitHub command line tool (`gh`, REST only): removes the "Test version" line from the notes, turns off
-"pre-release" and makes it the latest release. It refuses unless the downloads for all three systems and SHA256SUMS.txt are there.
+"pre-release" and makes it the latest release. It refuses unless the downloads for all four systems (Mac, Windows, Linux and Ubuntu, Ubuntu from 0.17.0) and SHA256SUMS.txt are there.
 """
 import json
 import subprocess
@@ -23,7 +23,10 @@ def main(version):
     if not rel["prerelease"]:
         sys.exit(f"v{version} is already public: nothing to do")
     have = {a["name"] for a in rel["assets"]}
-    missing = [n for n in NEED if n not in have]
+    need = list(NEED)
+    if tuple(int(x) for x in version.split(".")[:2]) >= (0, 17):        # the separate Ubuntu download starts with 0.17.0
+        need.insert(3, "FirstNote-Studio-ubuntu.tar.gz")
+    missing = [n for n in need if n not in have]
     if missing:
         sys.exit("Not publishing: missing " + ", ".join(missing))
     body = rel["body"]

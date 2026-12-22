@@ -707,6 +707,8 @@ class StudioPage:
             items += [("Move all notes up a step", lambda: self.track_notes(t, "up")), ("Move all notes down a step", lambda: self.track_notes(t, "down")),
                       ("Move all notes up an octave", lambda: self.track_notes(t, "oct_up")), ("Move all notes down an octave", lambda: self.track_notes(t, "oct_down")),
                       ("Keep notes in the scale of the Write page", lambda: self.track_notes(t, "scale")) if getattr(self.app, "write_scale", None) is not None and self.app.write_scale.get() != "Off" else False,
+                      None, ("Humanize timing (a little off the grid)", lambda: self.track_notes(t, "humanize")),
+                      ("Quantize (snap to the grid)", lambda: self.track_notes(t, "quantize")),
                       None, ("Clear all notes", lambda: self.track_notes(t, "clear"))]
         else:
             items += [("Clear all drum hits", lambda: self.track_notes(t, "clear"))]
@@ -784,6 +786,10 @@ class StudioPage:
             t.notes.clear()
             for row in t.pattern.values():
                 row[:] = [0] * len(row)
+        elif what == "humanize":
+            studio.humanize_notes(t, steps=self.p.steps)
+        elif what == "quantize":
+            studio.quantize_track(t)
         elif what == "scale":
             for n in t.notes:
                 n[1] = self.app.snap_to_scale(n[1])

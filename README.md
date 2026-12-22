@@ -138,7 +138,7 @@ public domain), and the optional song library is CC-BY 4.0 and credited. Full li
 ## Install
 
 Download the file for your computer from the Releases page:
-`FirstNote-Studio-macos.zip`, `FirstNote-Studio-windows.zip` or `FirstNote-Studio-linux.tar.gz`.
+`FirstNote-Studio-macos.zip`, `FirstNote-Studio-windows.zip` or `FirstNote-Studio-ubuntu.tar.gz` (from 0.17.0) or `FirstNote-Studio-linux.tar.gz`.
 No Java or Python needed.
 
 For MP3/M4A files, install ffmpeg once (Mac: `brew install ffmpeg`, Windows: `winget install ffmpeg`,
@@ -156,7 +156,9 @@ so your computer shows a warning the first time. The app is safe to open: its co
 
 **Windows** ("Windows protected your PC"): unzip `FirstNote-Studio-windows.zip`, double-click **FirstNote-Studio.exe**, click **More info**, then **Run anyway**.
 
-**Ubuntu and other Linux:** the Linux download is built and started on Ubuntu 24.04 for every version. Unpack the file (`tar -xzf FirstNote-Studio-linux.tar.gz`), then `chmod +x FirstNote-Studio` and run `./FirstNote-Studio`.
+**Ubuntu** (own download from 0.17.0, built and started on Ubuntu 24.04 for every version): unpack `FirstNote-Studio-ubuntu.tar.gz` (`tar -xzf FirstNote-Studio-ubuntu.tar.gz`), then `chmod +x FirstNote-Studio` and run `./FirstNote-Studio`.
+
+**Other Linux** (built on Ubuntu 22.04 to run on more systems): the same steps with `FirstNote-Studio-linux.tar.gz`.
 
 **Check your download is genuine (optional):** every release includes `SHA256SUMS.txt`, the fingerprint of each download.
 Put it next to your download and run `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` (Mac),

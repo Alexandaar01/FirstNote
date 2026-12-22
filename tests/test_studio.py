@@ -220,3 +220,15 @@ def test_denoise_effect_quiets_steady_noise_and_keeps_the_voice():
     assert abs(rms(out[voice]) - rms(y[voice])) < 1.0                           # the voice is as loud as before
     assert np.isfinite(out).all() and len(out) == len(y)
     assert rack.new_effect("denoise", "Nope")["type"] == "denoise"
+
+
+def test_humanize_moves_notes_a_little_and_quantize_puts_them_back():
+    p = studio.new_project()
+    t = p.tracks[0]
+    for step in (0, 4, 8, 12):
+        studio.toggle_note(t, step, 60, 2)
+    studio.humanize_notes(t, 0.2, seed=3, steps=p.steps)
+    starts = [n[0] for n in t.notes]
+    assert any(s != round(s) for s in starts) and all(abs(s - round(s)) <= 0.2 + 1e-9 for s in starts) and min(starts) >= 0
+    studio.quantize_track(t)
+    assert [n[0] for n in t.notes] == [0, 4, 8, 12]

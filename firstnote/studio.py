@@ -274,6 +274,22 @@ def transpose_notes(t, semitones, only=None):
     return moved
 
 
+def humanize_notes(t, amount=0.2, seed=None, steps=None):
+    """Nudge every note's start a little off the grid (up to `amount` of a step) so it sounds played, not clicked in."""
+    import random
+    rng = random.Random(seed)
+    for n in t.notes:
+        n[0] = _num(max(0.0, min((steps or 10 ** 6) - n[2], n[0] + rng.uniform(-amount, amount))))
+    t.notes.sort()
+
+
+def quantize_track(t):
+    """Snap every note's start to the nearest grid step (the opposite of humanize)."""
+    for n in t.notes:
+        n[0] = _num(round(n[0]))
+    t.notes.sort()
+
+
 def note_at(t, step, pitch):
     """The note that covers a grid cell, or None."""
     for n in t.notes:

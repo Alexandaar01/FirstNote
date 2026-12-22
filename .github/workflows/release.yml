@@ -59,8 +59,12 @@ jobs:
             asset: FirstNote-Studio-macos.zip
           - os: windows-latest
             asset: FirstNote-Studio-windows.zip
-          - os: ubuntu-latest
+          # Linux is built on the OLDEST Ubuntu we support (22.04), so the same file also runs on most other Linux computers.
+          - os: ubuntu-22.04
             asset: FirstNote-Studio-linux.tar.gz
+          # Ubuntu has its own build, made, tested and started on Ubuntu 24.04 LTS.
+          - os: ubuntu-24.04
+            asset: FirstNote-Studio-ubuntu.tar.gz
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

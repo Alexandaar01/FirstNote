@@ -256,6 +256,27 @@ SETUPS = {
     "Short pulse bass": (["bass", "short", "tight"], "pulse_sub/Short", {}, "Guitar - Clean shimmer"),
     "Low saw drone": (["world", "drone", "low"], "bowed_saw", {"octave": -1}, "Space - Dark cave"),
     "High lo-fi bells": (["keys", "lo-fi", "bell"], "lofi_keys", {"octave": 1}, "Keys - Dreamy EP"),
+    # ---- added in 0.26.0
+    "Tongue drum calm": (["world", "calm", "percussive"], "tongue_drum", {}, "Space - Dark cave"),
+    "Deep tongue drum": (["world", "calm", "low"], "tongue_drum/Deep", {}, "Keys - Dreamy EP"),
+    "Bright tongue drum": (["world", "bright", "percussive"], "tongue_drum/Bright", {}, "Guitar - Clean shimmer"),
+    "Choir ooh pad": (["voice", "choir", "pad"], "choir_ooh", {}, "Space - Dark cave"),
+    "Slow choir swell": (["voice", "choir", "slow"], "choir_ooh/Slow", {}, "Synth - Wide pad"),
+    "Wide choir": (["voice", "choir", "wide"], "choir_ooh/Wide", {}, "Synth - Wide pad"),
+    "Classic FM keys": (["keys", "fm", "retro"], "fm_epiano", {}, "Keys - Dreamy EP"),
+    "Soft FM keys": (["keys", "fm", "soft"], "fm_epiano/Soft", {}, "Guitar - Tape slap"),
+    "FM bell keys": (["keys", "fm", "bell"], "fm_epiano/Bell", {}, "Keys - Dreamy EP"),
+    "Sweeping lead": (["synth", "lead", "sweep"], "sweep_lead", {}, "Lead - Sweet flute"),
+    "Slow sweep lead": (["synth", "lead", "slow"], "sweep_lead/Slow", {}, "Synth - Wide pad"),
+    "Mono sweep lead": (["synth", "lead", "mono"], "sweep_lead/Mono", {}, "Guitar - Clean shimmer"),
+    "Rain chime shower": (["bells", "calm", "rain"], "rain_chimes", {}, "Space - Dark cave"),
+    "Short rain chimes": (["bells", "short"], "rain_chimes/Short", {}, "Keys - Dreamy EP"),
+    "Bright wind chimes": (["bells", "bright", "wind"], "rain_chimes/Bright", {"octave": 1}, "Synth - Wide pad"),
+    "Sub drone bed": (["pad", "drone", "low"], "sub_drone", {}, "Space - Dark cave"),
+    "Warm drone": (["pad", "drone", "warm"], "sub_drone/Warm", {}, "Synth - Wide pad"),
+    "Fast drone swell": (["pad", "drone", "swell"], "sub_drone/Fast", {}, "Synth - Wide pad"),
+    "Tongue drum arp": (["world", "arp", "percussive"], "tongue_drum", {"octave": 1}, "Guitar - Clean shimmer"),
+    "Airy choir high": (["voice", "choir", "high"], "choir_ooh", {"octave": 1}, "Space - Dark cave"),
 }
 
 MASTER = {

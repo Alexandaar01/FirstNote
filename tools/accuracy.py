@@ -62,7 +62,7 @@ def _rebuild(pitches_dur):
 
 
 RELATION_EXPECT = {"moved up a fifth": "7 semitones higher", "moved down a sixth": "9 semitones lower",
-                   "half the speed": "twice as slow"}
+                   "half the speed": "twice as slow", "a fourth lower and one and a half times as fast": "5 semitones lower"}
 
 
 # Copies where saying nothing is fine, but anything the app does say must be true (the key changes only halfway, the speed drifts)
@@ -120,6 +120,11 @@ def variants(notes, rng):
     half = len(base) // 2
     out["key change in the middle (second half a tone higher)"] = _rebuild([(p + (2 if i >= half else 0), d) for i, (p, d) in enumerate(base)])
     out["every long note played as two repeated notes"] = _rebuild([x for p, d in base for x in (((p, d / 2), (p, d / 2)) if d >= 1.9 * min(dd for _, dd in base) else ((p, d),))])
+    # harder ones (added in 0.26.0)
+    out["only the first half of the tune"] = _rebuild(base[:len(base) // 2 + 1])
+    out["only the last half of the tune"] = _rebuild(base[len(base) // 2 - 1:])
+    out["a fourth lower and one and a half times as fast"] = _rebuild([(p - 5, d / 1.5) for p, d in base])
+    out["every note ornamented with a quick note a step above"] = _rebuild([x for p, d in base for x in (((p + 2, d / 4), (p, d * 3 / 4)) if d >= 1.0 else ((p, d),))])
     return out
 
 

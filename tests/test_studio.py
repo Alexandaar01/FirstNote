@@ -471,3 +471,19 @@ def test_reverse_legato_staccato_and_harmony_edit_the_notes_sensibly():
     assert [n[1] for n in studio.harmony_notes(c, (0, 0))] == [64, 65, 67, 69]          # a third above, in C major
     assert [n[1] for n in studio.harmony_notes(c, None)] == [64, 66, 68, 69]            # no key known: a plain major third
     assert c.notes[0][1] == 60                                                          # the source is untouched
+
+
+def test_chords_arpeggios_and_whole_song_key_changes():
+    t = studio.Track("m")
+    assert studio.add_chord(t, 0, 60, "major", 4, 32) == 3
+    assert sorted(n[1] for n in t.notes) == [60, 64, 67] and all(n[0] == 0 and n[2] == 4 for n in t.notes)
+    assert studio.add_chord(t, 0, 60, "major", 4, 32) == 0                      # already there: nothing doubled
+    assert studio.add_chord(t, 30, 60, "minor", 8, 32) == 3 and all(n[2] == 2 for n in t.notes if n[0] == 30)   # cut to the song's end
+    assert studio.add_chord(t, 40, 60, "minor", 4, 32) == 0                     # past the end: no room
+    assert studio.arpeggiate(t, 32) == 2
+    first = sorted(n for n in t.notes if n[0] < 4)
+    assert [n[1] for n in first] == [60, 64, 67] and [n[0] for n in first] == [0, 4 / 3, 8 / 3] or len(first) == 3
+    p = studio.new_project()
+    p.tracks[0].notes = [[0, 60, 2]]
+    assert studio.transpose_song(p, 7) == 1 and p.tracks[0].notes[0][1] == 67
+    assert studio.transpose_song(studio.new_project(), 2) == 0

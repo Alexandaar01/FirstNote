@@ -344,6 +344,19 @@ NEW = {
                          vibrato=(5.0, 12, 0.3), presets={"Soft": dict(spectrum=[1, .2, .1, .05]), "Icy": dict(spectrum=[1, .6, .5, .4]), "Plain": dict(vibrato=None)}),
     "pulse_sub": _voice("Bass", "Pulse sub", 39, spectrum="pulse", pulse=0.35, floor=0.4, decay=5.0, attack=0.004, release=0.1, open=(1.0, 3, 0.1),
                         presets={"Wide": dict(pulse=0.5), "Thin": dict(pulse=0.2), "Short": dict(decay=9.0)}),
+    # ---- added in 0.26.0
+    "tongue_drum": _voice("World", "Tongue drum", 114, ratios=[1, 1.5, 2.0], spectrum=[1, .35, .15], decay=3.2, bright=0.3, floor=0.0, attack=0.002, release=0.5,
+                          presets={"Deep": dict(decay=2.2), "Bright": dict(spectrum=[1, .6, .3]), "Soft": dict(attack=0.01, spectrum=[1, .2, .05])}),
+    "choir_ooh": _voice("Voices", "Choir ooh", 53, spectrum="saw", floor=1.0, decay=0.0, attack=0.3, release=0.5, unison=[-8, 0, 8], formants=[(400, 120, 1.0), (800, 150, 0.6)],
+                        presets={"Slow": dict(attack=0.7), "Bright": dict(formants=[(500, 140, 1.0), (1500, 200, 0.7)]), "Wide": dict(unison=[-14, -5, 5, 14])}),
+    "fm_epiano": _voice("Keys", "FM electric piano", 5, ratios=[1, 2.0, 14.0], spectrum=[1, .5, .08], decay=2.2, bright=0.45, floor=0.0, attack=0.002, release=0.35,
+                        presets={"Soft": dict(spectrum=[1, .3, .03]), "Bell": dict(ratios=[1, 3.0, 14.0]), "Long": dict(decay=1.2)}),
+    "sweep_lead": _voice("Synth leads", "Sweep lead", 81, spectrum="saw", floor=1.0, decay=0.0, attack=0.02, release=0.2, open=(2.2, 3, 0.25), unison=[-5, 5],
+                         presets={"Slow": dict(open=(1.4, 3, 0.8)), "Bright": dict(open=(3.0, 5, 0.25)), "Mono": dict(unison=[])}),
+    "rain_chimes": _voice("Mallets", "Rain chimes", 14, ratios=[1, 2.9, 5.1, 8.3], spectrum=[1, .45, .3, .2], decay=0.6, bright=0.5, floor=0.0, attack=0.001, release=2.0,
+                          presets={"Short": dict(release=0.8), "Deep": dict(spectrum=[1, .25, .1, .05]), "Bright": dict(spectrum=[1, .7, .5, .35])}),
+    "sub_drone": _voice("Synth pads", "Sub drone", 89, spectrum=[1, .3, .08], floor=1.0, decay=0.0, attack=1.4, release=2.0, unison=[-4, 0, 4],
+                        presets={"Warm": dict(spectrum=[1, .5, .2]), "Fast": dict(attack=0.4), "Wide": dict(unison=[-10, -3, 3, 10])}),
 }
 
 # Sound groups, in the order the sound browser shows them.

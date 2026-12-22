@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -670,7 +670,7 @@ def test_sound_browser_picks_an_instrument_and_preset(app, monkeypatch):
     groups.selection_set(instruments.CATEGORIES.index("Mallets"))
     groups.event_generate("<<ListboxSelect>>")
     app.root.update()
-    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica", "Tuned cowbell", "Wind-up box", "Handbells", "Ice bells"]
+    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica", "Tuned cowbell", "Wind-up box", "Handbells", "Ice bells", "Rain chimes"]
     insts.selection_set(0)
     insts.event_generate("<<ListboxSelect>>")
     app.root.update()
@@ -1833,3 +1833,27 @@ def test_harmony_goes_on_a_new_track_with_one_undo(app):
     assert new.name.endswith("harmony") and len(new.notes) == 8 and new.notes[0][1] == 64
     texts = [i[0] for i in app.studio.roll_menu(types.SimpleNamespace(x=5, y=5)) if i]
     assert "Play the notes backwards" in texts and "Make the notes flow (each lasts until the next)" in texts
+
+
+def test_chord_menu_and_whole_song_key_change_in_the_studio(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    menu = page.roll_menu(types.SimpleNamespace(x=200, y=100))
+    chords = [i for i in menu if i and i[0].startswith("Add a chord on")]
+    assert chords and isinstance(chords[0][1], list) and len(chords[0][1]) == 5
+    undo = len(app.studio_undo)
+    chords[0][1][0][1]()
+    assert len(t.notes) == 3 and len(app.studio_undo) == undo + 1
+    before = sorted(n[1] for n in t.notes)
+    keys = [i for i in page.sections_menu(types.SimpleNamespace(x=200, y=5)) if i and i[0].startswith("Move the whole song")]
+    keys[0][1][0][1]()
+    assert sorted(n[1] for n in t.notes) == [p + 2 for p in before]
+    app.set_theme("forest")
+    app.show_page("settings")
+    app.root.update()
+    app.set_theme("dark")
+    page.popup = None
+    app.popup_menu(chords[0][1], types.SimpleNamespace(x_root=-2000, y_root=-2000))      # builds a real menu with a sub-menu without showing it

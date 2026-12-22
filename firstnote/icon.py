@@ -18,7 +18,7 @@ TILE_TOP, TILE_BOTTOM = (22, 28, 48), (7, 9, 17)
 # The mark (version 5, 0.25.0): a bold "F" that is also a note. Every part is an exact shape (capsules and a circle, joined with a smooth
 # blend), worked out for each pixel at the size you ask for, so edges are crisp and smooth at 16 px and at 1024 px alike.
 STEM = ((402.0, 268.0), (402.0, 716.0), 54.0)        # (from, to, half width)
-FLAG = ((452.0, 270.0), (752.0, 232.0), 54.0)       # the top arm, slanted like a note's flag
+FLAG = ((420.0, 268.0), (752.0, 232.0), 54.0)       # the top arm, slanted like a note's flag
 ARM = ((452.0, 470.0), (650.0, 440.0), 46.0)        # the middle arm
 HEAD = ((352.0, 716.0), 104.0)                       # the note head (a circle)
 BLEND = 36.0                                         # how softly the parts melt into each other

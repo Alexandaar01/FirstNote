@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.26.0: add chords, arpeggios, change the key of a whole song, a Forest look
+
+Right-click the piano roll to add a chord (major, minor, 7th, major 7th, sus4) or turn chords into arpeggios, move the whole song up or down a step or a fifth from the Parts strip menu, a deep-green Forest look, sub-menus in the right-click menus, 6 instruments and 44 presets (154 and 998 in all), and the icon's top corner smoothed. The accuracy test grew to 22 kinds of change (1,026 of 1,056 found, 0 false alarms of 90). The notes for 0.26.0 hold the full list.
+
 ## 0.25.0: a new smooth icon and logo, tap the tempo, add a harmony, the check finds tunes with repeated notes
 
 The icon and the in-app logo were redrawn from exact shapes for every size (no blur, sharp on Retina), tap the tempo (the word Tempo or the T key), add a harmony track, play notes backwards / flowing / short, bar numbers in the piano roll, 6 instruments and 44 presets (148 and 954 in all), and "Check my song" now finds copies with repeated notes (48 of 48; 24 before). The notes for 0.25.0 hold the full list.

@@ -574,7 +574,11 @@ class StudioPage:
         a = self.app
         switches = [("Loop the song: " + ("turn off" if getattr(a, "studio_loop", False) else "turn on"), lambda: self.switch("studio_loop", "Loop")),
                     ("Click (metronome) while playing: " + ("turn off" if getattr(a, "studio_click", False) else "turn on"), lambda: self.switch("studio_click", "Click"))]
-        items = [(f"Play from bar {bar + 1}", lambda: (self.stop(), self.play(bar)))] + switches + [None] + copies + [None] + items
+        keys = [("Move the whole song to another key", [("Up a step (2 semitones)", lambda: self.song_key(2)),
+                                                          ("Down a step (2 semitones)", lambda: self.song_key(-2)),
+                                                          ("Up a fifth (7 semitones)", lambda: self.song_key(7)),
+                                                          ("Down a fifth (7 semitones)", lambda: self.song_key(-7))])]
+        items = [(f"Play from bar {bar + 1}", lambda: (self.stop(), self.play(bar)))] + switches + [None] + copies + [None] + keys + [None] + items
         if here is not None:
             items += [None, (f"Remove '{here}' at bar {bar + 1}", lambda: self.section_edit("remove", bar))]
         if self.p.sections:
@@ -1054,6 +1058,9 @@ class StudioPage:
                           ("Note up an octave", lambda: self.note_edit(t, n, "oct_up")), ("Note down an octave", lambda: self.note_edit(t, n, "oct_down")),
                           ("Make note longer", lambda: self.note_edit(t, n, "longer")), ("Make note shorter", lambda: self.note_edit(t, n, "shorter")),
                           None]
+            if n is None and 0 <= s < steps and 0 <= r < ROWS:
+                name = studio.NOTE_NAMES[pitch % 12]
+                items += [(f"Add a chord on {name}", [(f"{name} {kind}", lambda kind=kind: self.add_chord(t, step, pitch, kind)) for kind in studio.CHORDS]), None]
             scale = getattr(self.app, "studio_scale", None)
             guess = studio.guess_key(t)
             items += [(f"Highlight the scale: {studio.NOTE_NAMES[guess[0]]} {'minor' if guess[1] else 'major'} (best guess)", lambda: self.set_scale(guess)) if guess else False,
@@ -1068,6 +1075,7 @@ class StudioPage:
                       ("Make the notes flow (each lasts until the next)", lambda: self.track_notes(t, "legato")),
                       ("Make the notes short and detached", lambda: self.track_notes(t, "staccato")),
                       ("Add a harmony on a new track (a third above)", self.add_harmony),
+                      ("Turn chords into an arpeggio (notes one after another)", lambda: self.track_notes(t, "arpeggio")),
                       None, ("Clear all notes", lambda: self.track_notes(t, "clear"))]
         else:
             items += [("Clear all drum hits", lambda: self.track_notes(t, "clear"))]
@@ -1163,6 +1171,9 @@ class StudioPage:
             studio.humanize_notes(t, steps=self.p.steps)
         elif what == "quantize":
             studio.quantize_track(t)
+        elif what == "arpeggio":
+            n = studio.arpeggiate(t, self.p.steps)
+            self.app.set_status(f"Turned {n} chord{'s' if n != 1 else ''} into arpeggios." if n else "There are no chords (three or more notes at the same moment) to turn into arpeggios.")
         elif what == "reverse":
             studio.reverse_notes(t, self.p.steps)
         elif what in ("legato", "staccato"):
@@ -1172,6 +1183,26 @@ class StudioPage:
                 n[1] = self.app.snap_to_scale(n[1])
         else:
             studio.transpose_notes(t, {"up": 1, "down": -1, "oct_up": 12, "oct_down": -12}[what])
+        self.draw()
+
+    def add_chord(self, t, step, pitch, kind):
+        self.edit()
+        n = studio.add_chord(t, step, pitch, kind, self.app.studio_len.get() if self.app.studio_len.get() > 1 else 4, self.p.steps)
+        if not n:
+            self.app.studio_undo.pop()
+            self.app.set_status("There is no room for that chord there.")
+            return
+        self.app.set_status(f"Added a {studio.NOTE_NAMES[pitch % 12]} {kind} chord ({n} notes). Click a note to remove it.")
+        self.draw()
+
+    def song_key(self, semitones):
+        self.edit()
+        n = studio.transpose_song(self.p, semitones)
+        if not n:
+            self.app.studio_undo.pop()
+            self.app.set_status("There are no notes to move yet.")
+            return
+        self.app.set_status(f"Moved {n} track{'s' if n != 1 else ''} {'up' if semitones > 0 else 'down'} {abs(semitones)} semitone{'s' if abs(semitones) != 1 else ''}. Drums stay as they are.")
         self.draw()
 
     def add_harmony(self):

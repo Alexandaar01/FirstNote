@@ -373,6 +373,55 @@ def humanize_notes(t, amount=0.2, seed=None, steps=None):
     t.notes.sort()
 
 
+CHORDS = {"major": (0, 4, 7), "minor": (0, 3, 7), "7th": (0, 4, 7, 10), "major 7th": (0, 4, 7, 11), "sus4": (0, 5, 7)}
+
+
+def add_chord(t, step, root, kind="major", length=4, steps=None):
+    """Put a chord on a melody track: notes starting together at `step` on top of the `root` pitch. Notes that would land on a note that is
+    already there (or past the end of the song) are skipped. Returns how many notes were added."""
+    added = 0
+    for k in CHORDS[kind]:
+        pitch = root + k
+        if not 0 <= pitch <= 127 or any(n[1] == pitch and n[0] - 1e-6 <= step < n[0] + n[2] - 1e-6 for n in t.notes):
+            continue
+        ln = length if steps is None else min(length, steps - step)
+        if ln <= 0:
+            continue
+        toggle_note(t, step, pitch, ln)
+        added += 1
+    return added
+
+
+def arpeggiate(t, steps):
+    """Turn each chord (three or more notes that start together) into an arpeggio: its notes one after another, low to high, filling the chord's length.
+    Returns how many chords were changed."""
+    groups = {}
+    for n in t.notes:
+        groups.setdefault(n[0], []).append(n)
+    changed = 0
+    for start, g in sorted(groups.items()):
+        if len(g) < 3:
+            continue
+        g.sort(key=lambda n: n[1])
+        each = max(0.25, g[0][2] / len(g))
+        for k, n in enumerate(g):
+            n[0] = _num(min(steps - 0.25, start + k * each))
+            n[2] = _num(each)
+        changed += 1
+    t.notes.sort()
+    return changed
+
+
+def transpose_song(p, semitones):
+    """Move every melody track of the song up or down. Returns how many tracks moved (notes stay between pitch 0 and 127)."""
+    moved = 0
+    for t in p.tracks:
+        if t.kind == "melody" and t.notes:
+            transpose_notes(t, semitones)
+            moved += 1
+    return moved
+
+
 def reverse_notes(t, steps):
     """Play the melody backwards: every note moves to the mirror place inside the song (`steps` long), keeping its pitch and length."""
     for n in t.notes:

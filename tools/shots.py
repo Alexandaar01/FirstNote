@@ -248,6 +248,16 @@ while time.time() < end:
     time.sleep(0.02)
 shot("midnight", root)
 
+# the Forest look (0.26.0)
+app.set_theme("forest")
+app.studio_selected = 0
+app.show_page("studio")
+end = time.time() + 0.8
+while time.time() < end:
+    root.update()
+    time.sleep(0.02)
+shot("forest", root)
+
 # the scale highlight (0.24.0): the notes of the key stay light, the others sink into the dark
 app.set_theme("dark")
 app.studio_selected = 0

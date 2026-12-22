@@ -136,7 +136,8 @@ def step():
             menu = studio_page.track_menu(rnd.randrange(len(app.project.tracks)))
         else:
             menu = studio_page.roll_menu(types.SimpleNamespace(x=rnd.randrange(0, 900), y=rnd.randrange(0, 600)))
-        acts = [i for i in menu if i and not i[0].startswith(("Rename", "Delete track"))]
+        flat = [j for i in menu if i for j in (i[1] if isinstance(i[1], list) else [i])]            # sub-menus (chords) count too
+        acts = [i for i in flat if i and not i[0].startswith(("Rename", "Delete track"))]
         if acts:
             rnd.choice(acts)[1]()
         if rnd.random() < 0.15:
@@ -144,7 +145,7 @@ def step():
             app.show_page("studio")
         if rnd.random() < 0.25 and getattr(app.studio, "sections", None) is not None:      # the named parts strip, and longer songs
             sev = types.SimpleNamespace(x=rnd.randrange(0, 1000), y=5, x_root=0, y_root=0)
-            sacts = [i for i in app.studio.sections_menu(sev) if i and not i[0].startswith(("Name it", "Play from"))]
+            sacts = [j for i in app.studio.sections_menu(sev) if i for j in (i[1] if isinstance(i[1], list) else [i]) if not j[0].startswith(("Name it", "Play from"))]
             rnd.choice(sacts)[1]()
             if rnd.random() < 0.3:
                 from firstnote import studio as studio_mod
@@ -175,7 +176,7 @@ def step():
     elif r < 0.96:
         root.geometry(f"{rnd.choice([1040, 1100, 1300])}x{rnd.choice([740, 800, 900])}")
     else:
-        app.set_theme(rnd.choice(["dark", "studio", "midnight", "light"]))
+        app.set_theme(rnd.choice(["dark", "studio", "midnight", "forest", "light"]))
     root.update()
 
 

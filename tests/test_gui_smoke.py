@@ -1735,3 +1735,30 @@ def test_song_overview_shows_long_songs_and_clicking_it_jumps(app):
     assert [16 * 21, 60, 2] not in app.studio.p.tracks[0].notes
     app.project.bars = 2
     app.studio_page_start = 0
+
+
+def test_loop_and_click_change_what_is_played_and_show_on_the_parts_strip(app, monkeypatch):
+    played = []
+    monkeypatch.setattr("firstnote.notation.play_samples", lambda y, *a, **k: played.append(y.copy()))
+    app.show_page("studio")
+    app.root.update()
+    studio.toggle_note(app.project.tracks[0], 0, 60, 4)
+    s = app.studio
+    s.play()
+    s.stop()
+    plain = played[0]
+    labels = [i[0] for i in s.sections_menu(types.SimpleNamespace(x=200, y=5)) if i]
+    assert any(x.startswith("Loop the song") for x in labels) and any(x.startswith("Click (metronome)") for x in labels)
+    s.switch("studio_click", "Click")
+    s.play()
+    s.stop()
+    assert len(played[1]) == len(plain) and abs(played[1] - plain).max() > 0.05      # same length, a click added
+    s.switch("studio_click", "Click")
+    s.switch("studio_loop", "Loop")
+    s.play()
+    assert s.loop_len and len(played[2]) > 3 * len(plain)                              # the song repeated many times
+    s.stop()
+    s.app.root.update()
+    texts = [s.sections.itemcget(i, "text") for i in s.sections.find_all() if s.sections.type(i) == "text"]
+    assert any("LOOP" in t for t in texts)
+    s.switch("studio_loop", "Loop")

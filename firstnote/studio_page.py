@@ -63,6 +63,7 @@ class StudioPage:
             app.studio_len = tk.IntVar(value=1)
         self.play_started = None
         self.play_len = 0.0
+        self.loop_len = None
 
     # ---- small helpers ----
 
@@ -544,6 +545,9 @@ class StudioPage:
             x = x0 + i * 16 * sw
             cv.create_line(x, SECT_H - 7, x, SECT_H, fill=c["muted"])
             cv.create_text(x + 3, SECT_H - 3, text=str(first + i + 1), anchor="sw", fill=c["muted"], font=a.f_small) if not any(first + i == b for b, _ in p.sections) else None
+        tags = [t for t, on in (("LOOP", getattr(a, "studio_loop", False)), ("CLICK", getattr(a, "studio_click", False))) if on]
+        if tags:
+            cv.create_text(w - 8, SECT_H / 2, text="  ".join(tags), anchor="e", fill=c["accent"], font=a.f_small)
         if not p.sections:
             cv.create_text(x0 + 10, SECT_H / 2, text="Click here to name a part of the song (Intro, Verse, Chorus...)", anchor="w", fill=c["muted"], font=a.f_small)
 
@@ -560,12 +564,21 @@ class StudioPage:
                   (f"Fill the rest of the song with bar {bar + 1}", lambda: self.copy_edit(bar, 1, "fill"))]
         if part is not None:
             copies.insert(0, (f"Repeat '{part[2]}' (bars {part[0] + 1} to {part[1]}) right after it", lambda: self.copy_edit(part[0], part[1] - part[0], part[1])))
-        items = [(f"Play from bar {bar + 1}", lambda: (self.stop(), self.play(bar))), None] + copies + [None] + items
+        a = self.app
+        switches = [("Loop the song: " + ("turn off" if getattr(a, "studio_loop", False) else "turn on"), lambda: self.switch("studio_loop", "Loop")),
+                    ("Click (metronome) while playing: " + ("turn off" if getattr(a, "studio_click", False) else "turn on"), lambda: self.switch("studio_click", "Click"))]
+        items = [(f"Play from bar {bar + 1}", lambda: (self.stop(), self.play(bar)))] + switches + [None] + copies + [None] + items
         if here is not None:
             items += [None, (f"Remove '{here}' at bar {bar + 1}", lambda: self.section_edit("remove", bar))]
         if self.p.sections:
             items += [None, ("Remove all parts", lambda: self.section_edit("clear", bar))]
         return items
+
+    def switch(self, name, label):
+        a = self.app
+        setattr(a, name, not getattr(a, name, False))
+        a.set_status(f"{label} is {'on' if getattr(a, name) else 'off'}. It starts with the next Play.")
+        self.draw_sections()
 
     def copy_edit(self, first, count, dest):
         self.edit()
@@ -1409,10 +1422,23 @@ class StudioPage:
         self.set_tempo()
         stems = []
         y = studio.render_stereo(self.p, stems=stems)
-        skip = int(max(0, min(from_bar, self.p.bars - 1)) * 16 * self.p.step_seconds * studio.SR)
-        play_samples(y[skip:] if skip else y)
+        loop = getattr(a, "studio_loop", False)
         self.levels = studio.loudness_curve(y.mean(axis=1))
         self.stem_levels = {id(t): studio.loudness_curve(x) for t, x in stems}
+        self.loop_len = None
+        if loop:                                                     # the song again and again, without its reverb tail, for up to three minutes
+            import numpy as np
+            one = int(self.p.bars * 16 * self.p.step_seconds * studio.SR)
+            y = y[:one]
+            self.loop_len = len(y) / studio.SR
+            y = np.tile(y, (max(2, min(60, int(180 * studio.SR // max(1, len(y))))), 1))
+        if getattr(a, "studio_click", False):                        # a metronome under the song: a louder click on the first beat of each bar
+            from . import record
+            click = record.click_track(self.p.bpm, len(y) / studio.SR, 0, 4, studio.SR)[:len(y)]
+            y = y.copy()
+            y[:len(click)] += (click * 0.5)[:, None]
+        skip = int(max(0, min(from_bar, self.p.bars - 1)) * 16 * self.p.step_seconds * studio.SR)
+        play_samples(y[skip:] if skip else y)
         self.play_started = time.time() - skip / studio.SR              # the counters and meters keep the whole song's time
         self.play_len = len(y) / studio.SR
         self.tick()
@@ -1452,6 +1478,8 @@ class StudioPage:
         if now > self.play_len:
             self.stop()
             return
+        if getattr(self, "loop_len", None):
+            now %= self.loop_len                                    # looping: the counters start over with each round
         whole = now / self.p.step_seconds
         lv = getattr(self, "levels", None)
         if lv is not None and len(lv):

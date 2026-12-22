@@ -281,7 +281,11 @@ def test_colour_schemes_apply_live_and_are_remembered(app):
     app.root.update()
     app.set_palette("sunset")
     assert app.c["accent"] == settings.PALETTES["sunset"][1] and settings.load()["palette"] == "sunset"
-    assert app.header_icon is not None and app.root._icon_image.width() == 256
+    if sys.platform == "darwin":                            # a Mac draws the logo with vector lines, others use a picture made at its size
+        assert app.header_icon is None and app.header.find_withtag("logo")
+    else:
+        assert app.header_icon is not None
+    assert app.root._icon_image.width() == 256
     app.prefs.update(custom_accent="#112233", custom_accent2="#445566")
     app.set_palette("custom")
     assert app.c["accent"] == "#112233"
@@ -1239,3 +1243,12 @@ def test_results_show_a_match_timeline_and_a_same_rhythm_section(app):
     assert any("Same rhythm, different notes" in t for t in texts)
     canvases = [w for w in app.results.winfo_children() if w.winfo_class() == "Canvas"]
     assert canvases and canvases[0].find_all()                      # the strip was drawn
+
+
+def test_vector_logo_draws_on_any_canvas_in_the_chosen_colours(app):
+    from firstnote import logo
+    cv = tk.Canvas(app.root, width=120, height=120)
+    logo.draw(cv, 4, 4, 100, "#2ee6a8", "#5b8cff")
+    items = cv.find_withtag("logo")
+    assert len(items) >= 1 + 2 * len(logo.SHAPES)                        # the tile, then each shape and its shadow
+    assert "#" in cv.itemcget(items[-1], "fill")

@@ -1489,3 +1489,13 @@ def test_track_list_is_not_cut_off_when_a_short_recording_track_is_picked(app):
         time.sleep(0.02)
     card = app.studio.left.winfo_children()[0]
     assert app.studio.left.winfo_height() >= card.winfo_reqheight() - 2, "the track list was clipped by the short editor"
+
+
+def test_a_stale_bar_page_after_the_song_gets_shorter_does_not_break_drawing(app):
+    app.show_page("studio")
+    app.studio_page_start = 6                                   # looking at bar 7 of an 8-bar song...
+    app.project.bars = 2                                        # ...then a 2-bar song replaces it
+    app.studio.draw()
+    app.root.update()
+    assert app.studio_page_start == 0
+    app.project_dirty = False

@@ -448,7 +448,9 @@ class StudioPage:
 
     def geometry(self):
         a, p = self.app, self.p
-        steps = min(self.view, p.bars - a.studio_page_start) * 16
+        if a.studio_page_start >= p.bars:                     # a song with fewer bars was opened or picked: go back to its start
+            a.studio_page_start = 0
+        steps = max(1, min(self.view, p.bars - a.studio_page_start)) * 16
         w = max(self.canvas.winfo_width(), 200)
         kw = PAD_KEY_W if self.track().kind == "drums" else KEY_W
         return steps, kw, (w - kw - 2) / steps

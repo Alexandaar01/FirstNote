@@ -6,6 +6,7 @@ Newest and still-open items first. This file is made from `docs/known-issues.jso
 
 | Version | System | What went wrong | Status | Fixed in |
 |---|---|---|---|---|
+| 0.17.0 and older | Linux | In the Studio, if you were looking at a later page of bars and then opened or started a song with fewer bars, an error box could appear (Copy error details). Nothing was lost and the app kept running. Found by the random-click test on Linux; the code is the same on every system, so it may also have happened on a Mac or Windows. | Fixed | 0.18.0 |
 | 0.16.0 | Linux | In the Studio, picking a recording (audio) track could cut off the track list on the left so the tracks under the first one were hidden until you picked a note track again. Found while taking screenshots on Linux; the layout is the same on every system, so it probably affected older versions too. | Fixed | 0.17.0 |
 | 0.14.1 | Mac | In the Presets window the list's slim scrollbar stays visible at full height when there is nothing to scroll (for example under Favourites). Only the look is affected. Seen on a Mac (not checked on Windows or Linux). | Fixed | 0.15.1 |
 | 0.14.0 (test version, never made public) | Mac | In the Auto-tune pitch graph the "grey: as sung" label can sit on top of the highest note line. Only the look is affected. Found by the Mac check before release. | Fixed before release | 0.14.1 |

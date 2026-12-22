@@ -1252,3 +1252,80 @@ def test_vector_logo_draws_on_any_canvas_in_the_chosen_colours(app):
     items = cv.find_withtag("logo")
     assert len(items) >= 1 + 2 * len(logo.SHAPES)                        # the tile, then each shape and its shadow
     assert "#" in cv.itemcget(items[-1], "fill")
+
+
+def test_right_click_menus_on_tracks_and_the_roll_do_their_jobs(app, monkeypatch):
+    from firstnote import studio
+    app.show_page("studio")
+    page = app.studio
+    p = app.project
+    n_tracks = len(p.tracks)
+    acts = lambda menu: {i[0]: i[1] for i in menu if i}
+    texts = [i[0] for i in page.track_menu(0) if i]
+    assert "Rename..." in texts and "Duplicate track" in texts and "Choose sound..." in texts and "Move down" in texts and "Move up" not in texts
+    drum_k = [i for i, t in enumerate(p.tracks) if t.kind == "drums"][0]
+    assert "Duplicate track" not in [i[0] for i in page.track_menu(drum_k) if i]
+    acts(page.track_menu(0))["Duplicate track"]()
+    app.root.update()
+    assert len(app.project.tracks) == n_tracks + 1
+    acts(app.studio.track_menu(1))["Mute"]()
+    assert app.project.tracks[1].mute
+    app.studio.undo()                                   # every menu action can be undone
+    app.studio.undo()
+    assert len(app.project.tracks) == n_tracks and not app.project.tracks[0].mute
+    # an audio track gets the recording tools
+    import numpy as np
+    t = studio.add_track(app.project, "audio", "Take", audio=(0.05 * np.sin(np.arange(22050) * 0.07)).astype("float32"))
+    app.studio_selected = len(app.project.tracks) - 1
+    app.show_page("studio")
+    labels = [i[0] for i in app.studio.track_menu(len(app.project.tracks) - 1) if i]
+    assert any(x.startswith("Denoise") for x in labels) and any(x.startswith("Normalize") for x in labels)
+    acts(app.studio.track_menu(len(app.project.tracks) - 1))[[x for x in labels if x.startswith("Denoise")][0]]()
+    assert app.project.tracks[-1].rack[0]["type"] == "denoise"
+    # right-clicking the roll
+    app.studio_selected = 0
+    app.show_page("studio")
+    pg = app.studio
+    tr = pg.track()
+    studio.toggle_note(tr, 0, 60, 2)
+    items = [i[0] for i in pg.roll_menu(types.SimpleNamespace(x=0, y=0)) if i]
+    assert "Clear all notes" in items and "Delete note" not in items
+    studio_page_mod = sys.modules["firstnote.studio_page"]
+    steps, x0, sw = pg.geometry()
+    r = studio_page_mod.ROWS - 1 - (60 - app.studio_low)
+    ev = types.SimpleNamespace(x=x0 + sw * 0.5, y=r * studio_page_mod.ROW_H + 3)
+    names = [i[0] for i in pg.roll_menu(ev) if i]
+    assert "Delete note" in names
+    acts(pg.roll_menu(ev))["Note up an octave"]()
+    assert tr.notes[0][1] == 72
+    assert studio_page_mod.clean_menu([None, False, ("a", 1), None, None, ("b", 2), None]) == [("a", 1), None, ("b", 2)]
+
+
+def test_inspector_shows_the_picked_track_and_adds_effects(app):
+    from firstnote import rack, studio
+    app.root.geometry("1300x800")
+    app.root.update()
+    app.show_page("studio")
+    app.studio.toggle_inspector()
+    app.root.update()
+    page = app.studio
+    assert page.inspector_box is not None
+    names = texts_on_screen(page.inspector_box)
+    assert "INSPECTOR" in names and app.project.tracks[0].name in names and "+ Add effect" in names
+    page.add_effect(app.project.tracks[0], "denoise")
+    app.root.update()
+    assert app.project.tracks[0].rack[-1]["type"] == "denoise"
+    assert "Denoise" in texts_on_screen(app.studio.inspector_box)
+    app.studio.undo()
+    assert not any(e["type"] == "denoise" for e in app.project.tracks[0].rack)
+    app.studio.toggle_inspector()                           # and it can be put away again
+    assert app.studio.inspector_box is None
+
+
+def test_inspector_does_not_open_in_a_narrow_window(app):
+    app.root.geometry("1050x760")
+    app.root.update()
+    app.show_page("studio")
+    app.studio.toggle_inspector()
+    app.root.update()
+    assert app.studio.inspector_box is None and "wider" in app.status_text.get()

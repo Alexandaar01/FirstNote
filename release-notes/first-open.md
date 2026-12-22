@@ -9,7 +9,7 @@ FirstNote Studio is free and open source. We haven't paid Apple or Microsoft for
 
 **Windows** ("Windows protected your PC"): unzip `FirstNote-Studio-windows.zip`, double-click **FirstNote-Studio.exe**, click **More info**, then **Run anyway**.
 
-**Linux:** unpack `FirstNote-Studio-linux.tar.gz` (`tar -xzf FirstNote-Studio-linux.tar.gz`), then run `chmod +x FirstNote-Studio` and `./FirstNote-Studio`.
+**Ubuntu and other Linux:** the Linux download (`FirstNote-Studio-linux.tar.gz`) is built and started on GitHub's Ubuntu computers (Ubuntu 24.04 LTS) for every version, so it is the Ubuntu download. Unpack it (`tar -xzf FirstNote-Studio-linux.tar.gz`), then run `chmod +x FirstNote-Studio` and `./FirstNote-Studio`. For sound, Ubuntu already has `paplay` (PulseAudio or PipeWire); if you hear nothing, run `sudo apt install pulseaudio-utils`. Opening MP3, M4A or FLAC files needs ffmpeg (`sudo apt install ffmpeg`).
 
 **Check your download is genuine (optional):** every release has a `SHA256SUMS.txt` file. Put it next to your download and run `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` (Mac), `sha256sum -c SHA256SUMS.txt --ignore-missing` (Linux), or on Windows run `certutil -hashfile FirstNote-Studio-windows.zip SHA256` and compare the result with the line in that file. If they match, the file is exactly what we published.
 

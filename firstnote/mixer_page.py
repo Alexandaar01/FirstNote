@@ -48,6 +48,7 @@ class MixerView:
             sound.pack()
             for w in (strip, name, sound):
                 w.bind("<Button-1>", lambda e, k=i: page.select(k))
+                a.bind_context(w, lambda e, k=i: page.track_menu(k))
             n = len(rack.active(t.rack))
             self.small_button(strip, "Rack" + (f" ({n})" if n else ""), lambda tr=t: page.open_rack(tr)).pack(pady=(8, 6))
             body = tk.Frame(strip, bg=strip["bg"])

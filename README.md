@@ -156,7 +156,7 @@ so your computer shows a warning the first time. The app is safe to open: its co
 
 **Windows** ("Windows protected your PC"): unzip `FirstNote-Studio-windows.zip`, double-click **FirstNote-Studio.exe**, click **More info**, then **Run anyway**.
 
-**Linux:** unpack the file (`tar -xzf FirstNote-Studio-linux.tar.gz`), then `chmod +x FirstNote-Studio` and run `./FirstNote-Studio`.
+**Ubuntu and other Linux:** the Linux download is built and started on Ubuntu 24.04 for every version. Unpack the file (`tar -xzf FirstNote-Studio-linux.tar.gz`), then `chmod +x FirstNote-Studio` and run `./FirstNote-Studio`.
 
 **Check your download is genuine (optional):** every release includes `SHA256SUMS.txt`, the fingerprint of each download.
 Put it next to your download and run `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` (Mac),

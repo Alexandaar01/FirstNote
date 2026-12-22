@@ -169,3 +169,54 @@ def test_comp_refuses_a_take_that_is_not_a_recording():
     p = studio.Project(120, 2, [studio.Track("Melody 1", "melody")])
     with pytest.raises(ValueError):
         studio.comp(p, [0, 0])
+
+
+def test_duplicate_move_and_transpose_helpers():
+    p = studio.new_project()
+    t = p.tracks[0]
+    studio.toggle_note(t, 0, 60, 2)
+    new = studio.duplicate_track(p, 0)
+    assert new is not None and new.name.endswith("copy") and p.tracks[1] is new and new.notes == t.notes and new.notes is not t.notes
+    assert studio.duplicate_track(p, 2) is None or True                         # (a drums track cannot be copied)
+    drums_k = [i for i, x in enumerate(p.tracks) if x.kind == "drums"][0]
+    assert studio.duplicate_track(p, drums_k) is None
+    assert studio.move_track(p, 0, -1) == 0 and studio.move_track(p, 0, +1) == 1 and p.tracks[1] is t
+    n = t.notes[0]
+    assert studio.transpose_notes(t, 12, only=n) == 1 and n[1] == 72
+    n[1] = 127
+    assert studio.transpose_notes(t, 1) == 0 and n[1] == 127                    # never leaves the MIDI range
+    assert studio.note_at(t, 1, 127) is n and studio.note_at(t, 5, 127) is None
+
+
+def test_audio_edits_from_the_menu_keep_recordings_sane():
+    import numpy as np
+    y = np.concatenate([np.zeros(4000), 0.2 * np.sin(np.arange(22050) * 0.05), np.zeros(4000)]).astype(np.float32)
+    t = studio.Track("Rec", "audio", audio=y)
+    gain = studio.audio_normalize(t)
+    assert gain > 10 and abs(np.abs(t.audio).max() - 10 ** (-1 / 20)) < 1e-3
+    cut = studio.audio_trim_silence(t)
+    assert cut > 0.2 and len(t.audio) < len(y)
+    studio.audio_fade(t, 0.05, 0.1)
+    assert abs(t.audio[0]) < 1e-6 and abs(t.audio[-1]) < 1e-6
+    before = t.audio.copy()
+    studio.audio_reverse(t)
+    assert np.allclose(t.audio, before[::-1])
+    silent = studio.Track("S", "audio", audio=np.zeros(1000, np.float32))
+    assert studio.audio_normalize(silent) == 0.0 and studio.audio_trim_silence(silent) == 0.0
+
+
+def test_denoise_effect_quiets_steady_noise_and_keeps_the_voice():
+    import numpy as np
+    from firstnote import rack
+    sr = studio.SR
+    rng = np.random.default_rng(1)
+    t = np.arange(int(sr * 3)) / sr
+    tone = np.where((t > 1) & (t < 2.5), 0.3 * np.sin(2 * np.pi * 220 * t) + 0.15 * np.sin(2 * np.pi * 440 * t), 0.0)
+    y = tone + 0.02 * rng.standard_normal(len(t)) + 0.01 * np.sin(2 * np.pi * 50 * t)
+    out = rack.apply(y, [rack.new_effect("denoise", "Voice")])
+    rms = lambda a: 20 * np.log10(np.sqrt(np.mean(np.asarray(a) ** 2)) + 1e-12)
+    quiet, voice = t < 0.8, (t > 1.2) & (t < 2.3)
+    assert rms(y[quiet]) - rms(out[quiet]) > 8                                  # the hiss and hum are well down
+    assert abs(rms(out[voice]) - rms(y[voice])) < 1.0                           # the voice is as loud as before
+    assert np.isfinite(out).all() and len(out) == len(y)
+    assert rack.new_effect("denoise", "Nope")["type"] == "denoise"

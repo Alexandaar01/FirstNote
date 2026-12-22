@@ -242,6 +242,88 @@ def copy_project(p):
                                    for t in p.tracks], p.swing, copy_rack(p.master))
 
 
+# ---- things the right-click menus do (all return plain results; the page handles undo and redraw) ----
+
+def duplicate_track(p, k):
+    """Put a copy of track k right after it. Returns the new track, or None if the song is full or it is the drums track."""
+    t = p.tracks[k]
+    if len(p.tracks) >= MAX_TRACKS or t.kind == "drums":
+        return None
+    new = copy_project(Project(p.bpm, p.bars, [t])).tracks[0]
+    new.name = f"{t.name} copy"
+    p.tracks.insert(k + 1, new)
+    return new
+
+
+def move_track(p, k, delta):
+    """Move track k up (-1) or down (+1) in the list. Returns its new index (or k if it cannot move)."""
+    j = k + delta
+    if not 0 <= j < len(p.tracks):
+        return k
+    p.tracks[k], p.tracks[j] = p.tracks[j], p.tracks[k]
+    return j
+
+
+def transpose_notes(t, semitones, only=None):
+    """Move notes up or down (all of the track's, or just the one in `only`). Stays inside the 0..127 MIDI range; returns how many moved."""
+    moved = 0
+    for n in ([only] if only is not None else t.notes):
+        if 0 <= n[1] + semitones <= 127:
+            n[1] += semitones
+            moved += 1
+    return moved
+
+
+def note_at(t, step, pitch):
+    """The note that covers a grid cell, or None."""
+    for n in t.notes:
+        if n[1] == pitch and n[0] - 1e-6 <= step < n[0] + n[2] - 1e-6:
+            return n
+    return None
+
+
+def audio_normalize(t, peak_db=-1.0):
+    """Make a recording as loud as it can be without clipping (peak at peak_db). Returns the gain used in dB (0 for silence)."""
+    import numpy as np
+    y = np.asarray(t.audio, np.float64)
+    top = float(np.abs(y).max()) if len(y) else 0.0
+    if top < 1e-6:
+        return 0.0
+    gain = 10 ** (peak_db / 20) / top
+    t.audio = (y * gain).astype(np.float32)
+    return 20 * float(np.log10(gain))
+
+
+def audio_reverse(t):
+    import numpy as np
+    t.audio = np.ascontiguousarray(np.asarray(t.audio)[::-1])
+
+
+def audio_fade(t, fade_in=0.05, fade_out=0.15, sr=SR):
+    """A short fade at the start and a longer one at the end (stops clicks and abrupt endings)."""
+    import numpy as np
+    y = np.asarray(t.audio, np.float64).copy()
+    a, b = min(len(y), int(fade_in * sr)), min(len(y), int(fade_out * sr))
+    if a:
+        y[:a] *= np.linspace(0, 1, a)
+    if b:
+        y[len(y) - b:] *= np.linspace(1, 0, b)
+    t.audio = y.astype(np.float32)
+
+
+def audio_trim_silence(t, threshold_db=-50.0, sr=SR):
+    """Cut quiet stretches off the start and end of a recording. Returns how many seconds were removed."""
+    import numpy as np
+    y = np.asarray(t.audio, np.float64)
+    loud = np.flatnonzero(np.abs(y) > 10 ** (threshold_db / 20))
+    if not len(loud):
+        return 0.0
+    pad = int(0.02 * sr)
+    lo, hi = max(0, loud[0] - pad), min(len(y), loud[-1] + pad)
+    t.audio = y[lo:hi].astype(np.float32)
+    return (len(y) - (hi - lo)) / sr
+
+
 def copy_rack(r):
     return [{"type": e["type"], "on": e["on"], "p": dict(e["p"])} for e in r]
 

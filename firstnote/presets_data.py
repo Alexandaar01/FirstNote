@@ -17,6 +17,9 @@ def fx(etype, preset=None, **over):
 # name: (tags, [effects])   -- a chain runs from left to right
 CHAINS = {
     # ---- vocals
+    "Vocal - Voice cleaner": (["vocal", "clean", "noise", "podcast", "denoise"], [fx("denoise", "Voice"), fx("eq", "Cut the mud"), fx("deesser", "Gentle"), fx("compressor", "Vocal"), fx("gate", "Tidy")]),
+    "Vocal - Noisy room rescue": (["vocal", "noise", "denoise", "rescue"], [fx("denoise", "Heavy"), fx("eq", "Vocal presence"), fx("compressor", "Vocal"), fx("deesser")]),
+    "Guitar - Hum remover": (["guitar", "noise", "denoise", "clean"], [fx("denoise", "Light"), fx("eq", "Cut the mud")]),
     "Vocal - Clean pop": (["vocal", "pop", "clean"], [fx("gate", "Tidy"), fx("eq", "Vocal presence"), fx("compressor", "Vocal"), fx("deesser"), fx("reverb", "Vocal plate")]),
     "Vocal - Warm and close": (["vocal", "warm", "intimate"], [fx("eq", "Warm"), fx("compressor", "Gentle", makeup=3), fx("deesser", "Gentle"), fx("reverb", "Small room", mix=0.12)]),
     "Vocal - Rap tight": (["vocal", "hip hop", "rap", "tight"], [fx("gate", "Tidy"), fx("eq", "Cut the mud"), fx("compressor", "Punch", ratio=6, makeup=6), fx("deesser"), fx("echo", "Slap", mix=0.15)]),

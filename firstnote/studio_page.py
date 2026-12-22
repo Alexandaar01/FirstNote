@@ -25,6 +25,24 @@ def track_color(i):
     return TRACK_COLORS[i % len(TRACK_COLORS)]
 
 
+INSPECTOR_W = 230               # the side panel about the picked track
+INSPECTOR_MIN_WINDOW = 1240     # it only opens when the window is wide enough to keep the piano roll roomy
+
+
+def clean_menu(items):
+    """Drop left-out entries (False) and tidy the lines: none at the ends, none twice in a row."""
+    out = []
+    for item in items:
+        if item is False:
+            continue
+        if item is None and (not out or out[-1] is None):
+            continue
+        out.append(item)
+    while out and out[-1] is None:
+        out.pop()
+    return out
+
+
 class StudioPage:
     def __init__(self, app):
         self.app = app
@@ -146,12 +164,93 @@ class StudioPage:
         left = tk.Frame(cols, bg=c["bg"], width=280)
         left.pack(side="left", fill="y", padx=(0, 10))
         left.pack_propagate(False)
+        self.inspector_box = None
+        if getattr(a, "studio_inspector", False) and getattr(a, "studio_mode", "edit") == "edit":
+            self.inspector_box = tk.Frame(cols, bg=c["bg"], width=INSPECTOR_W)
+            self.inspector_box.pack(side="right", fill="y", padx=(10, 0))
+            self.inspector_box.pack_propagate(False)
         right = tk.Frame(cols, bg=c["bg"])
         right.pack(side="left", fill="both", expand=True)
         self.left = left
         self.build_tracks()
         self.editor_card = a.card(right, pady=(0, 0))
         self.build_editor()
+        if self.inspector_box is not None:
+            self.build_inspector()
+
+    def toggle_inspector(self):
+        a = self.app
+        if not getattr(a, "studio_inspector", False) and a.root.winfo_width() < INSPECTOR_MIN_WINDOW:
+            a.set_status(f"Make the window wider (at least {INSPECTOR_MIN_WINDOW} pixels) to show the inspector.")
+            return
+        a.studio_inspector = not getattr(a, "studio_inspector", False)
+        a.show_page("studio")
+
+    def build_inspector(self):
+        """A side panel about the picked track (the idea of a 'channel inspector'): name, sound, level, effects in order, quick actions."""
+        from .gui import FlatButton
+        a, c = self.app, self.app.c
+        t, k = self.track(), a.studio_selected
+        box = a.card(self.inspector_box, pady=(0, 0))
+        a.caption(box, "Inspector").pack(anchor="w")
+        tk.Frame(box, bg=track_color(k), height=3).pack(fill="x", pady=(6, 8))
+        name = tk.Label(box, text=t.name, anchor="w", cursor="hand2", font=a.f_h2, bg=c["card"], fg=c["text"])
+        name.pack(fill="x")
+        name.bind("<Button-1>", lambda e: self.rename(k))
+        kind = {"melody": "Notes", "drums": "Drums", "audio": "Recording"}[t.kind]
+        a.label(box, f"{kind}  ·  click the name to rename", "small", wraplength=INSPECTOR_W - 40).pack(anchor="w", pady=(0, 8))
+        if t.kind == "melody":
+            a.caption(box, "Sound").pack(anchor="w")
+            FlatButton(box, instruments.label(t.sound)[:22], lambda: self.open_sounds(t), a, kind="secondary").pack(fill="x", pady=(4, 8))
+        a.caption(box, "Volume").pack(anchor="w")
+        self.slider(box, t)
+        row = tk.Frame(box, bg=c["card"])
+        row.pack(fill="x", pady=(10, 4))
+        for text, attr in (("Mute", "mute"), ("Solo", "solo")):
+            on = getattr(t, attr)
+            FlatButton(row, text, lambda at=attr: self.flip(t, at), a, kind="primary" if on else "secondary").pack(side="left", padx=(0, 6))
+        a.caption(box, "Effects, in order").pack(anchor="w", pady=(10, 2))
+        effects_on = rack.clean_rack(t.rack)
+        if not effects_on:
+            a.label(box, "None yet", "small").pack(anchor="w")
+        for e in effects_on:
+            line = tk.Frame(box, bg=c["card"])
+            line.pack(fill="x", pady=1)
+            dot = tk.Label(line, text="●", font=a.f_small, bg=c["card"], fg=c["accent"] if e["on"] else c["muted"])
+            dot.pack(side="left")
+            lab = tk.Label(line, text=rack.EFFECTS[e["type"]]["name"], font=a.f_small, bg=c["card"], fg=c["text"] if e["on"] else c["muted"], cursor="hand2")
+            lab.pack(side="left", padx=4)
+            for w in (dot, lab):
+                w.bind("<Button-1>", lambda ev, tr=t: self.open_rack(tr))
+        add = FlatButton(box, "+ Add effect", lambda: None, a, kind="secondary")
+        add.pack(fill="x", pady=(8, 4))
+        add.command = lambda: self.add_effect_menu(t, add)
+        if t.kind == "audio" and t.audio is not None and not any(e["type"] == "denoise" for e in t.rack):
+            FlatButton(box, "Denoise this recording", lambda: self.add_denoise(t), a).pack(fill="x", pady=(4, 0))
+        FlatButton(box, "Open effects rack...", lambda: self.open_rack(t), a, kind="ghost").pack(fill="x", pady=(8, 0))
+
+    def add_effect_menu(self, t, button):
+        """A menu of every effect, grouped; picking one puts it at the end of the track's rack."""
+        a = self.app
+        menu = tk.Menu(a.root, tearoff=0, font=a.f_small)
+        groups = {}
+        for key, e in rack.EFFECTS.items():
+            groups.setdefault(e["group"], []).append((e["name"], key))
+        for group in sorted(groups):
+            sub = tk.Menu(menu, tearoff=0, font=a.f_small)
+            for name, key in sorted(groups[group]):
+                sub.add_command(label=name, command=lambda key=key: self.add_effect(t, key))
+            menu.add_cascade(label=group, menu=sub)
+        menu.tk_popup(button.winfo_rootx(), button.winfo_rooty() + button.winfo_height())
+
+    def add_effect(self, t, key):
+        if len(t.rack) >= rack.MAX_SLOTS:
+            self.app.set_status("That track already has the most effects it can hold.")
+            return
+        self.edit()
+        t.rack.append(rack.new_effect(key))
+        a = self.app
+        a.show_page("studio")
 
     def set_mode(self):
         """Switch the right-hand panel between the note editor and the mixer."""
@@ -210,6 +309,8 @@ class StudioPage:
                 b.bind("<Button-1>", lambda e, tr=t, at=attr: self.flip(tr, at))
             for w in (strip, l1, name):
                 w.bind("<Button-1>", lambda e, k=i: self.select(k))
+            for w in (outer, strip, l1, name):
+                a.bind_context(w, lambda e, k=i: self.track_menu(k))
             l2 = tk.Frame(strip, bg=strip["bg"])
             l2.pack(fill="x", pady=(4, 0))
             if t.kind == "melody":
@@ -228,6 +329,7 @@ class StudioPage:
         FlatButton(box, "Master effects" + (f" ({n})" if n else ""), lambda: self.open_rack("master"), a, kind="secondary").pack(fill="x", pady=(0, 4))
         if sum(1 for t in self.p.tracks if t.kind == "audio" and t.audio is not None) >= 2:
             FlatButton(box, "Comp takes...", self.open_comp, a, kind="secondary").pack(fill="x", pady=(0, 4))
+        FlatButton(box, "Inspector " + ("on" if getattr(a, "studio_inspector", False) else "off"), self.toggle_inspector, a, kind="secondary").pack(fill="x", pady=(0, 4))
         FlatButton(box, "Check this project", self.check_song, a).pack(fill="x", pady=(2, 2))
 
     def slider(self, parent, t):
@@ -311,6 +413,7 @@ class StudioPage:
         self.canvas.pack(fill="x", pady=(10, 0))
         self.canvas.bind("<Configure>", lambda e: self.draw())
         self.canvas.bind("<Button-1>", self.click)
+        a.bind_context(self.canvas, lambda e: self.roll_menu(e))
         self.pad_box = None
         if t.kind == "drums":
             self.pad_box = tk.Frame(self.editor_card, bg=c["card"])
@@ -553,6 +656,140 @@ class StudioPage:
         self.track().kit = kit
         self.build_editor()
         self.hear_drum(self.app.studio_pad)
+
+    # ---- right-click menus ----
+
+    def track_menu(self, k):
+        """The menu for a track (right-click, or Control-click on a Mac). Returns [(label, command or None for a line)]."""
+        t = self.p.tracks[k]
+        items = [("Rename...", lambda: self.rename(k)),
+                 ("Duplicate track", lambda: self.duplicate(k)) if t.kind != "drums" else False,
+                 None,
+                 ("Unmute" if t.mute else "Mute", lambda: self.flip(t, "mute")),
+                 ("Unsolo" if t.solo else "Solo", lambda: self.flip(t, "solo")),
+                 ("Reset volume", lambda: self.reset_volume(t)),
+                 None,
+                 ("Move up", lambda: self.move(k, -1)) if k > 0 else False,
+                 ("Move down", lambda: self.move(k, +1)) if k < len(self.p.tracks) - 1 else False,
+                 None]
+        if t.kind == "melody":
+            items += [("Choose sound...", lambda: self.open_sounds(t)), ("Effects rack...", lambda: self.open_rack(t))]
+        elif t.kind == "audio" and t.audio is not None:
+            items += [("Denoise (clean up background noise)", lambda: self.add_denoise(t)),
+                      ("Normalize (make it as loud as it can be)", lambda: self.audio_edit(t, "normalize")),
+                      ("Fade in and out", lambda: self.audio_edit(t, "fade")),
+                      ("Trim silence at the ends", lambda: self.audio_edit(t, "trim")),
+                      ("Reverse", lambda: self.audio_edit(t, "reverse")),
+                      ("Turn into notes", lambda: self.app.audio_track_to_notes(t)),
+                      ("Effects rack...", lambda: self.open_rack(t))]
+        else:
+            items += [("Effects rack...", lambda: self.open_rack(t))]
+        items += [None, ("Delete track", lambda: self.remove(k)) if len(self.p.tracks) > 1 else False]
+        return clean_menu(items)
+
+    def roll_menu(self, event):
+        """The menu for the piano roll or drum grid: what is under the pointer, and the whole track."""
+        t = self.track()
+        steps, x0, sw = self.geometry()
+        s = int((event.x - x0) // sw)
+        step = self.app.studio_page_start * 16 + s
+        items = []
+        if t.kind == "melody":
+            r = int(event.y // ROW_H)
+            pitch = self.app.studio_low + ROWS - 1 - r
+            n = studio.note_at(t, step, pitch) if 0 <= s < steps and 0 <= r < ROWS else None
+            if n is not None:
+                items += [("Delete note", lambda: self.note_edit(t, n, "delete")),
+                          ("Note up a step", lambda: self.note_edit(t, n, "up")), ("Note down a step", lambda: self.note_edit(t, n, "down")),
+                          ("Note up an octave", lambda: self.note_edit(t, n, "oct_up")), ("Note down an octave", lambda: self.note_edit(t, n, "oct_down")),
+                          ("Make note longer", lambda: self.note_edit(t, n, "longer")), ("Make note shorter", lambda: self.note_edit(t, n, "shorter")),
+                          None]
+            items += [("Move all notes up a step", lambda: self.track_notes(t, "up")), ("Move all notes down a step", lambda: self.track_notes(t, "down")),
+                      ("Move all notes up an octave", lambda: self.track_notes(t, "oct_up")), ("Move all notes down an octave", lambda: self.track_notes(t, "oct_down")),
+                      ("Keep notes in the scale of the Write page", lambda: self.track_notes(t, "scale")) if getattr(self.app, "write_scale", None) is not None and self.app.write_scale.get() != "Off" else False,
+                      None, ("Clear all notes", lambda: self.track_notes(t, "clear"))]
+        else:
+            items += [("Clear all drum hits", lambda: self.track_notes(t, "clear"))]
+        return clean_menu(items)
+
+    def rename(self, k):
+        from tkinter import simpledialog
+        name = simpledialog.askstring("Rename track", "Name:", initialvalue=self.p.tracks[k].name, parent=self.app.root)
+        if name and name.strip():
+            self.edit()
+            self.p.tracks[k].name = name.strip()[:24]
+            self.app.show_page("studio")
+
+    def duplicate(self, k):
+        self.edit()
+        if studio.duplicate_track(self.p, k) is None:
+            self.app.studio_undo.pop()
+            self.app.set_status(f"A song can have up to {studio.MAX_TRACKS} tracks. Remove one first.")
+            return
+        self.app.studio_selected = k + 1
+        self.app.show_page("studio")
+
+    def move(self, k, delta):
+        self.edit()
+        self.app.studio_selected = studio.move_track(self.p, k, delta)
+        self.app.show_page("studio")
+
+    def reset_volume(self, t):
+        self.edit()
+        t.volume = 0.8
+        self.app.show_page("studio")
+
+    def add_denoise(self, t):
+        """Put the Denoise effect first in the track's rack (a recording is cleaned when you play or export; the recording itself is not changed)."""
+        if any(e["type"] == "denoise" for e in t.rack):
+            self.app.set_status("This track already has Denoise in its rack. Open Effects rack to change how strong it is.")
+            return
+        self.edit()
+        t.rack.insert(0, rack.new_effect("denoise", "Voice"))
+        self.app.set_status("Denoise added at the start of the rack. Press Play to hear it; Undo takes it off.")
+        self.app.show_page("studio")
+
+    def audio_edit(self, t, what):
+        self.edit()
+        if what == "normalize":
+            gain = studio.audio_normalize(t)
+            self.app.set_status(f"Normalized: made {gain:+.1f} dB louder." if gain >= 0 else f"Normalized: made {-gain:.1f} dB quieter.")
+        elif what == "fade":
+            studio.audio_fade(t)
+            self.app.set_status("Added a short fade in and a longer fade out.")
+        elif what == "trim":
+            cut = studio.audio_trim_silence(t)
+            self.app.set_status(f"Trimmed {cut:.1f} seconds of quiet from the ends." if cut > 0.01 else "Nothing quiet enough to trim.")
+        else:
+            studio.audio_reverse(t)
+            self.app.set_status("Reversed the recording.")
+        self.app.show_page("studio")
+
+    def note_edit(self, t, n, what):
+        self.edit()
+        if what == "delete":
+            t.notes.remove(n)
+        elif what in ("up", "down", "oct_up", "oct_down"):
+            studio.transpose_notes(t, {"up": 1, "down": -1, "oct_up": 12, "oct_down": -12}[what], only=n)
+        elif what == "longer":
+            n[2] = min(self.p.steps - n[0], n[2] * 2)
+        elif what == "shorter":
+            n[2] = max(0.25, n[2] / 2)
+        t.notes.sort()
+        self.draw()
+
+    def track_notes(self, t, what):
+        self.edit()
+        if what == "clear":
+            t.notes.clear()
+            for row in t.pattern.values():
+                row[:] = [0] * len(row)
+        elif what == "scale":
+            for n in t.notes:
+                n[1] = self.app.snap_to_scale(n[1])
+        else:
+            studio.transpose_notes(t, {"up": 1, "down": -1, "oct_up": 12, "oct_down": -12}[what])
+        self.draw()
 
     def select(self, k):
         self.app.studio_selected = k

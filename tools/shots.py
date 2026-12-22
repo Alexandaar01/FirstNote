@@ -142,4 +142,16 @@ app.show_page("check")
 app.show_results(r)
 root.update()
 shot("check", root)
+
+# the Studio with the inspector open, a recording picked, and Denoise in its rack
+import numpy as np  # noqa: E402
+root.geometry("1320x780+0+0")
+root.update()
+app.project = p
+app.studio_selected = len(p.tracks) - 1
+vox.rack = [rack.new_effect("denoise", "Voice"), rack.new_effect("compressor", "Vocal")]
+app.studio_inspector = True
+app.show_page("studio")
+root.update()
+shot("inspector", root)
 root.destroy()

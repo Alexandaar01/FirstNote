@@ -43,7 +43,7 @@
     unverified developer. The app is safe: all its code is public. Do this once:</p>
     <p class="meta"><strong>Mac:</strong> unzip, drag FirstNote Studio to Applications, then open Terminal, type <code>xattr -cr </code> (with a space), drag FirstNote Studio into the Terminal window and press Return. Now open it. (Or: System Settings &gt; Privacy &amp; Security &gt; <em>Open Anyway</em>.)<br>
     <strong>Windows:</strong> unzip, double-click FirstNote-Studio.exe, click <em>More info</em>, then <em>Run anyway</em>.<br>
-    <strong>Linux:</strong> unpack, run <code>chmod +x FirstNote-Studio</code>, then <code>./FirstNote-Studio</code>.<br>
+    <strong>Ubuntu / Linux:</strong> unpack (<code>tar -xzf FirstNote-Studio-linux.tar.gz</code>), run <code>chmod +x FirstNote-Studio</code>, then <code>./FirstNote-Studio</code>. Built and started on Ubuntu 24.04 for every version. For MP3/M4A files: <code>sudo apt install ffmpeg</code>.<br>
     <strong>Check your download:</strong> each version has a <code>SHA256SUMS.txt</code> file with the fingerprint of
     every download <span id="sums"></span>. <a id="help" href="#">Step-by-step help and how to check it</a>.</p>
     <p class="meta">Removing these warnings completely needs paid Apple and Windows certificates. That is an optional
@@ -80,7 +80,7 @@ const repo = `${host}/${repoName}`;
 document.getElementById("source").href = `https://github.com/${repo}`;
 document.getElementById("help").href = `https://github.com/${repo}#opening-firstnote-studio-for-the-first-time`;
 
-const LABELS = [["macos", "Download for Mac"], ["windows", "Download for Windows"], ["linux", "Download for Linux"]];
+const LABELS = [["macos", "Download for Mac"], ["windows", "Download for Windows"], ["linux", "Download for Ubuntu / Linux"]];
 
 function buttons(release, primary) {
   const box = document.createElement("div");

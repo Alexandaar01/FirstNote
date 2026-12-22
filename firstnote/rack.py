@@ -44,8 +44,10 @@ def db(x):
 
 # ---------------------------------------------------------------- tools shared by the effects
 
-def stft_filter(y, response, n=1024, hop=256, sr=SR):
-    """Change a sound frame by frame in the frequency domain. `response(freqs, times)` gives a (frames, bins) array to multiply by."""
+def stft_filter(y, response, n=1024, hop=256, sr=SR, with_spectrum=False):
+    """Change a sound frame by frame in the frequency domain. `response(freqs, times)` gives a (frames, bins) array to multiply by.
+
+    With with_spectrum=True it is called as response(freqs, times, spectrum), so a filter can look at the sound itself (noise reduction)."""
     y = np.asarray(y, np.float64)
     if len(y) < 8:
         return y
@@ -57,7 +59,7 @@ def stft_filter(y, response, n=1024, hop=256, sr=SR):
     spec = np.fft.rfft(x[idx] * win, axis=1)
     freqs = np.fft.rfftfreq(n, 1.0 / sr)
     times = (hop * np.arange(frames) + n / 2 - pad) / sr
-    spec = spec * response(freqs, times)
+    spec = spec * (response(freqs, times, spec) if with_spectrum else response(freqs, times))
     out_frames = np.fft.irfft(spec, n, axis=1) * win
     out = np.zeros(len(x) + n)
     per = n // hop
@@ -382,6 +384,32 @@ def fx_gater(y, p, ctx):
     return y * (1 - p["depth"] + p["depth"] * gate)
 
 
+def fx_denoise(y, p, ctx):
+    """Takes steady background noise (hiss, hum, fan, room noise) out of a recording. Original method: the quietest stretches of the
+    recording are taken as 'just the noise', their frequency make-up is remembered, and every frame has that much taken away."""
+    y = np.asarray(y, np.float64)
+    if len(y) < 4096:
+        return y
+    floor_gain = float(db(-p["reduction"]))
+
+    def gains(freqs, times, spec):
+        power = np.abs(spec) ** 2
+        energy = power.sum(axis=1)
+        quiet = energy <= np.quantile(energy, 0.15)
+        noise = power[quiet].mean(axis=0)
+        noise = np.convolve(noise, np.ones(5) / 5, mode="same")                  # a smooth noise shape, not bin-by-bin luck
+        steady = np.apply_along_axis(lambda col: np.convolve(col, np.ones(5) / 5, mode="same"), 0, power)      # judge each frame by its neighbours too
+        steady = np.apply_along_axis(lambda row: np.convolve(row, np.ones(5) / 5, mode="same"), 1, steady)
+        g = np.sqrt(np.clip(1.0 - p["sensitivity"] * noise[None, :] / (steady + 1e-12), floor_gain ** 2, 1.0))
+        g = np.apply_along_axis(lambda row: np.convolve(row, np.ones(3) / 3, mode="same"), 1, g)      # smooth over frequency
+        for k in range(1, len(g)):                                                # and over time: fast up (keep the attack), slow down
+            g[k] = np.where(g[k] > g[k - 1], g[k], 0.55 * g[k - 1] + 0.45 * g[k])
+        return g
+
+    out = stft_filter(y, gains, sr=ctx["sr"], with_spectrum=True)
+    return y * (1 - p["mix"]) + out * p["mix"]
+
+
 def fx_octaver(y, p, ctx):
     """Adds a note an octave below (and/or above) the sound. Works best on one note at a time (bass, lead, voice)."""
     y = np.asarray(y, np.float64)
@@ -454,6 +482,9 @@ _add("gate", "Noise gate", "Dynamics", [
     P("threshold", "Threshold", -80, -10, -45, "{:.0f} dB"), P("attack", "Attack", 0.5, 50, 3, "{:.1f} ms"), P("release", "Release", 10, 800, 120, "{:.0f} ms"),
     P("range", "Range", -80, 0, -60, "{:.0f} dB")], fx_gate, {
         "Tidy": dict(threshold=-50, range=-30), "Tight drums": dict(threshold=-35, release=60, range=-70), "Hard gate": dict(threshold=-30, release=30, range=-80)})
+_add("denoise", "Denoise", "Dynamics", [
+    P("reduction", "Reduction", 3, 30, 16, "{:.0f} dB"), P("sensitivity", "Noise level", 0.5, 3.0, 1.8, "{:.1f}x"), P("mix", "Amount", 0, 1, 1.0, "{:.0%}")], fx_denoise, {
+        "Light": dict(reduction=10, sensitivity=1.2), "Voice": dict(reduction=16, sensitivity=1.8), "Heavy": dict(reduction=26, sensitivity=2.4)})
 _add("deesser", "De-esser", "Dynamics", [
     P("freq", "Frequency", 3000, 10000, 6500, "{:.0f} Hz"), P("threshold", "Threshold", -50, -5, -26, "{:.0f} dB"), P("amount", "Amount", 0, 1, 0.7, "{:.0%}")], fx_deesser, {
         "Gentle": dict(amount=0.4), "Strong": dict(amount=1.0, threshold=-32)})

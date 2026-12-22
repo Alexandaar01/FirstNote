@@ -596,6 +596,27 @@ class App:
         btn.bind("<Destroy>", lambda e: var.trace_remove("write", trace) if e.widget is btn else None, add="+")
         return btn
 
+    def bind_context(self, widget, build):
+        """Right-click (Mac: also Control-click and the two-finger click) opens a menu. build(event) returns [(label, command)] with None for a line."""
+        def show(event):
+            items = build(event)
+            if not items:
+                return "break"
+            menu = tk.Menu(self.root, tearoff=0, font=self.f_small)
+            for item in items:
+                if item is None:
+                    menu.add_separator()
+                else:
+                    menu.add_command(label=item[0], command=item[1])
+            self._last_menu = menu                                       # (tests look at it)
+            try:
+                menu.tk_popup(event.x_root, event.y_root)
+            finally:
+                menu.grab_release()
+            return "break"
+        for seq in ("<Button-3>", "<Button-2>", "<Control-Button-1>"):
+            widget.bind(seq, show, add="+")
+
     def entry(self, parent, var, width=30, font=None):
         c = self.c
         return tk.Entry(parent, textvariable=var, width=width, font=font or self.f_body, bg=c["entry"], fg=c["text"],

@@ -3,7 +3,7 @@
 Everything runs on your own computer. There is no server.
 """
 
-__version__ = "0.16.0"
+__version__ = "0.17.0"
 
 # The name people see. (Data folders, the GitHub repo and the site keep the old name "FirstNote" so nothing is lost.)
 APP_NAME = "FirstNote Studio"

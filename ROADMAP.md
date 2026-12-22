@@ -100,12 +100,12 @@ improvements) are in every version and are not repeated below.
   the piano roll with shaded bars and glowing notes, play/stop/record symbols on the buttons.
   **Chord-progression similarity is NOT done:** the library only keeps the melody line, so the harmony would be a guess and the most common chord patterns would flag almost every pop song. It needs the real chords (arrives with the multi-track library in a later version).
   **Honest scope note:** the stereo engine, channel rack, patterns and playlist were too large to do properly in the same version; they are now 0.17.0, and later versions move one number later or merge so the finish line stays 0.20.1.
-- **0.17.0 Stereo engine, channel rack, patterns, playlist (arrangement) and piano roll pro.**
+- **(moved to 0.19.0) Stereo engine, channel rack, patterns, playlist (arrangement) and piano roll pro.**
   *Engine first:* 44.1 kHz **stereo** (pan, stereo effects) instead of 22 kHz mono. **Channel rack:** one row per instrument or drum sound with mute, solo, volume, pan and a 16-step sequencer on the row.
   **Patterns:** Pattern 1, 2, 3... each holding the notes and steps of every channel; copy, rename, colour. Mixer pan, sends and buses arrive here too.
   A timeline where patterns, audio recordings and automation clips are placed, moved, split and looped, with loop region, markers, tempo and time-signature changes, zoom and a chord track.
   Piano roll pro: select, move, resize, copy, velocity lane, snap, scale lock, chord stamps, quantize, humanize, ghost notes of other channels, MIDI import.
-- **0.17.0 Recording studio view, live playing, audio editing and automation (the BandLab-style side).**
+- **0.17.0 and 0.18.0 Recording studio view, right-click menus, inspector, Denoise (0.17.0, published) and the Record page with the mic setup panel, takes, tuner, count-in, Multi-input, audio menu extras and Studio grey (0.18.0). *Done.* Still to come from this plan: headphone monitoring, latency test, punch in/out, automation lanes, live playing (0.19.0).**
   A recording view with input choice, big record button, input level meter, count-in and metronome, punch in/out, **mic monitoring**, takes list with the comping window, a live tuner and a vocal-chain picker.
   **Multiple mic and input channels, switchable:** a toggle between *One mic* (simple) and *Multi-input* (every input of your audio interface recorded at the same time, each to its own track, with its own meter, monitor, arm button and vocal chain). Recording only starts when you press Record, with the red banner always visible; nothing records in the background.
   Low-latency live playing from the computer keyboard and USB MIDI keyboards. Waveform editing (trim, split, fade, normalize, time-stretch, pitch-shift) and automation clips for any knob.

@@ -1879,7 +1879,7 @@ class App:
     HELP = [
         ("Getting started", [
             "1. On Song library, add the free song collections. They are what your music gets compared with.",
-            "2. On Check a song, choose a file (or a whole folder), or hum into Record a melody.",
+            "2. On Check a song, choose a file (or a whole folder), or hum into the Record page.",
             "3. Read the colour badge and the plain-words note under it. Click Hear what FirstNote Studio heard to make sure "
             "it listened to the right part.",
         ]),
@@ -1888,7 +1888,8 @@ class App:
             "grid (or pick a preset), and press Play.",
             "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 130 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
             "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (29 effects, including Denoise, Auto-tune with a key finder and pitch graph, Harmonizer, Robot voice, Vocoder, Gater, Octaver, Auto-wah and Resonator; up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Comp takes... (when you have two or more recordings) lets you pick the best bar from each take. Presets... opens the Preset menu: 796 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
-            "Record a take, then choose Use in FirstNote Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit).",
+            "Record a take opens the Record page. It has a mic setup panel (pick the input, set the gain, test the level, use the tuner, count-in and click) and a list of your takes; nothing records until you click Record, and a red banner shows while the microphone is on. Then choose Use in Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit). Right-click a take for clean-up and mic chains.",
+            "Right-click a track, a note, a mixer strip or a recording for the quick menus (rename, duplicate, humanize, quantize, denoise, normalize, fade, trim, louder, quieter, repeat to fill the song, split). Inspector shows the picked track on the right in a wide window. Settings has a Studio grey look.",
             "Save keeps the whole song in one .firstnote file. Export WAV or Export MIDI sends it to GarageBand, Logic, FL Studio or BandLab.",
             "Check this project looks at each melody track and at the whole song, and compares them with the library, the same as Check a song does.",
         ]),

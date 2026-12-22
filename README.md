@@ -17,17 +17,22 @@ no server, no account, no cloud. Internet use is optional and only happens when 
 4. **Shows a report**: how close each match is, which song, and where in both songs.
 5. **Search the web on the engines you choose**: Google, Bing, DuckDuckGo, Brave, Yahoo, Startpage, Ecosia, Yandex, YouTube, WhoSampled, the Musipedia melody search, or any engine you add. Pick one or several (more engines, wider search) and which browser opens them (Chrome, Safari, Firefox, Edge, Opera, Brave, Vivaldi). You choose the first time you search.
 
-## Record a melody (optional)
+## Record (optional)
 
-Click **Record a melody...** to hum, sing or play a tune into your microphone and check it. It is built so you stay in control:
+The **Record** page (left rail) is a small recording desk for singing, humming or playing into a microphone. It is built so you stay in control:
 
-- **Nothing records until you click Start recording.** The app never opens the microphone at start-up,
-  in the background, or when you open the Record window. It doesn't even ask your computer for
-  microphone permission until your first click.
-- **You can always see it.** While recording, a red **RECORDING** banner shows across the top of the app,
-  the window title starts with a red dot, and a live meter and timer run. Click **Stop** and the microphone closes.
-- **It stays on your computer.** The recording is held in memory only. It is never uploaded or forwarded, and
-  it is never saved unless you click **Save WAV**. Close the window and it is gone.
+- **Nothing records until you click Record** (or Test the microphone). The app never opens the microphone at start-up,
+  in the background, or when you open the Record page. It doesn't even ask your computer for
+  microphone permission until your first click. Leaving the page turns the microphone off.
+- **You can always see it.** While the microphone is on, a red banner shows across the top of the app
+  (**RECORDING**, or **MICROPHONE ON - not recording** while you only test the level), the window title starts with a red dot, and a live meter and timer run.
+- **Mic setup panel:** pick the **input**, switch between **One mic** and **Multi-input** (every input of an audio interface recorded at once, each to its own take, each with its own meter and On/Off),
+  set the **input gain**, see a clear level hint (too quiet, good, clipping), use the **tuner** (note, cents sharp or flat), a **count-in** (1 or 2 bars) and a **click** at your tempo (use headphones),
+  and let the app **clean up each take** with the Denoise effect (Light or Voice) as soon as you stop.
+- **Takes** (the newest 8) are listed with a waveform. Play, **Use in Studio** (an audio track), **Turn into notes** (your hum becomes a melody track), **Check it**, and right-click a take for Denoise, Normalize, Fade, Trim,
+  five factory **mic chains** (podcast voice, demo vocal, acoustic guitar, phone-recording rescue, hum a melody), Save as WAV and Delete.
+- **It stays on your computer.** Takes are held in memory only. They are never uploaded or forwarded, and
+  they are never saved unless you click **Save as WAV** or put them in a song and save it. Closing the app throws them away.
 - **It can't be left running.** A recording stops by itself after 5 minutes.
 - On a Mac the permission box says: "FirstNote Studio uses the microphone only when you click Record..."
 - Recording needs the free `sounddevice` add-on (already included in the downloadable apps). On Linux, install
@@ -58,8 +63,8 @@ track in the **sound browser** (130 instruments and 500+ presets in 12 groups, w
 at 40 to 300 BPM. **Play** shows a moving playhead, **Undo** steps back, and **Check my song** compares your melody with the
 library like the other pages do.
 
-- **Record a take** opens the same Record window as before (nothing records until you click Start). Afterwards choose
-  **Use in FirstNote Studio** (it becomes an audio track) or **Turn into notes** (what you hummed becomes a melody track you can edit).
+- **Record a take** goes to the Record page (nothing records until you click Record). Afterwards choose
+  **Use in Studio** (it becomes an audio track) or **Turn into notes** (what you hummed becomes a melody track you can edit).
 - **Save** keeps the whole song in one `.firstnote` file (a zip with a JSON description and your recordings). Drop one
   on the app icon, or use Open, to open it. **WAV...** exports the mix and **MIDI...** exports every track (drums on channel 10) for your DAW.
 - Keys: **Space** plays/stops, **Ctrl+Z / Cmd+Z** undo, **Ctrl+S / Cmd+S** save, **arrow keys** move between bars; **Zoom** shows 1 to 8 bars.

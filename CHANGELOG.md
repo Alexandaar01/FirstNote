@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.18.0: a Record page with a mic setup panel, more editing menus, Studio grey, a sharper originality check
+
+A Record page (input choice, One mic or Multi-input, gain, level meter, tuner, count-in, click, clean-up, takes with waveforms and mic chains), louder/quieter/repeat/split for recordings, 14 new mic chains (796 presets), a Studio grey look, and a matcher that understands left-out and added notes (687 of 720 harder test copies found, up from 680). The notes for 0.18.0 hold the full list.
+
 ## 0.17.0: right-click menus, Denoise, a track inspector, a separate Ubuntu download
 
 Right-click menus on tracks, notes and the mixer, a new Denoise effect with three voice-cleaner chains, an Inspector panel for the picked track, and an Ubuntu build as its own fourth download. The notes for 0.17.0 hold the full list.

@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -670,7 +670,7 @@ def test_sound_browser_picks_an_instrument_and_preset(app, monkeypatch):
     groups.selection_set(instruments.CATEGORIES.index("Mallets"))
     groups.event_generate("<<ListboxSelect>>")
     app.root.update()
-    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica", "Tuned cowbell", "Wind-up box", "Handbells", "Ice bells", "Rain chimes", "Wood block", "FM marimba"]
+    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica", "Tuned cowbell", "Wind-up box", "Handbells", "Ice bells", "Rain chimes", "Wood block", "FM marimba", "Gong"]
     insts.selection_set(0)
     insts.event_generate("<<ListboxSelect>>")
     app.root.update()
@@ -1997,3 +1997,32 @@ def test_a_track_can_be_given_its_own_colour(app):
     assert page.p.tracks[0].color == 6
     assert studio_page.track_color(0, page.p.tracks[0]) == "#ff8a3d" and studio_page.track_color(0) == "#2ee6a8"
     page.p.tracks[0].color = -1
+
+
+def test_a_box_dragged_with_shift_picks_notes_and_ctrl_d_repeats_them(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    app.studio_sel = set()
+    studio.toggle_note(t, 0, app.studio_low + 5, 2)
+    studio.toggle_note(t, 4, app.studio_low + 6, 2)
+    steps, x0, sw = page.geometry()
+    rh = page.row_h
+    top = rh * (28 - 1 - 7)
+    page.click(types.SimpleNamespace(x=x0 + 8 * sw, y=top, state=1))              # Shift+press on an empty cell: a box starts, no note is added
+    assert len(t.notes) == 2
+    page.band_drag(types.SimpleNamespace(x=x0 + 2 * sw, y=rh * (28 - 1 - 4)))
+    page.band_release(types.SimpleNamespace(x=x0 + 1 * sw, y=rh * (28 - 1 - 4), state=0))
+    assert len(app.studio_sel) == 2
+    page.duplicate_picked()
+    assert len(t.notes) == 4
+    app.studio_scale = (0, 0)
+    labels = [i[0] for i in page.roll_menu(types.SimpleNamespace(x=5, y=5)) if i]
+    assert "New notes snap to the scale: turn on" in labels
+    page.toggle_snap()
+    t.notes = []
+    page.click(types.SimpleNamespace(x=x0 + 1, y=rh * (28 - 1 - 1) + 2, state=0))   # pitch low+1 is not in C major when low is a C: it snaps
+    assert studio.snap_to_scale(t.notes[0][1], (0, 0)) == t.notes[0][1]
+    app.studio_scale, app.studio_snap, app.studio_sel = None, False, set()

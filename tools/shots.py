@@ -261,6 +261,17 @@ while time.time() < end:
     time.sleep(0.02)
 shot("forest", root)
 
+# the Dusk and Sand looks (0.29.0 and 0.30.0)
+for look in ("dusk", "sand"):
+    app.set_theme(look)
+    app.studio_selected = 0
+    app.show_page("studio")
+    end = time.time() + 0.8
+    while time.time() < end:
+        root.update()
+        time.sleep(0.02)
+    shot(look, root)
+
 # the scale highlight (0.24.0): the notes of the key stay light, the others sink into the dark
 app.set_theme("dark")
 app.studio_selected = 0

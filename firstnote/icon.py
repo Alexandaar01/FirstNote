@@ -83,6 +83,8 @@ def render(accent, accent2, size=256, tile_only=False):
     rgb = rgb * (1 - glow) + colour * glow
     lit = mark * (1.0 - cover(mark_distance(x, y - 9.0)))                  # a thin light line along the top edges of the mark (lit from above)
     colour = colour * (1 - lit[..., None] * 0.30) + 255.0 * lit[..., None] * 0.30
+    shine = (np.exp(-(((x - 316.0) / 56.0) ** 2 + ((y - 684.0) / 36.0) ** 2)) * mark)[..., None] * 0.30        # a soft spot of light on the note head
+    colour = colour * (1 - shine) + 255.0 * shine
     rgb = rgb * (1 - mark[..., None]) + colour * mark[..., None]
     return np.dstack([np.clip(rgb, 0, 255), body * 255]).round().astype(np.uint8)
 

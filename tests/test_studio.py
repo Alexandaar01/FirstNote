@@ -561,3 +561,22 @@ def test_a_chosen_track_colour_is_saved_and_old_songs_have_none(tmp_path):
     q = studio.load_project(path)
     assert q.tracks[0].color == 7 and q.tracks[1].color == -1
     assert studio.copy_project(p).tracks[0].color == 7
+
+
+def test_a_box_picks_the_notes_it_touches_and_picked_notes_can_be_repeated():
+    t = studio.Track("m")
+    t.notes = [[0, 60, 2], [4, 64, 4], [10, 67, 2]]
+    assert studio.pick_box(t, 3, 6, 62, 66) == {(4, 64)}               # a note that is only partly inside still counts
+    assert studio.pick_box(t, 0, 16, 70, 80) == set()
+    sel = studio.pick_where(t, 0, 5)
+    new = studio.duplicate_picked(t, sel, 32)                         # the two notes span 8 steps, so the copy starts at step 8
+    assert new == {(8, 60), (12, 64)} and len(t.notes) == 5
+    assert studio.duplicate_picked(t, set(), 32) == set()
+
+
+def test_snapping_to_a_scale_picks_the_nearest_scale_note():
+    c_major = (0, 0)
+    assert studio.snap_to_scale(61, c_major) == 60                    # C sharp is between C and D: ties go down
+    assert studio.snap_to_scale(64, c_major) == 64
+    assert studio.snap_to_scale(70, c_major) == 69
+    assert studio.snap_to_scale(61, None) == 61

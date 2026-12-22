@@ -492,6 +492,8 @@ class StudioPage:
         self.canvas.pack(fill="x", pady=(6, 0))
         self.canvas.bind("<Configure>", lambda e: self.draw())
         self.canvas.bind("<Button-1>", self.click)
+        self.canvas.bind("<B1-Motion>", self.band_drag)
+        self.canvas.bind("<ButtonRelease-1>", self.band_release)
         a.bind_context(self.canvas, lambda e: self.roll_menu(e))
         self.overview = None
         if t.kind != "audio" and self.p.bars >= 4:
@@ -909,11 +911,16 @@ class StudioPage:
                 return
             pitch = a.studio_low + ROWS - 1 - r
             hit = studio.note_at(t, step, pitch)
+            if getattr(event, "state", 0) & 0x1 and hit is None:       # Shift+press on an empty cell starts a box: drag to pick what it touches
+                self.band = (event.x, event.y)
+                return
             if getattr(event, "state", 0) & 0x1 and hit is not None:                   # Shift+click picks a note (or lets go of it)
                 a.studio_sel = set(getattr(a, "studio_sel", ())) ^ {(hit[0], hit[1])}
                 self.draw()
                 return
             a.studio_sel = set()
+            if getattr(a, "studio_snap", False):
+                pitch = studio.snap_to_scale(pitch, getattr(a, "studio_scale", None))
             self.edit()
             added = studio.toggle_note(t, step, pitch, min(a.studio_len.get(), self.p.steps - step))
             if added:
@@ -929,6 +936,52 @@ class StudioPage:
                 self.hear_drum(pad)
                 self.build_pad_panel()
         self.draw()
+
+    def band_drag(self, event):
+        """Dragging with Shift held draws a box over the roll."""
+        start = getattr(self, "band", None)
+        if start is None or self.canvas is None:
+            return
+        self.canvas.delete("band")
+        self.canvas.create_rectangle(start[0], start[1], event.x, event.y, outline=self.app.c["accent"], dash=(3, 3), width=2, tags="band")
+
+    def band_release(self, event):
+        start = getattr(self, "band", None)
+        self.band = None
+        if start is None:
+            return
+        self.canvas.delete("band")
+        a, t = self.app, self.track()
+        steps, x0, sw = self.geometry()
+        base = a.studio_page_start * 16
+        xa, xb = sorted((start[0], event.x))
+        ya, yb = sorted((start[1], event.y))
+        if xb - xa < 4 and yb - ya < 4:
+            return
+        first, last = base + (xa - x0) / sw, base + (xb - x0) / sw
+        top = a.studio_low + ROWS - 1 - int(ya // self.row_h)
+        low = a.studio_low + ROWS - 1 - int(yb // self.row_h)
+        got = studio.pick_box(t, first, last, low, top)
+        a.studio_sel = got | (set(getattr(a, "studio_sel", ())) if getattr(event, "state", 0) & 0x1 else set())
+        a.set_status("Picked %d note%s. Ctrl+C copies, Ctrl+D duplicates, Delete removes, the arrow keys move them." % (len(a.studio_sel), "" if len(a.studio_sel) == 1 else "s")
+                     if a.studio_sel else "The box touched no notes.")
+        self.draw()
+
+    def duplicate_picked(self):
+        a, t = self.app, self.track()
+        sel = getattr(a, "studio_sel", set())
+        if t.kind != "melody" or not sel:
+            a.set_status("Pick some notes first (Shift+click, or Shift+drag a box), then press Ctrl+D to repeat them.")
+            return
+        self.edit()
+        a.studio_sel = studio.duplicate_picked(t, sel, self.p.steps)
+        a.set_status("Repeated the picked notes right after themselves.")
+        self.draw()
+
+    def toggle_snap(self):
+        a = self.app
+        a.studio_snap = not getattr(a, "studio_snap", False)
+        a.set_status("New notes now snap to the highlighted scale." if a.studio_snap else "New notes land exactly where you click.")
 
     def build_pad_panel(self):
         """Volume, pitch and chance for the picked pad (under the drum grid)."""
@@ -1127,6 +1180,9 @@ class StudioPage:
             items += [(f"Highlight the scale: {studio.NOTE_NAMES[guess[0]]} {'minor' if guess[1] else 'major'} (best guess)", lambda: self.set_scale(guess)) if guess else False,
                       ("Hide the scale highlight", lambda: self.set_scale(None)) if scale is not None else False,
                       None]
+            if scale is not None:
+                items += [("New notes snap to the scale: turn off" if getattr(self.app, "studio_snap", False) else "New notes snap to the scale: turn on", self.toggle_snap)]
+            items += [("Repeat the picked notes right after themselves", self.duplicate_picked) if picked else False, None]
             items += [("Make the rows taller", lambda: self.roll_zoom(+1)) if self.row_h < 22 else False,
                       ("Make the rows shorter", lambda: self.roll_zoom(-1)) if self.row_h > 10 else False, None]
             items += [("Move all notes up a step", lambda: self.track_notes(t, "up")), ("Move all notes down a step", lambda: self.track_notes(t, "down")),

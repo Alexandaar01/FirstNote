@@ -67,7 +67,8 @@ RELATION_EXPECT = {"moved up a fifth": "7 semitones higher", "moved down a sixth
 
 # Copies where saying nothing is fine, but anything the app does say must be true (the key changes only halfway, the speed drifts)
 RELATION_IF_SAID = {"key change in the middle (second half a tone higher)": "2 semitones higher",
-                    "slowing down all the way (each note 3% longer than the last)": "slow"}
+                    "slowing down all the way (each note 3% longer than the last)": "slow",
+                    "twice as fast with one wrong note": "twice as fast"}
 
 
 def variants(notes, rng):
@@ -137,6 +138,16 @@ def variants(notes, rng):
         joined[i] = (joined[i][0], joined[i][1] + joined[i + 1][1])
         del joined[i + 1]
     out["two pairs of notes joined into one long note each"] = _rebuild(joined)
+    # harder ones (added in 0.30.0)
+    out["first note left out"] = _rebuild(base[1:])
+    ending = list(base)
+    for i in (-3, -2, -1):
+        ending[i] = (ending[i][0] + rng.choice([-5, -3, 3, 5]), ending[i][1])
+    out["a different ending (last three notes changed)"] = _rebuild(ending)
+    fast = [(p, d / 2) for p, d in base]
+    j = rng.randint(3, len(base) - 4)
+    fast[j] = (fast[j][0] + rng.choice([-2, -1, 1, 2]), fast[j][1])
+    out["twice as fast with one wrong note"] = _rebuild(fast)
     return out
 
 

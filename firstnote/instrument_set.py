@@ -390,6 +390,17 @@ NEW = {
                               presets={"Slow": dict(tremolo=(6.0, 0.4)), "Fast": dict(tremolo=(12.0, 0.5)), "Soft": dict(attack=0.3)}),
     "lap_steel": _string(G, "Lap steel", 26, 2.8, 0.2, "wood", pick=0.1, vibrato=(5.0, 14, 0.5), presets={"Plain": dict(vibrato=None), "Soft": dict(soft=0.5), "Long": dict(ring=4.2)}),
     "cimbalom": _string("World", "Cimbalom", 15, 2.0, 0.12, "wood", pick=0.06, presets={"Soft": dict(soft=0.45), "Bright": dict(soft=0.05), "Long": dict(ring=3.2)}),
+    # ---- added in 0.30.0
+    "harmonium": _voice("Keys", "Harmonium", 20, spectrum=[1, .7, .5, .4, .25, .15], floor=1.0, decay=0.0, attack=0.06, release=0.15, unison=[-5, 5],
+                        presets={"Soft": dict(spectrum=[1, .4, .25, .1]), "Full": dict(spectrum=[1, .9, .8, .6, .4, .3]), "Single": dict(unison=[])}),
+    "cor_anglais": _voice("Woodwinds", "Cor anglais", 69, spectrum=[1, .15, .6, .1, .35, .05], floor=1.0, decay=0.0, attack=0.07, release=0.18, vibrato=(5.0, 10, 0.5), breath=0.015,
+                          presets={"Soft": dict(spectrum=[1, .08, .3, .04]), "Plain": dict(vibrato=None), "Airy": dict(breath=0.07)}),
+    "hurdy_gurdy": _voice("Strings", "Hurdy-gurdy", 110, spectrum="saw", floor=1.0, decay=0.0, attack=0.04, release=0.1, unison=[-8, 0, 8], noise=0.02,
+                          presets={"Smooth": dict(noise=0.0), "Wide": dict(unison=[-14, -5, 5, 14]), "Mellow": dict(spectrum=[1, .5, .3, .15])}),
+    "guzheng": _string("World", "Guzheng", 107, 2.8, 0.15, "wood", pick=0.08, presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.05), "Long": dict(ring=4.4)}),
+    "gong": _voice("Mallets", "Gong", 117, ratios=[1, 1.47, 2.09, 2.56, 3.7], spectrum=[1, .6, .5, .35, .25], decay=0.35, bright=0.4, floor=0.0, attack=0.004, release=3.0,
+                   presets={"Small": dict(decay=0.8, release=1.6), "Deep": dict(ratios=[1, 1.35, 1.9, 2.4]), "Shimmer": dict(spectrum=[1, .8, .7, .6, .5])}),
+    "pipa": _string(G, "Pipa", 106, 1.4, 0.2, "wood", pick=0.1, presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.05), "Long": dict(ring=2.4)}),
 }
 
 # Sound groups, in the order the sound browser shows them.

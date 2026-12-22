@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.30.0: a box to pick notes, repeat them, snap to a scale, a Sand look, a shinier icon
+
+Shift+drag a box round notes, Ctrl+D repeats the picked notes, new notes can snap to the highlighted scale, a warm Sand look, a spot of light on the icon's note head, 6 instruments and 50 presets (178 and 1,186 in all); the accuracy test now has 28 kinds of change (1,308 of 1,344 found, 0 of 90 false alarms, 1 of 200 in the big library). The notes for 0.30.0 hold the full list.
+
 ## 0.29.0: pick, copy, paste and move notes, track colours, a Dusk look, a glowing icon
 
 Shift+click picks notes in the piano roll, then Ctrl+C, Ctrl+X, Ctrl+V, Delete and the arrow keys copy, cut, paste, remove and move them; 10 colours to give each track; a warm Dusk look; a soft glow round the F of the icon; 6 instruments and 50 presets (172 and 1,136 in all); the accuracy test now has 25 kinds of change (1,164 of 1,200 found, 0 of 90 false alarms, 1 of 200 in the big library). The notes for 0.29.0 hold the full list.

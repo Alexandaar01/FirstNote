@@ -580,6 +580,35 @@ def move_picked(t, sel, dstep, dpitch, steps):
     return {(_num(a), b) for a, b in moved}
 
 
+def pick_box(t, first_step, last_step, low_pitch, high_pitch):
+    """Pick the notes that touch a box (a rectangle drawn over the roll): steps first..last, pitches low..high."""
+    return {(n[0], n[1]) for n in t.notes
+            if low_pitch <= n[1] <= high_pitch and n[0] < last_step and n[0] + n[2] > first_step}
+
+
+def duplicate_picked(t, sel, steps):
+    """Copy the picked notes right after themselves (rounded up to a whole beat). Returns the new pick, or the old one if there is no room."""
+    got = picked_notes(t, sel)
+    if not got:
+        return set(sel)
+    start = min(n[0] for n in got)
+    span = max(n[0] + n[2] for n in got) - start
+    span = max(4, -(-span // 4) * 4)                       # a whole number of beats, at least one
+    new = paste_notes(t, copy_notes(t, sel), start + span, steps)
+    return new or set(sel)
+
+
+def snap_to_scale(pitch, scale):
+    """The nearest pitch that is in the scale (scale is (root, 0 major or 1 minor)); a pitch already in it stays. Ties go down."""
+    if scale is None:
+        return pitch
+    ok = SCALE_STEPS[scale[1]]
+    for d in (0, -1, 1, -2, 2):
+        if (pitch + d - scale[0]) % 12 in ok:
+            return pitch + d
+    return pitch
+
+
 def note_at(t, step, pitch):
     """The note that covers a grid cell, or None."""
     for n in t.notes:

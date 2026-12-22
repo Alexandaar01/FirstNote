@@ -117,7 +117,7 @@ def step():
     elif r < 0.88 and app.studio is not None:
         app.studio.select(rnd.randrange(len(app.project.tracks)))
     elif r < 0.91 and app.studio is not None:
-        w = app.studio.canvas
+        w = getattr(app.studio, "canvas", None)          # the Studio exists but may not have been shown yet
         if w is not None:
             w.event_generate("<MouseWheel>", delta=rnd.choice([-120, 120]))
     elif r < 0.93:

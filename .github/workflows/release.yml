@@ -55,7 +55,8 @@ jobs:
     strategy:
       matrix:
         include:
-          - os: macos-latest
+          # macos-14 (Apple silicon) starts much sooner than macos-latest, which sat in the queue for 15 minutes and was cancelled again and again
+          - os: macos-14
             asset: FirstNote-Studio-macos.zip
           - os: windows-latest
             asset: FirstNote-Studio-windows.zip

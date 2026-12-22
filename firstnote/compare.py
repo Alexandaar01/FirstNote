@@ -212,6 +212,25 @@ def ngrams(notes, n=4):
     return {",".join(map(str, iv[k:k + n])) for k in range(len(iv) - n + 1)}
 
 
+def split_ngrams(notes, n=4):
+    """Candidate-finding for a tune with notes LEFT OUT. Where a note was left out, two of the original's steps became one bigger step.
+    This guesses every way that step could be split in two and returns the n-grams around it, so the original can still be found
+    in the library even when no ordinary n-gram survives (for example when every fourth note is missing)."""
+    iv = intervals(notes)
+    out = set()
+    for k, big in enumerate(iv):
+        if abs(big) < 2:
+            continue
+        for a in range(max(-12, big - 12), min(12, big + 12) + 1):
+            b = big - a
+            if a == 0 or b == 0:
+                continue
+            seq = iv[:k] + [a, b] + iv[k + 1:]
+            for w in range(max(0, k - n + 1), min(k + 1, len(seq) - n) + 1):     # windows that contain both halves of the split
+                out.add(",".join(map(str, seq[w:w + n])))
+    return out
+
+
 def folded_ngrams(notes, n=4):
     """Like ngrams, but big steps are brought back by an octave first, so a copy with a note jumped up or down an octave still finds
     its original among the candidates (the final score treats whole-octave differences as nearly the same)."""

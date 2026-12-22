@@ -142,6 +142,14 @@ def step():
         if rnd.random() < 0.15:
             app.studio_inspector = not getattr(app, "studio_inspector", False)
             app.show_page("studio")
+        if rnd.random() < 0.25 and getattr(app.studio, "sections", None) is not None:      # the named parts strip, and longer songs
+            sev = types.SimpleNamespace(x=rnd.randrange(0, 1000), y=5, x_root=0, y_root=0)
+            sacts = [i for i in app.studio.sections_menu(sev) if i and not i[0].startswith(("Name it", "Play from"))]
+            rnd.choice(sacts)[1]()
+            if rnd.random() < 0.3:
+                from firstnote import studio as studio_mod
+                app.studio.bars.set(rnd.choice(studio_mod.BAR_CHOICES))
+                app.studio.set_bars()
         if rnd.random() < 0.2:                                   # the volume lane: show it, click, drag and use its menu
             app.studio_lane = True
             app.show_page("studio")

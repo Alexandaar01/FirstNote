@@ -41,8 +41,8 @@ def test_a_piece_becomes_a_studio_song_with_each_sound_and_the_drums_repeated():
 
 
 def test_a_piece_that_is_too_long_or_has_a_bad_tempo_says_so_plainly():
-    too_long = [write_page.Part("notes", "Long", "piano", " ".join(["C4"] * 40))]
-    with pytest.raises(NotationError, match="up to 8 bars"):
+    too_long = [write_page.Part("notes", "Long", "piano", " ".join(["C4"] * 140))]
+    with pytest.raises(NotationError, match="up to 32 bars"):
         write_page.to_project(too_long, "120")
     with pytest.raises(NotationError, match="40 to 300"):
         write_page.to_project(piece(), "500")

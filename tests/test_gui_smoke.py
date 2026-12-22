@@ -1669,3 +1669,44 @@ def test_hear_without_the_effect_survives_the_track_going_away(app, monkeypatch)
     w = app.studio.rack_window
     app.project.tracks.remove(tr)
     w.hear_dry()                                                      # no error box
+
+
+def test_parts_strip_names_the_parts_and_undo_takes_them_back(app):
+    app.show_page("studio")
+    app.root.update()
+    s = app.studio
+    assert s.sections is not None
+    labels = [i[0] for i in s.sections_menu(types.SimpleNamespace(x=300, y=5)) if i]
+    assert any(x.startswith("Play from bar") for x in labels) and any(x.startswith("Chorus starts at bar") for x in labels)
+    s.section_edit("set", 0, "Intro")
+    s.section_edit("set", 1, "Chorus")
+    assert app.project.sections == [[0, "Intro"], [1, "Chorus"]]
+    s.app.root.update()
+    texts = [s.sections.itemcget(i, "text") for i in s.sections.find_all() if s.sections.type(i) == "text"]
+    assert "Intro" in texts and "Chorus" in texts
+    s.undo()
+    assert app.studio.p.sections == [[0, "Intro"]]
+    app.studio.section_edit("remove", 0)
+    assert app.project.sections == []
+    app.studio.section_edit("clear", 0)
+
+
+def test_a_32_bar_song_pages_and_play_from_a_bar_skips_the_start(app, monkeypatch):
+    played = []
+    monkeypatch.setattr("firstnote.notation.play_samples", lambda y, *a, **k: played.append(len(y)))
+    app.show_page("studio")
+    app.root.update()
+    app.studio.bars.set(32)
+    app.studio.set_bars()
+    assert app.project.bars == 32
+    studio.toggle_note(app.project.tracks[0], 0, 60, 4)
+    app.studio.page(1)
+    app.studio.page(1)
+    assert 0 < app.studio_page_start < 32 and app.studio.geometry()[0] > 0
+    app.studio.play()
+    app.studio.stop()
+    app.studio.play(16)
+    app.studio.stop()
+    assert played[1] < played[0] * 0.6                               # starting at bar 17 of 32 plays about half
+    app.project.bars = 2
+    app.studio_page_start = 0

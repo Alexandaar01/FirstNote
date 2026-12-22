@@ -344,28 +344,45 @@ class Library:
 
     # ----- searching -----
 
+    def _candidates(self, grams, candidates):
+        """The songs that share the most n-grams with the query (ids, best first)."""
+        counts = {}
+        for chunk in range(0, len(grams), 500):
+            part = grams[chunk:chunk + 500]
+            for item, c in self.db.execute(
+                    f"SELECT item, COUNT(*) FROM grams WHERE gram IN ({','.join('?' * len(part))}) GROUP BY item",
+                    part):
+                counts[item] = counts.get(item, 0) + c
+        return sorted(counts, key=lambda i: -counts[i])[:candidates]
+
+    def _melody_hits(self, notes, items, hits, seen):
+        for item in items:
+            if item in seen:
+                continue
+            seen.add(item)
+            title, part, path, data = self.db.execute(
+                "SELECT title, part, path, notes FROM items WHERE id=?", (item,)).fetchone()
+            ref = unpack_notes(data)
+            m = compare.melody_similarity(notes, ref)
+            if m.score > 0:
+                t = ref[m.ref_start].start
+                hits.append(Hit(title, part, path, "melody", m.score,
+                                f"{m.length} notes alike, starting at note {m.query_start + 1} of yours "
+                                f"and around {int(t // 60)}:{int(t % 60):02d} in theirs", m.query_start, m.length,
+                                compare.change_hint(notes, ref, m) if m.score >= 0.6 else ""))
+
     def search(self, notes=None, pattern=None, limit=10, candidates=60):
         hits = []
         if notes and len(notes) >= compare.MIN_PHRASE:
             grams = [gram_key(g) for g in compare.ngrams(notes) | compare.folded_ngrams(notes)]
-            counts = {}
-            for chunk in range(0, len(grams), 500):
-                part = grams[chunk:chunk + 500]
-                for item, c in self.db.execute(
-                        f"SELECT item, COUNT(*) FROM grams WHERE gram IN ({','.join('?' * len(part))}) GROUP BY item",
-                        part):
-                    counts[item] = counts.get(item, 0) + c
-            for item in sorted(counts, key=lambda i: -counts[i])[:candidates]:
-                title, part, path, data = self.db.execute(
-                    "SELECT title, part, path, notes FROM items WHERE id=?", (item,)).fetchone()
-                ref = unpack_notes(data)
-                m = compare.melody_similarity(notes, ref)
-                if m.score > 0:
-                    t = ref[m.ref_start].start
-                    hits.append(Hit(title, part, path, "melody", m.score,
-                                    f"{m.length} notes alike, starting at note {m.query_start + 1} of yours "
-                                    f"and around {int(t // 60)}:{int(t % 60):02d} in theirs", m.query_start, m.length,
-                                    compare.change_hint(notes, ref, m) if m.score >= 0.6 else ""))
+            seen = set()
+            self._melody_hits(notes, self._candidates(grams, candidates), hits, seen)
+            if not any(h.score >= 0.6 for h in hits):
+                # Nothing close was found by exact n-grams. A tune with many notes left out has none that match exactly,
+                # so look again with the "a note was left out here" guesses (only done when the first look found nothing).
+                rescue = [gram_key(g) for g in compare.split_ngrams(notes)]
+                if rescue:
+                    self._melody_hits(notes, self._candidates(rescue, candidates), hits, seen)
             hits += self._rhythm_hits(notes, candidates)
         if pattern is not None and any(pattern):
             for title, part, path, pat, tempo in self.db.execute(

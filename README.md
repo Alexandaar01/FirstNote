@@ -59,7 +59,7 @@ the length in beats, default 1; `R` is a rest; `|` bar lines are optional). From
 
 Open **FirstNote Studio** (it takes over the whole window; **< Back** returns) to build a song with up to 6 tracks. Click notes into the **piano roll** (pick a note length first), fill the
 **drum machine** (16 pads, 5 kits, accent and ghost hits, per-pad volume/pitch/chance, swing) by hand or with one of 10 presets (Four on the floor, Backbeat, Hip hop, Trap, House, Funk...), choose a sound for each melody
-track in the **sound browser** (130 instruments and 500+ presets in 12 groups, with a search box), press **Tune** for tuning knobs, **Rack** for the effects rack (29 effects (Denoise is new) including auto-tune, harmonizer, robot voice and vocoder, up to 10 per track, plus **Master effects** for the whole song), open **Presets...** for 815 factory presets with search and favourites, or press **Design a sound...** to shape your own (wave, fade, vibrato, width, noise, FM) and **Save to My sounds**, set each track's volume, and use **M**ute and **S**olo. Songs are 1, 2, 4 or 8 bars
+track in the **sound browser** (130 instruments and 500+ presets in 12 groups, with a search box), press **Tune** for tuning knobs, **Rack** for the effects rack (29 effects (Denoise is new) including auto-tune, harmonizer, robot voice and vocoder, up to 10 per track, plus **Master effects** for the whole song), open **Presets...** for 836 factory presets with search and favourites, or press **Design a sound...** to shape your own (wave, fade, vibrato, width, noise, FM) and **Save to My sounds**, set each track's volume, and use **M**ute and **S**olo. Songs are 1, 2, 4, 8, 16 or 32 bars (name the parts with the Parts strip)
 at 40 to 300 BPM. **Play** shows a moving playhead, **Undo** steps back, and **Check my song** compares your melody with the
 library like the other pages do.
 
@@ -67,7 +67,7 @@ library like the other pages do.
   **Use in Studio** (it becomes an audio track) or **Turn into notes** (what you hummed becomes a melody track you can edit).
 - **Save** keeps the whole song in one `.firstnote` file (a zip with a JSON description and your recordings). Drop one
   on the app icon, or use Open, to open it. **WAV...** exports the mix and **MIDI...** exports every track (drums on channel 10) for your DAW.
-- Keys: **Space** plays/stops, **Ctrl+Z / Cmd+Z** undo, **Ctrl+S / Cmd+S** save, **arrow keys** move between bars; **Zoom** shows 1 to 8 bars.
+- Keys: **Space** plays/stops, **Ctrl+Z / Cmd+Z** undo, **Ctrl+S / Cmd+S** save, **arrow keys** move between bars; **Zoom** shows 1 to 8 bars at a time.
 - All sounds are made by FirstNote Studio's own code. No samples, nothing to download, nothing copied from any other program.
 
 The plan for the next versions (more instruments, mixer and effects, arrangement, automation, sampler, lessons...) is in

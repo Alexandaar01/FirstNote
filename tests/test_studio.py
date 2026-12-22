@@ -330,3 +330,48 @@ def test_volume_lane_shapes_the_track_and_saves(tmp_path):
         studio.auto_set(t, i * 0.3, 0.5, p.steps)
     assert len(t.auto) <= studio.MAX_AUTO
 
+
+
+def test_songs_can_be_up_to_32_bars():
+    p = song()
+    studio.set_bars(p, 32)
+    assert p.bars == 32 and p.steps == 512 and len(p.tracks[1].pattern["kick"]) == 512
+    audio = studio.render_project(p)
+    assert len(audio) >= int(32 * 16 * p.step_seconds * studio.SR)
+    with pytest.raises(ValueError):
+        studio.set_bars(p, 64)
+
+
+def test_parts_of_the_song_are_named_kept_trimmed_and_saved(tmp_path):
+    p = song()
+    studio.set_bars(p, 8)
+    studio.section_set(p, 4, "Chorus")
+    studio.section_set(p, 0, "  Intro ")
+    studio.section_set(p, 2, "Verse")
+    studio.section_set(p, 2, "Verse two")                          # a bar holds one name: the new one replaces the old
+    assert p.sections == [[0, "Intro"], [2, "Verse two"], [4, "Chorus"]]
+    assert [studio.section_at(p, b) for b in (0, 1, 2, 3, 4, 7)] == ["Intro", "Intro", "Verse two", "Verse two", "Chorus", "Chorus"]
+    with pytest.raises(ValueError):
+        studio.section_set(p, 8, "Outside")
+    with pytest.raises(ValueError):
+        studio.section_set(p, 1, "   ")
+    q = studio.copy_project(p)
+    q.sections[0][1] = "Changed"
+    assert p.sections[0][1] == "Intro"                              # a copy (undo) does not share the list
+    path = str(tmp_path / "parts.firstnote")
+    studio.save_project(p, path)
+    assert studio.load_project(path).sections == p.sections
+    studio.set_bars(p, 4)
+    assert p.sections == [[0, "Intro"], [2, "Verse two"]]            # a shorter song drops parts past its end
+    studio.section_remove(p, 0)
+    assert p.sections == [[2, "Verse two"]]
+
+
+def test_every_bar_of_a_32_bar_song_can_be_a_part_and_damaged_lists_are_cleaned():
+    p = studio.new_project()
+    studio.set_bars(p, 32)
+    for b in range(32):
+        studio.section_set(p, b, f"P{b}")
+    assert len(p.sections) == 32
+    assert studio.clean_sections([[1, "A"], ["x", "B"], [99, "C"], [2, ""], "junk", [3, "D" * 50]], 8) == [[1, "A"], [3, "D" * 20]]
+    assert studio.clean_sections("nonsense", 8) == []

@@ -35,6 +35,7 @@ app = gui.App(root)
 root.update()
 p = studio.new_project()
 p.bpm, p.bars = 96, 2
+p.sections = [[0, "Intro"], [1, "Verse"]]
 lead = p.tracks[0]
 lead.name, lead.sound = "Guitar", "steel_guitar/Fingerpicked"
 for i, (pitch) in enumerate([60, 64, 67, 72, 71, 67, 64, 62, 60, 64, 67, 69, 67, 64, 62, 60]):
@@ -64,6 +65,7 @@ p.tracks[2].pan = 0.5                           # spread the tracks so the mixer
 # the same Studio with the volume lane open (a fade in, a dip and a swell)
 p.tracks[0].auto = [[0, 0.0], [16, 1.0], [40, 1.0], [48, 0.45], [56, 1.0]]
 p.bars = 4
+p.sections = [[0, "Intro"], [1, "Verse"], [3, "Chorus"]]
 app.studio_lane = True
 app.show_page("studio")
 for _ in range(15):

@@ -144,6 +144,18 @@ CHAINS = {
     "Space - Glass shimmer": (["effect", "glass", "ambient"], [fx("resonator", "Glass"), fx("chorus", "Lush"), fx("reverb", "Cathedral", mix=0.35)]),
     "Drums - Stutter fill": (["drums", "effect", "stutter"], [fx("gater", "Stutter"), fx("compressor", "Squash")]),
     "Vocal - Chopped": (["vocal", "effect", "rhythm", "electronic"], [fx("gater", "Syncopated"), fx("eq", "Air"), fx("compressor", "Vocal"), fx("reverb", "Vocal plate", mix=0.2)]),
+    # ---- added in 0.21.0
+    "Vocal - Podcast voice": (["vocal", "podcast", "speech", "clean"], [fx("denoise", "Voice"), fx("eq", "Cut the mud"), fx("compressor", "Vocal"), fx("deesser", "Gentle"), fx("limiter", "Safe")]),
+    "Vocal - Old telephone": (["vocal", "effect", "radio", "phone"], [fx("filter", "Radio"), fx("bitcrusher", "Lo-fi", mix=0.3), fx("compressor", "Squash")]),
+    "Vocal - Choir hall": (["vocal", "choir", "big", "church"], [fx("chorus", "Lush"), fx("eq", "Air"), fx("reverb", "Cathedral", mix=0.4)]),
+    "Guitar - Clean shimmer": (["guitar", "clean", "shimmer", "ambient"], [fx("chorus", "Subtle"), fx("echo", "Quarter notes", mix=0.2), fx("reverb", "Bright plate", mix=0.25)]),
+    "Guitar - Tape slap": (["guitar", "slap", "retro", "rockabilly"], [fx("tape", "Old cassette"), fx("echo", "Eighth notes", mix=0.15), fx("reverb", "Spring", mix=0.12)]),
+    "Bass - Round and warm": (["bass", "warm", "smooth", "soft"], [fx("eq", "Warm"), fx("compressor", "Gentle"), fx("limiter", "Safe")]),
+    "Keys - Dreamy EP": (["keys", "electric piano", "dream", "soft"], [fx("chorus", "Lush"), fx("echo", "Long tail", mix=0.2), fx("reverb", "Warm room", mix=0.25)]),
+    "Drums - Natural room": (["drums", "room", "natural", "live"], [fx("compressor", "Punch"), fx("eq", "Warm"), fx("reverb", "Small room", mix=0.25)]),
+    "Synth - Wide pad": (["synth", "pad", "wide", "lush"], [fx("chorus", "Lush"), fx("eq", "Air"), fx("reverb", "Concert hall", mix=0.3)]),
+    "FX - Wobbly tape": (["fx", "effect", "tape", "wobble", "lo-fi"], [fx("tape", "Old cassette", wobble=0.6), fx("filter", "Dark")]),
+    "Space - Dark cave": (["space", "cave", "dark", "huge"], [fx("filter", "Dark"), fx("eq", "Cut the mud"), fx("reverb", "Cathedral", mix=0.5)]),
 }
 
 # name: (tags, sound, tune, chain name)   -- a whole track in one click: the instrument, its tuning and its rack
@@ -195,6 +207,13 @@ SETUPS = {
     "Drawbar jazz organ": (["keys", "organ", "jazz"], "church_organ_soft/Jazz", {}, "Keys - Organ wash"),
     "Lute in a hall": (["plucked", "lute", "early music"], "nylon_lute", {}, "Guitar - Ambient swell"),
     "Taiko thunder": (["world", "drum", "big"], "taiko_tone/Deep", {"octave": -1}, "Drums - Punchy"),
+    # ---- added in 0.21.0
+    "Soft lute with slap": (["plucked", "lute", "retro"], "nylon_lute", {}, "Guitar - Tape slap"),
+    "Shimmer clean guitar": (["guitar", "clean", "ambient"], "steel_guitar/Fingerpicked", {}, "Guitar - Clean shimmer"),
+    "Round pan flute": (["winds", "soft", "world"], "pan_flute/Airy", {}, "Lead - Sweet flute"),
+    "Wide pulse pad": (["synth", "pad", "wide"], "pwm_pad", {}, "Synth - Wide pad"),
+    "Dreamy saloon keys": (["keys", "piano", "dream"], "honky_tonk/Saloon", {}, "Keys - Dreamy EP"),
+    "Cave taiko": (["world", "drum", "cave", "big"], "taiko_tone/Deep", {"octave": -1}, "Space - Dark cave"),
 }
 
 MASTER = {
@@ -212,4 +231,8 @@ MASTER = {
     "Master - Streaming ready": (["master", "streaming"], [fx("compressor", "Gentle"), fx("limiter", "Streaming")]),
     "Master - Vinyl warmth": (["master", "vinyl", "warm"], [fx("tape", "Clean tape", warmth=0.8, wobble=0.2), fx("eq", "Warm"), fx("limiter", "Safe")]),
     "Master - Tight low end": (["master", "clean"], [fx("eq", "Cut the mud", mid1=-3), fx("transient", "Punchier", attack=3), fx("limiter", "Safe")]),
+    "Master - Podcast loud": (["master", "podcast", "speech"], [fx("eq", "Cut the mud"), fx("compressor", "Vocal"), fx("limiter", "Streaming")]),
+    "Master - Acoustic natural": (["master", "acoustic", "natural", "gentle"], [fx("eq", "Warm"), fx("compressor", "Gentle", ratio=1.5), fx("limiter", "Safe")]),
+    "Master - Dance festival": (["master", "dance", "festival", "loud"], [fx("eq", "Bass boost", low=3), fx("exciter", "Subtle air"), fx("compressor", "Punch", ratio=3), fx("limiter", "Loud")]),
+    "Master - Lo-fi study": (["master", "lo-fi", "study", "chill"], [fx("tape", "Old cassette"), fx("filter", "Dark", cutoff=9000), fx("limiter", "Safe")]),
 }

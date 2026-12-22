@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.21.0: songs up to 32 bars, named song parts, play from any bar, a four-bar icon, and a check that finds tunes with many notes left out
+
+The Bars switch goes up to 16 and 32; a Parts strip above the notes names the parts of a song (Intro, Verse, Chorus...) and plays from any bar; the icon's level meter has four bars; 21 more presets (836); and "Check my song" now finds 39 of 48 tunes with a quarter of the notes left out (21 before), 705 of 720 changed copies overall (687 before). The notes for 0.21.0 hold the full list.
+
 ## 0.20.1: Learn, lyrics pad, stereo Pan, volume lane and more (0.19.0 and 0.20.0 were test versions only)
 
 Everything from the 0.19.0 and 0.20.0 test versions (stereo Pan, a volume lane, "where to change it" hints, 815 presets, a Learn page for ear training, a lyrics pad, hear yourself, Ctrl+1 to Ctrl+9 page shortcuts and an honest status page), plus two fixes found by the Mac check: lyrics are never lost when you change page, and the Inspector button always matches the panel. The notes for 0.20.1 hold the full list.

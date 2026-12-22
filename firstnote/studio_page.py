@@ -26,6 +26,7 @@ def track_color(i):
 
 
 INSPECTOR_W = 230               # the side panel about the picked track
+SECT_H = 28                      # height of the strip with bar numbers and the named parts of the song
 LANE_H = 60                      # height of the volume lane above the piano roll
 INSPECTOR_MIN_WINDOW = 1240     # it only opens when the window is wide enough to keep the piano roll roomy
 
@@ -129,14 +130,14 @@ class StudioPage:
         FlatButton(row, "Stop", self.stop, a, kind="secondary").pack(side="left", padx=6)
         FlatButton(row, "Undo", self.undo, a, kind="secondary").pack(side="left")
         self.clock = tk.Label(row, text="1 . 1", width=6, font=a.f_lcd, bg=c["entry"], fg=c["accent"], pady=5, highlightthickness=1, highlightbackground=c["line"])
-        self.clock.pack(side="left", padx=(10, 6))
+        self.clock.pack(side="left", padx=(8, 4))
         from .widgets import LevelMeter
-        self.meter = LevelMeter(row, a, width=36)
+        self.meter = LevelMeter(row, a, width=20)
         self.meter.pack(side="left", padx=(0, 8))
         a.label(row, "Tempo", "small").pack(side="left")
         self.bpm = tk.StringVar(value=f"{p.bpm:g}")
         e = a.entry(row, self.bpm, width=4)
-        e.pack(side="left", padx=(6, 10), ipady=3)
+        e.pack(side="left", padx=(4, 6), ipady=3)
         self.tempo_entry = e
         e.bind("<Return>", lambda ev: (self.set_tempo(), a.root.focus_set()))
         e.bind("<FocusOut>", lambda ev: self.set_tempo())
@@ -147,15 +148,15 @@ class StudioPage:
         self.bar_chips = {}
         for n in studio.BAR_CHOICES:
             chip = tk.Label(seg, text=str(n), width=2, cursor="hand2", font=a.f_small, pady=3)
-            chip.pack(side="left", padx=1)
+            chip.pack(side="left", padx=0)
             chip.bind("<Button-1>", lambda e, k=n: (self.bars.set(k), self.set_bars()))
             self.bar_chips[n] = chip
         self.bars.trace_add("write", lambda *_: self.paint_bar_chips())
         self.paint_bar_chips()
-        a.label(row, "Swing", "small").pack(side="left", padx=(10, 0))
+        a.label(row, "Swing", "small").pack(side="left", padx=(8, 0))
         from .widgets import FlatSlider
-        self.swing_label = tk.Label(row, text=f"{p.swing * 100:.0f}%", width=4, font=a.f_small, bg=c["card"], fg=c["muted"])
-        FlatSlider(row, a, 0, 50, p.swing * 100, self.set_swing, width=40, on_press=self.edit).pack(side="left", padx=(4, 0))
+        self.swing_label = tk.Label(row, text=f"{p.swing * 100:.0f}%", width=3, font=a.f_small, bg=c["card"], fg=c["muted"])
+        FlatSlider(row, a, 0, 50, p.swing * 100, self.set_swing, width=24, on_press=self.edit).pack(side="left", padx=(4, 0))
         self.swing_label.pack(side="left")
         self.mode = tk.StringVar(value=getattr(a, "studio_mode", "edit"))
         a.segment(row, (("edit", "Edit"), ("mixer", "Mixer")), self.mode, self.set_mode).pack(side="right")
@@ -446,10 +447,17 @@ class StudioPage:
         self.canvas.bind("<Configure>", lambda e: self.draw())
         self.canvas.bind("<Button-1>", self.click)
         a.bind_context(self.canvas, lambda e: self.roll_menu(e))
+        self.sections = None
+        if t.kind != "audio":
+            self.sections = tk.Canvas(self.editor_card, height=SECT_H, bg=c["entry"], highlightthickness=0, cursor="hand2")
+            self.sections.pack(fill="x", pady=(10, 0), before=self.canvas)          # bar numbers and the named parts, right above the notes
+            self.sections.bind("<Configure>", lambda e: self.draw_sections())
+            self.sections.bind("<Button-1>", lambda e: self.app.popup_menu(self.sections_menu(e), e))
+            a.bind_context(self.sections, self.sections_menu)
         self.lane = None
         if lane_on:
             self.lane = tk.Canvas(self.editor_card, height=LANE_H, bg=c["entry"], highlightthickness=0, cursor="crosshair")
-            self.lane.pack(fill="x", pady=(10, 0), before=self.canvas)       # above the roll, so it is never pushed off the bottom
+            self.lane.pack(fill="x", pady=(8, 0), before=self.canvas)        # above the roll, so it is never pushed off the bottom
             self.lane.bind("<Configure>", lambda e: self.draw_lane())
             self.lane.bind("<Button-1>", self.lane_press)
             self.lane.bind("<B1-Motion>", self.lane_drag)
@@ -462,6 +470,77 @@ class StudioPage:
             self.pad_box.pack(fill="x", pady=(8, 0))
             self.build_pad_panel()
         self.update_bar_label()
+
+    # ---- the strip with bar numbers and the named parts of the song (Intro, Verse, Chorus...) ----
+
+    def section_bar(self, x):
+        steps, x0, sw = self.geometry()
+        bar = self.app.studio_page_start + int((x - x0) // (sw * 16))
+        return max(0, min(self.p.bars - 1, bar))
+
+    def draw_sections(self):
+        cv = getattr(self, "sections", None)
+        if cv is None:
+            return
+        a, c, p = self.app, self.app.c, self.p
+        from .gui import mix
+        cv.delete("all")
+        steps, x0, sw = self.geometry()
+        w = max(cv.winfo_width(), 200)
+        first = a.studio_page_start
+        shown = steps // 16
+        cv.create_rectangle(0, 0, x0, SECT_H, fill=c["card2"], outline="")
+        cv.create_text(6, SECT_H / 2, text="Parts", anchor="w", fill=c["muted"], font=a.f_small)
+        marks = p.sections + [[p.bars, ""]]
+        for (b, name), (nb, _) in zip(marks, marks[1:]):
+            lo, hi = max(b, first), min(nb, first + shown)
+            if lo >= hi:
+                continue
+            colour = track_color(studio.SECTION_NAMES.index(name) if name in studio.SECTION_NAMES else len(name))
+            xa, xb = x0 + (lo - first) * 16 * sw, x0 + (hi - first) * 16 * sw
+            cv.create_rectangle(xa + 1, 3, xb - 1, SECT_H - 3, fill=mix(colour, c["entry"], 0.72), outline=mix(colour, c["entry"], 0.4))
+            cv.create_text(xa + 7, SECT_H / 2, text=name if b >= first else "< " + name, anchor="w", fill=c["text"], font=a.f_small)
+        for i in range(shown):
+            x = x0 + i * 16 * sw
+            cv.create_line(x, SECT_H - 7, x, SECT_H, fill=c["muted"])
+            cv.create_text(x + 3, SECT_H - 3, text=str(first + i + 1), anchor="sw", fill=c["muted"], font=a.f_small) if not any(first + i == b for b, _ in p.sections) else None
+        if not p.sections:
+            cv.create_text(x0 + 10, SECT_H / 2, text="Click here to name a part of the song (Intro, Verse, Chorus...)", anchor="w", fill=c["muted"], font=a.f_small)
+
+    def sections_menu(self, event):
+        bar = self.section_bar(event.x)
+        here = next((n for b, n in self.p.sections if b == bar), None)
+        items = [(f"{n} starts at bar {bar + 1}", lambda n=n: self.section_edit("set", bar, n)) for n in studio.SECTION_NAMES]
+        items.append((f"Name it myself (bar {bar + 1})...", lambda: self.section_edit("ask", bar)))
+        items = [(f"Play from bar {bar + 1}", lambda: (self.stop(), self.play(bar))), None] + items
+        if here is not None:
+            items += [None, (f"Remove '{here}' at bar {bar + 1}", lambda: self.section_edit("remove", bar))]
+        if self.p.sections:
+            items += [None, ("Remove all parts", lambda: self.section_edit("clear", bar))]
+        return items
+
+    def section_edit(self, what, bar, name=None):
+        p = self.p
+        if what == "ask":
+            from tkinter import simpledialog
+            name = simpledialog.askstring("Name a part", "Name of the part that starts here:", parent=self.app.root)
+            if not name or not name.strip():
+                return
+            what = "set"
+        self.edit()
+        try:
+            if what == "set":
+                studio.section_set(p, bar, name)
+            elif what == "remove":
+                studio.section_remove(p, bar)
+            else:
+                p.sections = []
+        except ValueError as err:
+            self.app.studio_undo.pop()
+            self.app.set_status(str(err))
+            return
+        self.app.project_dirty = True
+        self.draw_sections()
 
     # ---- the volume lane (automation of the track's volume along the song) ----
 
@@ -598,6 +677,7 @@ class StudioPage:
         cv = self.canvas
         if cv is None:
             return
+        self.draw_sections()
         cv.delete("all")
         t = self.track()
         from .gui import mix
@@ -1255,7 +1335,7 @@ class StudioPage:
 
     # ---- playing ----
 
-    def play(self):
+    def play(self, from_bar=0):
         a = self.app
         if studio.is_empty(self.p):
             a.set_status("The song is empty. Click some notes or drum hits in first.")
@@ -1264,10 +1344,11 @@ class StudioPage:
         self.set_tempo()
         stems = []
         y = studio.render_stereo(self.p, stems=stems)
-        play_samples(y)
+        skip = int(max(0, min(from_bar, self.p.bars - 1)) * 16 * self.p.step_seconds * studio.SR)
+        play_samples(y[skip:] if skip else y)
         self.levels = studio.loudness_curve(y.mean(axis=1))
         self.stem_levels = {id(t): studio.loudness_curve(x) for t, x in stems}
-        self.play_started = time.time()
+        self.play_started = time.time() - skip / studio.SR              # the counters and meters keep the whole song's time
         self.play_len = len(y) / studio.SR
         self.tick()
 

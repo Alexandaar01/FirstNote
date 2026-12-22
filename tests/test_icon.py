@@ -59,6 +59,6 @@ def test_area_resize_averages_instead_of_dropping_pixels():
 
 def test_vector_logo_outlines_are_closed_smooth_shapes():
     from firstnote import logo_data
-    assert len(logo_data.SHAPES) == 4                                           # the note and three level bars
+    assert len(logo_data.SHAPES) == 5                                           # the note and four level bars
     assert all(len(s) >= 12 for s in logo_data.SHAPES)
     assert all(0 <= x <= 1024 and 0 <= y <= 1024 for s in logo_data.SHAPES for x, y in s)

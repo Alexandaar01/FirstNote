@@ -213,3 +213,26 @@ def test_recent_files_list_has_no_repeats_and_a_limit():
     settings.add_recent(v, "/f5.wav")
     assert v["recent"][0] == "/f5.wav" and len(v["recent"]) == settings.MAX_RECENT
     assert len(set(v["recent"])) == len(v["recent"])
+
+
+def test_library_finds_a_tune_with_a_quarter_of_its_notes_left_out(tmp_path):
+    import random
+    from firstnote import notation
+    from firstnote.notes import Note
+    tune = notation.parse_melody("C4 D4 E4 C4 C4 D4 E4 C4 E4 F4 G4:2 E4 F4 G4:2 G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4 C4 G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4 C4", 120)
+    lib = Library(str(tmp_path / "l.sqlite"))
+    lib.add("Frere", tune)
+    rng = random.Random(5)
+    for i in range(30):
+        t, p, notes = 0.0, rng.randint(55, 70), []
+        for _ in range(30):
+            notes.append(Note(p, t, 0.25))
+            t += 0.25
+            p = max(40, min(90, p + rng.choice([-2, -1, 0, 1, 2, -4, 5, -3, 3, 7, -5])))
+        lib.add(f"Other {i}", notes)
+    lib.db.commit()
+    kept = [n for i, n in enumerate(tune) if i % 4 != 1]
+    query = [Note(n.pitch, k * 0.5, 0.4) for k, n in enumerate(kept)]
+    hits = [h for h in lib.search(query) if h.kind == "melody"]
+    assert hits and hits[0].title == "Frere" and hits[0].score >= 0.6
+    lib.close()

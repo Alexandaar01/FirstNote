@@ -25,7 +25,9 @@ from .notes import Note
 
 SR = SAMPLE_RATE
 MAX_TRACKS = 6
-BAR_CHOICES = (1, 2, 4, 8)
+BAR_CHOICES = (1, 2, 4, 8, 16, 32)     # 32 bars is a whole verse and chorus at a normal tempo
+MAX_SECTIONS = 32
+SECTION_NAMES = ("Intro", "Verse", "Pre-chorus", "Chorus", "Bridge", "Solo", "Outro")
 SOUNDS = tuple(instruments.INSTRUMENTS)
 DRUMS = drums.DRUMS
 GM_DRUM = drums.GM_DRUM
@@ -63,6 +65,7 @@ class Project:
     swing: float = 0.0              # 0..0.5: how late every second 16th note lands (0.33 is a triplet feel)
     master: list = field(default_factory=list)      # effects on the whole song (a rack)
     lyrics: str = ""                # a notepad for words, kept inside the song file
+    sections: list = field(default_factory=list)    # named parts of the song: [[bar, "Verse"], ...] sorted by bar (bar 0 is the first)
 
     @property
     def steps(self):
@@ -147,12 +150,51 @@ def set_bars(p, bars):
     if bars not in BAR_CHOICES:
         raise ValueError(f"bars must be one of {BAR_CHOICES}")
     p.bars = bars
+    p.sections = [x for x in p.sections if x[0] < bars]
     n = p.steps
     for t in p.tracks:
         if t.kind == "melody":
             t.notes = [[x[0], x[1], min(x[2], n - x[0])] + list(x[3:]) for x in t.notes if x[0] < n]
         elif t.kind == "drums":
             t.pattern = {d: (list(t.pattern.get(d, []))[:n] + [0] * n)[:n] for d in DRUMS}
+
+
+def section_set(p, bar, name):
+    """Name the part of the song that starts at a bar (Intro, Verse, Chorus...). A bar holds one name; a new name replaces the old one."""
+    bar = int(bar)
+    name = " ".join(str(name).split())[:20]
+    if not 0 <= bar < p.bars or not name:
+        raise ValueError("pick a bar inside the song and give the part a name")
+    rest = [x for x in p.sections if x[0] != bar]
+    if len(rest) >= MAX_SECTIONS:
+        raise ValueError(f"a song can have up to {MAX_SECTIONS} named parts")
+    p.sections = sorted(rest + [[bar, name]])
+
+
+def section_remove(p, bar):
+    p.sections = [x for x in p.sections if x[0] != int(bar)]
+
+
+def section_at(p, bar):
+    """The part of the song a bar belongs to (the last name at or before it), or None."""
+    name = None
+    for b, n in p.sections:
+        if b <= bar:
+            name = n
+    return name
+
+
+def clean_sections(raw, bars):
+    out = {}
+    if isinstance(raw, list):
+        for x in raw[:MAX_SECTIONS]:
+            try:
+                b, n = int(x[0]), " ".join(str(x[1]).split())[:20]
+            except (TypeError, ValueError, IndexError):
+                continue
+            if 0 <= b < bars and n:
+                out[b] = n
+    return [[b, out[b]] for b in sorted(out)]
 
 
 def toggle_note(t, step, pitch, length=1):
@@ -242,7 +284,7 @@ def copy_project(p):
     return Project(p.bpm, p.bars, [Track(t.name, t.kind, t.sound, t.volume, t.mute, t.solo,
                                          [list(n) for n in t.notes], {k: list(v) for k, v in t.pattern.items()}, t.audio,
                                          t.kit, {k: dict(v) for k, v in t.pads.items()}, dict(t.tune), copy_rack(t.rack), t.pan, [list(x) for x in t.auto])
-                                   for t in p.tracks], p.swing, copy_rack(p.master), p.lyrics)
+                                   for t in p.tracks], p.swing, copy_rack(p.master), p.lyrics, [list(x) for x in p.sections])
 
 
 # ---- things the right-click menus do (all return plain results; the page handles undo and redraw) ----
@@ -732,6 +774,8 @@ def save_project(p, path):
         doc["master"] = rack.clean_rack(p.master)
     if p.lyrics:
         doc["lyrics"] = p.lyrics[:MAX_LYRICS]
+    if p.sections:
+        doc["sections"] = [list(x) for x in p.sections]
     tmp = path + ".tmp"
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("project.json", json.dumps(doc, indent=1))
@@ -784,6 +828,7 @@ def load_project(path):
                         swing=min(0.5, max(0.0, float(doc.get("swing", 0.0)))))
             p.master = rack.clean_rack(doc.get("master"))
             p.lyrics = str(doc.get("lyrics", ""))[:MAX_LYRICS] if isinstance(doc.get("lyrics", ""), str) else ""
+            p.sections = clean_sections(doc.get("sections"), p.bars)
             for d in doc.get("tracks", [])[:MAX_TRACKS]:
                 t = _clean_track(d, p.steps)
                 if t.kind == "audio" and d.get("audio") in z.namelist():

@@ -399,6 +399,7 @@ class App:
         for ev in ("<Shift-MouseWheel>", "<Shift-Button-4>", "<Shift-Button-5>"):
             self.root.bind_all(ev, self._ignore_sideways)
         self._bind_shortcuts()
+        self.root.bind("<Configure>", self._root_resized, add="+")
         self.root.bind("<KeyPress>", self._on_key, add="+")
         self.root.bind_all("<Button-1>", self._release_focus, add="+")
         self.root.bind("<Escape>", lambda e: self.root.focus_set())
@@ -1778,6 +1779,24 @@ class App:
                 self.show_page("check")
                 self.start_check(p)
                 break
+
+    def _root_resized(self, event):
+        """The window got narrower while the Studio's side panel was on: turn the panel off (once the resizing settles) so the piano roll
+        keeps its buttons instead of being squeezed."""
+        if event.widget is not self.root or self.page_name != "studio" or not getattr(self, "studio_inspector", False):
+            return
+        if getattr(self, "_resize_job", None):
+            self.root.after_cancel(self._resize_job)
+
+        def settle():
+            self._resize_job = None
+            from .studio_page import INSPECTOR_MIN_WINDOW
+            if self.page_name == "studio" and getattr(self, "studio_inspector", False) and self.root.winfo_width() < INSPECTOR_MIN_WINDOW:
+                self.studio_inspector = False
+                self.show_page("studio")
+                self.set_status(f"The window is narrower than {INSPECTOR_MIN_WINDOW} pixels, so the inspector was turned off to keep the piano roll roomy.")
+
+        self._resize_job = self.root.after(250, settle)
 
     def _bind_shortcuts(self):
         """Ctrl (Cmd on a Mac) + O opens a file, 1-4 switch pages, Enter checks the melody you are writing."""

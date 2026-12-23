@@ -2080,3 +2080,40 @@ def test_fade_strum_and_crescendo_menu_items_work(app):
     dict(fade)["Fade out over the last bar"]()
     assert app.project.fade == 1
     app.project.fade = 0
+
+
+def test_shrinking_the_window_turns_the_inspector_off(app):
+    from firstnote.studio_page import INSPECTOR_MIN_WINDOW
+    app.show_page("studio")
+    app.root.geometry(f"{INSPECTOR_MIN_WINDOW + 60}x800")
+    app.root.update()
+    app.studio_inspector = True
+    app.show_page("studio")
+    app.root.update()
+    assert app.studio.inspector_box is not None
+    app.root.geometry("1050x780")
+    for _ in range(20):
+        app.root.update()
+        import time
+        time.sleep(0.03)
+    assert app.studio_inspector is False and app.studio.inspector_box is None
+
+
+def test_the_roll_menu_folds_whole_track_tools_into_sub_menus(app):
+    from firstnote.studio_page import group_menu
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    studio.toggle_note(t, 0, 60, 2)
+    flat = page.roll_menu(types.SimpleNamespace(x=5, y=5))
+    grouped = group_menu(flat)
+    assert len(grouped) < len(flat) - 10
+    subs = {i[0]: i[1] for i in grouped if i and isinstance(i[1], list)}
+    assert {"Move all the notes", "Timing and feel", "Loudness of all the notes", "Make music from your notes"} <= set(subs)
+    names = [x[0] for x in subs["Loudness of all the notes"] if x]
+    assert names[0].startswith("Accent the beats") and len(names) == 3
+    top = [i[0] for i in grouped if i]
+    assert not any(x.startswith("Accent the beats") for x in top)                 # no longer on the main level
+    app._build_menu(app.root, grouped)                                              # a real menu with sub-menus builds (never shown)

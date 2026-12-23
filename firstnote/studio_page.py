@@ -51,6 +51,29 @@ def clean_menu(items):
     return out
 
 
+# The roll's right-click menu has many whole-track tools; on a short screen it ran off the bottom. These are folded into sub-menus.
+MENU_GROUPS = (("Move all the notes", ("Move all notes", "Keep notes in the scale")),
+               ("Timing and feel", ("Humanize", "Quantize", "Play the notes backwards", "Make the notes flow", "Make the notes short")),
+               ("Loudness of all the notes", ("Accent the beats", "Vary the loudness", "Give every note the same loudness")),
+               ("Make music from your notes", ("Give me a melody idea", "Add a bass line", "Add a harmony", "Turn chords into an arpeggio", "Strum the chords")))
+
+
+def group_menu(items):
+    """Fold the whole-track tools of a menu into the MENU_GROUPS sub-menus (each sub-menu sits where its first tool was)."""
+    out, subs = [], {}
+    for item in items:
+        if item and not isinstance(item[1], list):
+            name = next((n for n, prefixes in MENU_GROUPS if item[0].startswith(prefixes)), None)
+            if name is not None:
+                if name not in subs:
+                    subs[name] = []
+                    out.append((name, subs[name]))
+                subs[name].append(item)
+                continue
+        out.append(item)
+    return clean_menu(out)
+
+
 class StudioPage:
     def __init__(self, app):
         self.app = app
@@ -494,7 +517,7 @@ class StudioPage:
         self.canvas.bind("<Button-1>", self.click)
         self.canvas.bind("<B1-Motion>", self.band_drag)
         self.canvas.bind("<ButtonRelease-1>", self.band_release)
-        a.bind_context(self.canvas, lambda e: self.roll_menu(e))
+        a.bind_context(self.canvas, lambda e: group_menu(self.roll_menu(e)))
         self.overview = None
         if t.kind != "audio" and self.p.bars >= 4:
             self.overview = tk.Canvas(self.editor_card, height=OVER_H, bg=c["entry"], highlightthickness=0, cursor="hand2")

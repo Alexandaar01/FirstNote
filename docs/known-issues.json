@@ -313,7 +313,7 @@
    "Mac"
   ],
   "problem": "In the Studio, the hint 'Make the window wider (at least 1240 pixels) to show the inspector' stays in the status bar after the window has been made wide enough. Only the message is affected. Seen on a Mac (not checked on Windows or Linux).",
-  "status": "Open",
-  "fixed_in": "Next version"
+  "status": "Fixed",
+  "fixed_in": "0.24.0"
  }
 ]

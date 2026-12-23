@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .notes import intervals, rhythm_ratios
+from .notes import Note, intervals, rhythm_ratios
 
 MIN_PHRASE = 5  # matches shorter than this many steps are too common to mean much
 MISMATCH, GAP, NEAR = -1.0, 1.5, 0.5   # score for a wrong step, a skipped note, and a nearly-right step (forgiving, since listening makes small slips)
@@ -41,11 +41,12 @@ def _step_scores(qi, ri, qr, rr):
     rb = np.full(m, 9)
     rb[1:1 + len(rr)] = rr
     both = (ra[:, None] != 9) & (rb[None, :] != 9)
-    s += np.where(s > 0, np.where(both, np.where(ra[:, None] == rb[None, :], 0.5, -0.25), 0.0), 0.0)
+    s += np.where(s > 0, np.where(both, np.where(ra[:, None] == rb[None, :], 0.5, -0.5), 0.0), 0.0)
     return s
 
 
-MERGE = 0.75   # score when a left-out (or added) note leaves the surrounding steps adding up to the same total
+FULL_LENGTH = 11   # a match of this many steps (plus 2 notes) counts at full strength; shorter ones are scaled down
+MERGE = 1.0   # score when a left-out (or added) note leaves the surrounding steps adding up to the same total
 
 
 def _merge_scores(qi, ri):
@@ -129,8 +130,57 @@ def melody_similarity(query, ref):
     # short runs like part of a scale turn up everywhere, so the score grows with
     # length and only reaches full strength at 12 notes (a typical hook).
     purity = min(1.0, h / (2.5 * steps))
-    length_factor = min(1.0, (steps + 1 - 3) / 9)
+    length_factor = min(1.0, (steps + 1 - 3) / FULL_LENGTH)
     return MelodyMatch(round(float(purity * length_factor), 3), steps + 1, i - steps, j - steps)
+
+
+def relation(query, ref, match):
+    """In plain words how your melody differs from the song it matched: moved to another key, played faster or slower.
+
+    Only said when the matched stretch STARTS with at least five steps that are exactly the same as the song's, because only then are
+    the notes paired up for certain (after a left-out or added note the pairing is a guess, and a wrong claim is worse than none).
+    Returns "" when it is the same key and speed, or when it cannot be said for certain."""
+    qi, ri = intervals(query), intervals(ref)
+    a, b = match.query_start, match.ref_start
+    run = 0
+    while run < 12 and a + run < len(qi) and b + run < len(ri) and qi[a + run] == ri[b + run]:
+        run += 1
+    if run < 5:
+        return ""
+    qs, rs = query[a:a + run + 1], ref[b:b + run + 1]
+    gaps = [(qs[k + 1].start - qs[k].start) / (rs[k + 1].start - rs[k].start) for k in range(len(qs) - 1) if rs[k + 1].start - rs[k].start > 1e-6]
+    if gaps and (min(gaps) <= 0 or max(gaps) / min(gaps) > 1.5):        # the notes are not paired one to one (some are split or joined): do not guess
+        return ""
+    shift = qs[0].pitch - rs[0].pitch
+    parts = []
+    if shift:
+        octaves, rest = divmod(abs(shift), 12)
+        way = "higher" if shift > 0 else "lower"
+        if rest == 0:
+            parts.append(f"{octaves} octave{'s' if octaves != 1 else ''} {way}")
+        else:
+            parts.append(f"{abs(shift)} semitones {way}" if abs(shift) != 1 else f"1 semitone {way}")
+    span_q, span_r = qs[-1].start - qs[0].start, rs[-1].start - rs[0].start
+    if span_q > 0 and span_r > 0:
+        ratio = span_q / span_r
+        if ratio > 1.3:
+            parts.append("twice as slow" if 1.75 <= ratio <= 2.4 else f"about {ratio:.1f} times as slow")
+        elif ratio < 0.77:
+            parts.append("twice as fast" if 0.42 <= ratio <= 0.57 else f"about {1 / ratio:.1f} times as fast")
+    return ("Compared with the song, yours is " + " and ".join(parts) + ".") if parts else ""
+
+
+def merge_repeats(notes):
+    """Join each run of the same note played again and again right after itself into one longer note (a held note and the same note
+    struck twice sound much alike in a melody). Returns (the new notes, for each new note the 0-based position of its first old note)."""
+    out, origin = [], []
+    for k, n in enumerate(notes):
+        if out and out[-1].pitch == n.pitch and n.start - (out[-1].start + out[-1].duration) <= 0.5 * out[-1].duration + 1e-6:
+            out[-1] = Note(n.pitch, out[-1].start, max(out[-1].duration, n.start + n.duration - out[-1].start))
+        else:
+            out.append(Note(n.pitch, n.start, n.duration))
+            origin.append(k)
+    return out, origin
 
 
 def change_hint(query, ref, match):
@@ -148,8 +198,12 @@ def change_hint(query, ref, match):
                 best_start, best_len = run_start, run
         else:
             run = 0
-    if best_len < 4:
-        return ""
+    if best_len < 4:                                  # no long exact stretch: point at the stretch that matched, with softer advice
+        if match.length < 5:
+            return ""
+        first, last = match.query_start + 1, match.query_start + match.length
+        return (f"Your notes {first} to {last} follow the song's shape closely, although few steps are exactly the same. "
+                f"Changing several notes in that stretch (around note {(first + last) // 2}) and its rhythm would make it more your own.")
     first = a + best_start + 1                       # the first note of the run (1-based), and the last: a run of n steps spans n + 1 notes
     last = first + best_len
     middle = (first + last) // 2

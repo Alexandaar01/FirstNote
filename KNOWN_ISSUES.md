@@ -6,7 +6,7 @@ Newest and still-open items first. This file is made from `docs/known-issues.jso
 
 | Version | System | What went wrong | Status | Fixed in |
 |---|---|---|---|---|
-| 0.20.1 to 0.23.0 | Mac | In the Studio, the hint 'Make the window wider (at least 1240 pixels) to show the inspector' stays in the status bar after the window has been made wide enough. Only the message is affected. Seen on a Mac (not checked on Windows or Linux). | Open | Next version |
+| 0.20.1 to 0.23.0 | Mac | In the Studio, the hint 'Make the window wider (at least 1240 pixels) to show the inspector' stays in the status bar after the window has been made wide enough. Only the message is affected. Seen on a Mac (not checked on Windows or Linux). | Fixed | 0.24.0 |
 | 0.20.0 (test version, never made public) | Mac | On the Record page, words typed in the Lyrics pad could be lost if you changed page while the cursor was still in the box. On a small window the pad was also partly cut off at the bottom. Found by the Mac check before release. | Fixed before release | 0.20.1 |
 | 0.19.0 and older (some for many versions) | Linux | Two rare errors in the Studio: asking for a piano-roll menu while a recording track was picked, and pressing 'Hear without the effect' after Undo or Delete had removed the track the effects window was about. An error box (Copy error details) could appear; nothing was lost. Found by the random-click test on Linux; the code is the same on every system. | Fixed | 0.20.1 |
 | 0.19.0 (test version, never made public) | Mac | In the Studio the Inspector button could say "Inspector on" while the panel was not showing; pressing it off and on brought the panel back. Only the look was affected. Found by the Mac check before release. | Fixed before release | 0.20.1 |

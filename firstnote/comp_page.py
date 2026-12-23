@@ -69,7 +69,7 @@ class CompWindow:
             cv.create_text(LABEL_W + b * CELL_W + CELL_W / 2, 10, text=f"Bar {b + 1}", font=a.f_small, fill=c["muted"])
         for r, k in enumerate(self.takes):
             y = 22 + r * CELL_H
-            col = track_color(k)
+            col = track_color(k, self.page.p.tracks[k])
             cv.create_text(4, y + CELL_H / 2, text=self.page.p.tracks[k].name, anchor="w", font=a.f_small, fill=c["text"], width=LABEL_W - 8)
             for b in range(self.page.p.bars):
                 x = LABEL_W + b * CELL_W

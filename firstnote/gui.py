@@ -30,6 +30,18 @@ THEMES = {
     "studio": dict(bg="#1a1c21", card="#23262d", card2="#2d313a", text="#e9ecf1", muted="#8d95a5",     # a mid-dark graphite, like a hardware desk
                    accent="#2ee6a8", accent2="#5b8cff", line="#383c48", entry="#16181c", rail="#1f2126",
                    good="#3ecf8e", warn="#f5b74e", bad="#ff5d6c", key_white="#eceef3", key_black="#15171e"),
+    "midnight": dict(bg="#060a14", card="#0c1322", card2="#141d33", text="#e6ecfa", muted="#7c89aa",    # deep navy, like a night-time control room
+                     accent="#2ee6a8", accent2="#5b8cff", line="#1d2842", entry="#070c18", rail="#091020",
+                     good="#3ecf8e", warn="#f5b74e", bad="#ff5d6c", key_white="#eceef3", key_black="#12151f"),
+    "forest": dict(bg="#0a120f", card="#101c17", card2="#18291f", text="#e4f2ea", muted="#7fa08f",       # deep green, like a quiet wood at night
+                   accent="#2ee6a8", accent2="#5b8cff", line="#223a2e", entry="#0b1510", rail="#0d1713",
+                   good="#3ecf8e", warn="#f5b74e", bad="#ff5d6c", key_white="#eceef3", key_black="#101a14"),
+    "dusk": dict(bg="#140d14", card="#1f1520", card2="#2c1d2d", text="#f3e8f1", muted="#a98ca6",         # warm plum, like the sky just after sunset
+                 accent="#ff8a5c", accent2="#ffc24a", line="#3d2a3e", entry="#150e16", rail="#1a111b",
+                 good="#3ecf8e", warn="#f5b74e", bad="#ff5d6c", key_white="#f1ecef", key_black="#1c121d"),
+    "sand": dict(bg="#ece4d6", card="#f8f2e8", card2="#efe6d6", text="#2a2118", muted="#7a6a58",         # warm paper, like a notebook in daylight
+                 accent="#d9642b", accent2="#2f7f86", line="#ddd0bb", entry="#f3ecdf", rail="#f1e9db",
+                 good="#2f8f5b", warn="#b97800", bad="#cf3a3a", key_white="#fffdf8", key_black="#2b2118"),
     "light": dict(bg="#e8eaf0", card="#ffffff", card2="#eef0f6", text="#14171f", muted="#5a6275",
                   accent="#0fa87c", accent2="#3a63e0", line="#d9dde8", entry="#f4f5f9", rail="#f6f7fa",
                   good="#1f9d63", warn="#c98500", bad="#e0384a", key_white="#ffffff", key_black="#232734"),
@@ -615,17 +627,24 @@ class App:
         """Open a menu of [(label, command)] (None = a line) where the pointer is."""
         if not items:
             return
-        menu = tk.Menu(self.root, tearoff=0, font=self.f_small)
-        for item in items:
-            if item is None:
-                menu.add_separator()
-            else:
-                menu.add_command(label=item[0], command=item[1])
+        menu = self._build_menu(self.root, items)
         self._last_menu = menu                                           # (tests look at it)
         try:
             menu.tk_popup(event.x_root, event.y_root)
         finally:
             menu.grab_release()
+
+    def _build_menu(self, parent, items):
+        """A Tk menu from [(label, command)]; a command that is a list of items becomes a sub-menu."""
+        menu = tk.Menu(parent, tearoff=0, font=self.f_small)
+        for item in items:
+            if item is None:
+                menu.add_separator()
+            elif isinstance(item[1], list):
+                menu.add_cascade(label=item[0], menu=self._build_menu(menu, item[1]))
+            else:
+                menu.add_command(label=item[0], command=item[1])
+        return menu
 
     def bind_context(self, widget, build):
         """Right-click (Mac: also Control-click and the two-finger click) opens a menu. build(event) returns [(label, command)] with None for a line."""
@@ -837,6 +856,8 @@ class App:
         text.pack(side="left", fill="x", expand=True)
         self.label(text, h.title, "body").pack(anchor="w")
         self.label(text, h.detail, "small", wraplength=560).pack(anchor="w")
+        if getattr(h, "relation", ""):
+            self.label(text, h.relation, "small", wraplength=560).pack(anchor="w")
         if getattr(h, "hint", ""):
             tk.Label(text, text="To change it: " + h.hint, font=self.f_small, bg=c["card"], fg=c["accent"], justify="left", anchor="w",
                      wraplength=560).pack(anchor="w", pady=(2, 0))
@@ -1451,8 +1472,18 @@ class App:
                    kind="primary" if self.prefs.get("theme", "dark") == "dark" else "secondary").pack(side="left")
         FlatButton(row, "Studio grey", lambda: self.set_theme("studio"), self,
                    kind="primary" if self.prefs.get("theme") == "studio" else "secondary").pack(side="left", padx=8)
+        FlatButton(row, "Midnight", lambda: self.set_theme("midnight"), self,
+                   kind="primary" if self.prefs.get("theme") == "midnight" else "secondary").pack(side="left")
         FlatButton(row, "Light", lambda: self.set_theme("light"), self,
-                   kind="primary" if self.prefs.get("theme") == "light" else "secondary").pack(side="left")
+                   kind="primary" if self.prefs.get("theme") == "light" else "secondary").pack(side="left", padx=(8, 0))
+        row2 = tk.Frame(look, bg=c["card"])
+        row2.pack(anchor="w", pady=(8, 0))
+        FlatButton(row2, "Forest", lambda: self.set_theme("forest"), self,
+                   kind="primary" if self.prefs.get("theme") == "forest" else "secondary").pack(side="left")
+        FlatButton(row2, "Dusk", lambda: self.set_theme("dusk"), self,
+                   kind="primary" if self.prefs.get("theme") == "dusk" else "secondary").pack(side="left", padx=8)
+        FlatButton(row2, "Sand", lambda: self.set_theme("sand"), self,
+                   kind="primary" if self.prefs.get("theme") == "sand" else "secondary").pack(side="left")
         self.label(look, "Colours (these also colour the app icon, the header and the Dock or taskbar icon while "
                          "FirstNote Studio is open)", "small", wraplength=640).pack(anchor="w", pady=(14, 6))
         from . import settings
@@ -1758,15 +1789,28 @@ class App:
         # Studio keys (they do nothing while you are typing in a box)
         def studio_key(fn):
             def handler(e):
-                if self.page_name == "studio" and self.studio is not None and e.widget.winfo_class() not in ("Entry", "Text"):
+                if self.page_name == "studio" and self.studio is not None and e.widget.winfo_class() not in ("Entry", "Text", "Listbox"):
                     fn()
                     return "break"
             return handler
         self.root.bind("<space>", studio_key(lambda: self.studio.toggle_play()))
         self.root.bind(f"<{mod}-z>", studio_key(lambda: self.studio.undo()))
+        self.root.bind(f"<{mod}-Z>", studio_key(lambda: self.studio.redo()))               # Ctrl+Shift+Z
+        self.root.bind(f"<{mod}-y>", studio_key(lambda: self.studio.redo()))
         self.root.bind(f"<{mod}-s>", studio_key(lambda: self.studio.save_song()))
-        self.root.bind("<Left>", studio_key(lambda: self.studio.page(-1)))
-        self.root.bind("<Right>", studio_key(lambda: self.studio.page(+1)))
+        self.root.bind("<t>", studio_key(lambda: self.studio.tap()))
+        self.root.bind(f"<{mod}-a>", studio_key(lambda: self.studio.pick("all")))
+        self.root.bind(f"<{mod}-c>", studio_key(lambda: self.studio.copy_picked()))
+        self.root.bind(f"<{mod}-x>", studio_key(lambda: self.studio.copy_picked(cut=True)))
+        self.root.bind(f"<{mod}-d>", studio_key(lambda: self.studio.duplicate_picked()))
+        self.root.bind(f"<{mod}-v>", studio_key(lambda: self.studio.paste_picked()))
+        self.root.bind("<Delete>", studio_key(lambda: self.studio.delete_picked()))
+        self.root.bind("<BackSpace>", studio_key(lambda: self.studio.delete_picked()))
+        # arrows move picked notes; with nothing picked, Left and Right turn the page as before
+        self.root.bind("<Left>", studio_key(lambda: self.studio.move_picked(-1, 0) or self.studio.page(-1)))
+        self.root.bind("<Right>", studio_key(lambda: self.studio.move_picked(+1, 0) or self.studio.page(+1)))
+        self.root.bind("<Up>", studio_key(lambda: self.studio.move_picked(0, +1)))
+        self.root.bind("<Down>", studio_key(lambda: self.studio.move_picked(0, -1)))
 
     def remember_recent(self, path):
         from . import settings
@@ -1899,10 +1943,10 @@ class App:
         ("Making a song in FirstNote Studio", [
             "FirstNote Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
             "grid (or pick a preset), and press Play.",
-            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 130 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
+            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 190 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
             "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (29 effects, including Denoise, Auto-tune with a key finder and pitch graph, Harmonizer, Robot voice, Vocoder, Gater, Octaver, Auto-wah and Resonator; up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Comp takes... (when you have two or more recordings) lets you pick the best bar from each take. Presets... opens the Preset menu: 815 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
             "Record a take opens the Record page. It has a mic setup panel (pick the input, set the gain, test the level, use the tuner, count-in and click) and a list of your takes; nothing records until you click Record, and a red banner shows while the microphone is on. Then choose Use in Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit). Right-click a take for clean-up and mic chains.",
-            "Pan places each track left or right (mixer strip, Inspector or right-click), and the Volume lane button under the track list opens a volume lane above the piano roll you draw on (click to add points, drag to move, right-click for fade in, fade out and duck). Right-click a track, a note, a mixer strip or a recording for the quick menus (rename, duplicate, humanize, quantize, denoise, normalize, fade, trim, louder, quieter, repeat to fill the song, split). Inspector shows the picked track on the right in a wide window. Settings has a Studio grey look.",
+            "Pan places each track left or right (mixer strip, Inspector or right-click), and the Volume lane button under the track list opens a volume lane above the piano roll you draw on (click to add points, drag to move, right-click for fade in, fade out and duck). Right-click a track, a note, a mixer strip or a recording for the quick menus (rename, duplicate, humanize, quantize, denoise, normalize, fade, trim, louder, quieter, repeat to fill the song, split). Inspector shows the picked track on the right in a wide window. Settings has Dark, Studio grey, Midnight, Forest and Light looks.",
             "Save keeps the whole song in one .firstnote file. Export WAV or Export MIDI sends it to GarageBand, Logic, FL Studio or BandLab.",
             "Check this project looks at each melody track and at the whole song, and compares them with the library, the same as Check a song does.",
         ]),
@@ -1921,7 +1965,7 @@ class App:
             "No luck with MP3 or M4A? Install the free ffmpeg tool, or export a WAV from your DAW.",
         ]),
         ("Shortcuts", [
-            "Ctrl+O (Cmd+O on a Mac): open a file.   Ctrl+1 to 9: switch pages.   In FirstNote Studio: Space plays or stops, Ctrl+Z (Cmd+Z) undoes, Ctrl+S (Cmd+S) saves, arrow keys move between bars.",
+            "Ctrl+O (Cmd+O on a Mac): open a file.   Ctrl+1 to 9: switch pages.   In FirstNote Studio: Space plays or stops, T (or a click on the word Tempo) taps the tempo, Ctrl+Z (Cmd+Z) undoes and Ctrl+Shift+Z (or Ctrl+Y) redoes, Ctrl+S (Cmd+S) saves, arrow keys move between bars.",
             "Write notes: a piece has parts (up to 6). Each notes part has its own Studio sound; write chords as C4+E4+G4:2 or pick Chords above the piano; pick a Scale to dim keys outside it. A S D F G H J are the white keys, W E T Y U the black keys. Save to the Studio sends the piece to the Studio. Ctrl+Enter checks your melody.",
         ]),
         ("Your privacy", [

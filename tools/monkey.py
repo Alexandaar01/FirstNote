@@ -136,7 +136,8 @@ def step():
             menu = studio_page.track_menu(rnd.randrange(len(app.project.tracks)))
         else:
             menu = studio_page.roll_menu(types.SimpleNamespace(x=rnd.randrange(0, 900), y=rnd.randrange(0, 600)))
-        acts = [i for i in menu if i and not i[0].startswith(("Rename", "Delete track"))]
+        flat = [j for i in menu if i for j in (i[1] if isinstance(i[1], list) else [i])]            # sub-menus (chords) count too
+        acts = [i for i in flat if i and not i[0].startswith(("Rename", "Delete track"))]
         if acts:
             rnd.choice(acts)[1]()
         if rnd.random() < 0.15:
@@ -144,12 +145,23 @@ def step():
             app.show_page("studio")
         if rnd.random() < 0.25 and getattr(app.studio, "sections", None) is not None:      # the named parts strip, and longer songs
             sev = types.SimpleNamespace(x=rnd.randrange(0, 1000), y=5, x_root=0, y_root=0)
-            sacts = [i for i in app.studio.sections_menu(sev) if i and not i[0].startswith(("Name it", "Play from"))]
+            sacts = [j for i in app.studio.sections_menu(sev) if i for j in (i[1] if isinstance(i[1], list) else [i]) if not j[0].startswith(("Name it", "Play from"))]
             rnd.choice(sacts)[1]()
             if rnd.random() < 0.3:
                 from firstnote import studio as studio_mod
                 app.studio.bars.set(rnd.choice(studio_mod.BAR_CHOICES))
                 app.studio.set_bars()
+        if rnd.random() < 0.15:                                  # tap the tempo a few times
+            for _ in range(rnd.randint(1, 5)):
+                app.studio.tap()
+        if rnd.random() < 0.2:                                   # the scale highlight: guess a key, show it, hide it
+            app.show_page("studio")
+            roll = getattr(app.studio, "canvas", None)
+            if roll is not None:
+                ev = types.SimpleNamespace(x=rnd.randrange(0, 900), y=rnd.randrange(0, 300), x_root=0, y_root=0)
+                picks = [i for i in app.studio.roll_menu(ev) if i and ("scale" in i[0].lower())]
+                if picks:
+                    rnd.choice(picks)[1]()
         if rnd.random() < 0.2:                                   # the volume lane: show it, click, drag and use its menu
             app.studio_lane = True
             app.show_page("studio")
@@ -164,7 +176,7 @@ def step():
     elif r < 0.96:
         root.geometry(f"{rnd.choice([1040, 1100, 1300])}x{rnd.choice([740, 800, 900])}")
     else:
-        app.set_theme(rnd.choice(["dark", "studio", "light"]))
+        app.set_theme(rnd.choice(["dark", "studio", "midnight", "forest", "light"]))
     root.update()
 
 

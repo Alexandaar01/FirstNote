@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -670,7 +670,7 @@ def test_sound_browser_picks_an_instrument_and_preset(app, monkeypatch):
     groups.selection_set(instruments.CATEGORIES.index("Mallets"))
     groups.event_generate("<<ListboxSelect>>")
     app.root.update()
-    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica", "Tuned cowbell"]
+    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica", "Tuned cowbell", "Wind-up box", "Handbells", "Ice bells", "Rain chimes", "Wood block", "FM marimba", "Gong"]
     insts.selection_set(0)
     insts.event_generate("<<ListboxSelect>>")
     app.root.update()
@@ -1010,7 +1010,7 @@ def test_preset_window_searches_hears_uses_favourites_and_saves_mine(app, monkey
     w.pick_kind("beat")
     w.query.set("")
     app.root.update()
-    assert w.list.size() == 10
+    assert w.list.size() == len(studio.DRUM_PRESETS)
     w.pick_kind("setup")
     app.root.update()
     w.list.selection_set(0)
@@ -1385,7 +1385,9 @@ def test_vector_logo_draws_on_any_canvas_in_the_chosen_colours(app):
     cv = tk.Canvas(app.root, width=120, height=120)
     logo.draw(cv, 4, 4, 100, "#2ee6a8", "#5b8cff")
     items = cv.find_withtag("logo")
-    assert len(items) >= 1 + 2 * len(logo.SHAPES)                        # the tile, then each shape and its shadow
+    assert len(items) >= 1 + len(logo.BANDS)                             # the tile, then each step of the gradient as an exact shape
+    fills = {cv.itemcget(i, "fill") for i in items}
+    assert len(fills) > 15                                               # a smooth run of colours, not a few flat blocks
     assert "#" in cv.itemcget(items[-1], "fill")
 
 
@@ -1710,3 +1712,371 @@ def test_a_32_bar_song_pages_and_play_from_a_bar_skips_the_start(app, monkeypatc
     assert played[1] < played[0] * 0.6                               # starting at bar 17 of 32 plays about half
     app.project.bars = 2
     app.studio_page_start = 0
+
+
+def test_song_overview_shows_long_songs_and_clicking_it_jumps(app):
+    app.show_page("studio")
+    app.root.update()
+    assert app.studio.overview is None                                   # a 2-bar song needs no overview
+    app.studio.bars.set(32)
+    app.studio.set_bars()
+    studio.toggle_note(app.project.tracks[0], 16 * 20, 60, 2)
+    app.show_page("studio")
+    app.root.update()
+    s = app.studio
+    assert s.overview is not None
+    s.draw_overview()
+    x0 = 56 + (s.overview.winfo_width() - 58) * 20.5 / 32                 # the middle of bar 21
+    s.overview_click(types.SimpleNamespace(x=x0))
+    assert app.studio_page_start == 20 - 20 % s.view
+    items = [i[0] for i in s.sections_menu(types.SimpleNamespace(x=200, y=5)) if i]
+    assert any(x.startswith("Copy bar") for x in items) and any(x.startswith("Fill the rest") for x in items)
+    s.copy_edit(20, 1, 21)
+    assert [16 * 21, 60, 2] in app.project.tracks[0].notes
+    s.undo()
+    assert [16 * 21, 60, 2] not in app.studio.p.tracks[0].notes
+    app.project.bars = 2
+    app.studio_page_start = 0
+
+
+def test_loop_and_click_change_what_is_played_and_show_on_the_parts_strip(app, monkeypatch):
+    played = []
+    monkeypatch.setattr("firstnote.notation.play_samples", lambda y, *a, **k: played.append(y.copy()))
+    app.show_page("studio")
+    app.root.update()
+    studio.toggle_note(app.project.tracks[0], 0, 60, 4)
+    s = app.studio
+    s.play()
+    s.stop()
+    plain = played[0]
+    labels = [i[0] for i in s.sections_menu(types.SimpleNamespace(x=200, y=5)) if i]
+    assert any(x.startswith("Loop the song") for x in labels) and any(x.startswith("Click (metronome)") for x in labels)
+    s.switch("studio_click", "Click")
+    s.play()
+    s.stop()
+    assert len(played[1]) == len(plain) and abs(played[1] - plain).max() > 0.05      # same length, a click added
+    s.switch("studio_click", "Click")
+    s.switch("studio_loop", "Loop")
+    s.play()
+    assert s.loop_len and len(played[2]) > 3 * len(plain)                              # the song repeated many times
+    s.stop()
+    s.app.root.update()
+    texts = [s.sections.itemcget(i, "text") for i in s.sections.find_all() if s.sections.type(i) == "text"]
+    assert any("LOOP" in t for t in texts)
+    s.switch("studio_loop", "Loop")
+
+
+def test_scale_highlight_is_offered_for_a_melody_and_the_inspector_hint_goes_away(app, monkeypatch):
+    from firstnote import studio_page
+    app.show_page("studio")
+    app.root.update()
+    t = app.project.tracks[0]
+    t.notes = []
+    for k, pitch in enumerate([57, 60, 64, 62, 60, 59, 57, 64, 60, 57]):
+        studio.toggle_note(t, k * 2, pitch, 2)
+    labels = [i[0] for i in app.studio.roll_menu(types.SimpleNamespace(x=5, y=5)) if i]
+    assert any(x.startswith("Highlight the scale: A minor") for x in labels)
+    app.studio.set_scale((9, 1))
+    assert app.studio_scale == (9, 1)
+    labels = [i[0] for i in app.studio.roll_menu(types.SimpleNamespace(x=5, y=5)) if i]
+    assert "Hide the scale highlight" in labels
+    app.studio.set_scale(None)
+    # the old "make the window wider" hint must not stay once the inspector opens
+    app.studio_inspector = False
+    app.show_page("studio")
+    monkeypatch.setattr(studio_page, "INSPECTOR_MIN_WINDOW", 100000)
+    app.studio.toggle_inspector()
+    app.root.update()
+    assert "wider" in app.status_text.get()
+    monkeypatch.setattr(studio_page, "INSPECTOR_MIN_WINDOW", 0)
+    app.studio.toggle_inspector()
+    app.root.update()
+    assert "wider" not in app.status_text.get()
+    app.studio_inspector = False
+    app.studio_scale = None
+
+
+def test_track_menu_offers_stems(app):
+    app.show_page("studio")
+    assert any(i and i[0].startswith("Save every track") for i in app.studio.track_menu(0))
+
+
+def test_tapping_the_tempo_changes_it_with_one_undo(app):
+    from firstnote import studio_page
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    app.studio_undo = []
+    times = iter([100.0, 100.4, 100.8, 101.2])
+    import time as _time
+    real = _time.monotonic
+    _time.monotonic = lambda: next(times)
+    try:
+        for _ in range(4):
+            page.tap()
+    finally:
+        _time.monotonic = real
+    assert page.p.bpm == 150 and page.bpm.get() == "150"
+    assert len(app.studio_undo) == 1
+
+
+def test_harmony_goes_on_a_new_track_with_one_undo(app):
+    app.show_page("studio")
+    t = app.project.tracks[0]
+    t.notes = []
+    for k, pitch in enumerate([60, 62, 64, 65, 67, 65, 64, 62]):
+        studio.toggle_note(t, k * 2, pitch, 2)
+    before, undo = len(app.project.tracks), len(app.studio_undo)
+    app.studio.add_harmony()
+    assert len(app.project.tracks) == before + 1 and len(app.studio_undo) == undo + 1
+    new = app.project.tracks[-1]
+    assert new.name.endswith("harmony") and len(new.notes) == 8 and new.notes[0][1] == 64
+    texts = [i[0] for i in app.studio.roll_menu(types.SimpleNamespace(x=5, y=5)) if i]
+    assert "Play the notes backwards" in texts and "Make the notes flow (each lasts until the next)" in texts
+
+
+def test_chord_menu_and_whole_song_key_change_in_the_studio(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    menu = page.roll_menu(types.SimpleNamespace(x=200, y=100))
+    chords = [i for i in menu if i and i[0].startswith("Add a chord on")]
+    assert chords and isinstance(chords[0][1], list) and len(chords[0][1]) == 5
+    undo = len(app.studio_undo)
+    chords[0][1][0][1]()
+    assert len(t.notes) == 3 and len(app.studio_undo) == undo + 1
+    before = sorted(n[1] for n in t.notes)
+    keys = [i for i in page.sections_menu(types.SimpleNamespace(x=200, y=5)) if i and i[0].startswith("Move the whole song")]
+    keys[0][1][0][1]()
+    assert sorted(n[1] for n in t.notes) == [p + 2 for p in before]
+    app.set_theme("forest")
+    app.show_page("settings")
+    app.root.update()
+    app.set_theme("dark")
+    page.popup = None
+    app._build_menu(app.root, chords[0][1])      # builds a real menu with a sub-menu (never shown: on Windows a shown pop-up menu waits for a click and would hang the test)
+
+
+def test_redo_puts_back_what_undo_took_away(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    app.studio_undo, app.studio_redo = [], []
+    page.edit()
+    studio.toggle_note(t, 0, 60, 2)
+    page.draw()
+    page.undo()
+    app.root.update()
+    assert app.project.tracks[0].notes == [] and len(app.studio_redo) == 1
+    app.studio.redo()
+    app.root.update()
+    assert [n[1] for n in app.project.tracks[0].notes] == [60] and not app.studio_redo and len(app.studio_undo) == 1
+    app.studio.undo()                                                 # undo again, then a fresh change ends the way forward
+    app.root.update()
+    app.studio.edit()
+    assert app.studio_redo == []
+    app.studio.redo()
+    app._drain_ui_queue()
+    assert "Nothing to redo" in app.status_text.get()
+    app.studio_undo, app.studio_redo = [], []
+
+
+def test_rows_can_be_made_taller_and_clicks_still_hit_the_right_note(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    app.studio_row_h = None
+    del app.studio_row_h
+    base = page.row_h
+    page.roll_zoom(+1)
+    app.root.update()
+    page = app.studio
+    assert page.row_h > base
+    labels = [i[0] for i in page.roll_menu(types.SimpleNamespace(x=5, y=5)) if i]
+    assert "Make the rows shorter" in labels
+    t = app.project.tracks[0]
+    t.notes = []
+    steps, x0, sw = page.geometry()
+    ev = types.SimpleNamespace(x=x0 + 3 * sw + 2, y=page.row_h * 5 + 3, x_root=0, y_root=0)
+    page.click(ev)
+    assert len(t.notes) == 1 and t.notes[0][1] == app.studio_low + 28 - 1 - 5
+    for _ in range(6):
+        page = app.studio
+        page.roll_zoom(-1)
+        app.root.update()
+    assert app.studio.row_h == 10
+    del app.studio_row_h
+    page = app.studio
+    page.roll_zoom(0)
+
+
+def test_a_note_can_be_made_louder_or_softer_from_its_menu(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    studio.toggle_note(t, 0, app.studio_low + 5, 2)
+    steps, x0, sw = page.geometry()
+    ev = types.SimpleNamespace(x=x0 + 1, y=page.row_h * (28 - 1 - 5) + 2, x_root=0, y_root=0)
+    items = {i[0]: i[1] for i in page.roll_menu(ev) if i}
+    assert "Play this note louder" in items and "Play this note softer" in items
+    items["Play this note softer"]()
+    assert studio.note_velocity(t.notes[0]) == 84
+    page.draw()
+    labels = [i[0] for i in page.roll_menu(types.SimpleNamespace(x=5, y=5)) if i]
+    assert "Accent the beats (louder on the beat, softer between)" in labels
+
+
+def test_count_in_adds_one_bar_of_clicks_before_the_song(app, monkeypatch):
+    from firstnote import notation
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    studio.toggle_note(t, 0, 60, 2)
+    heard = []
+    monkeypatch.setattr(notation, "play_samples", lambda y, *a, **k: heard.append(len(y)))
+    page.play()
+    page.stop()
+    plain = heard[-1]
+    app.studio_countin = True
+    page.play()
+    page.stop()
+    bar = int(4 * 60.0 / app.project.bpm * studio.SR)
+    assert abs((heard[-1] - plain) - bar) <= 2
+    assert page.count_in > 1.0
+    labels = [i[0] for i in page.sections_menu(types.SimpleNamespace(x=100, y=5)) if i]
+    assert any(x.startswith("Count-in (one bar of clicks first): turn off") for x in labels)
+    app.studio_countin = False
+
+
+def test_notes_can_be_picked_copied_pasted_and_moved_in_the_roll(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    studio.toggle_note(t, 0, app.studio_low + 5, 2)
+    studio.toggle_note(t, 4, app.studio_low + 7, 2)
+    steps, x0, sw = page.geometry()
+    y = page.row_h * (28 - 1 - 5) + 2
+    page.click(types.SimpleNamespace(x=x0 + 1, y=y, state=1))          # Shift+click picks the note and changes nothing else
+    assert app.studio_sel == {(0, app.studio_low + 5)} and len(t.notes) == 2
+    page.draw()
+    items = {i[0]: i[1] for i in page.roll_menu(types.SimpleNamespace(x=x0 + 8 * sw + 1, y=5)) if i}
+    assert "Copy the picked notes" in items and "Pick every note" in items and "Paste notes here" not in items
+    page.copy_picked()
+    assert app.studio_clip == [[0, app.studio_low + 5, 2]]
+    items = {i[0]: i[1] for i in page.roll_menu(types.SimpleNamespace(x=x0 + 8 * sw + 1, y=5)) if i}
+    items["Paste notes here"]()
+    assert len(t.notes) == 3 and [8, app.studio_low + 5, 2] in t.notes
+    assert page.move_picked(1, 0) and [9, app.studio_low + 5, 2] in t.notes
+    page.delete_picked()
+    assert len(t.notes) == 2 and not app.studio_sel
+    assert not page.move_picked(1, 0)                                   # nothing picked: the arrow keeps its usual job
+    page.pick("all")
+    assert len(app.studio_sel) == 2
+    app.studio_sel = set()
+
+
+def test_a_track_can_be_given_its_own_colour(app):
+    from firstnote import studio_page
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    labels = {i[0]: i[1] for i in page.track_menu(0) if i}
+    assert "Track colour" in labels and isinstance(labels["Track colour"], list)
+    colours = {i[0].lstrip("• "): i[1] for i in labels["Track colour"] if i}
+    colours["Orange"]()
+    assert page.p.tracks[0].color == 6
+    assert studio_page.track_color(0, page.p.tracks[0]) == "#ff8a3d" and studio_page.track_color(0) == "#2ee6a8"
+    page.p.tracks[0].color = -1
+
+
+def test_a_box_dragged_with_shift_picks_notes_and_ctrl_d_repeats_them(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    app.studio_sel = set()
+    studio.toggle_note(t, 0, app.studio_low + 5, 2)
+    studio.toggle_note(t, 4, app.studio_low + 6, 2)
+    steps, x0, sw = page.geometry()
+    rh = page.row_h
+    top = rh * (28 - 1 - 7)
+    page.click(types.SimpleNamespace(x=x0 + 8 * sw, y=top, state=1))              # Shift+press on an empty cell: a box starts, no note is added
+    assert len(t.notes) == 2
+    page.band_drag(types.SimpleNamespace(x=x0 + 2 * sw, y=rh * (28 - 1 - 4)))
+    page.band_release(types.SimpleNamespace(x=x0 + 1 * sw, y=rh * (28 - 1 - 4), state=0))
+    assert len(app.studio_sel) == 2
+    page.duplicate_picked()
+    assert len(t.notes) == 4
+    app.studio_scale = (0, 0)
+    labels = [i[0] for i in page.roll_menu(types.SimpleNamespace(x=5, y=5)) if i]
+    assert "New notes snap to the scale: turn on" in labels
+    page.toggle_snap()
+    t.notes = []
+    page.click(types.SimpleNamespace(x=x0 + 1, y=rh * (28 - 1 - 1) + 2, state=0))   # pitch low+1 is not in C major when low is a C: it snaps
+    assert studio.snap_to_scale(t.notes[0][1], (0, 0)) == t.notes[0][1]
+    app.studio_scale, app.studio_snap, app.studio_sel = None, False, set()
+
+
+def test_idea_bass_line_and_drum_fill_menu_items_work(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    labels = {i[0]: i[1] for i in page.roll_menu(types.SimpleNamespace(x=5, y=5)) if i}
+    assert "Give me a melody idea (a new tune in the scale)" in labels and not any(k.startswith("Add a bass line") for k in labels)
+    labels["Give me a melody idea (a new tune in the scale)"]()
+    page = app.studio
+    assert app.project.tracks[0].notes
+    labels = {i[0]: i[1] for i in page.roll_menu(types.SimpleNamespace(x=5, y=5)) if i}
+    before = len(app.project.tracks)
+    labels["Add a bass line on a new track (follows your lowest notes)"]()
+    assert len(app.project.tracks) == before + 1 and app.project.tracks[-1].notes
+    drums = [i for i, x in enumerate(app.project.tracks) if x.kind == "drums"][0]
+    app.studio_selected = drums
+    app.show_page("studio")
+    page = app.studio
+    labels = {i[0]: i[1] for i in page.roll_menu(types.SimpleNamespace(x=5, y=5)) if i}
+    labels["Add a fill at the end of the first bar on show"]()
+    assert app.project.tracks[drums].pattern["snare"][12] == 3
+    app.studio_selected = 0
+    app.studio_row_h = 18
+    app.show_page("studio")
+    app.root.update()
+    assert app.studio.canvas is not None                               # tall rows write the note names inside the notes (the page drew without error)
+    del app.studio_row_h
+
+
+def test_fade_strum_and_crescendo_menu_items_work(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    studio.toggle_note(t, 0, 60, 4)
+    studio.toggle_note(t, 0, 64, 4)
+    studio.toggle_note(t, 8, 67, 2)
+    labels = {i[0]: i[1] for i in page.roll_menu(types.SimpleNamespace(x=5, y=5)) if i}
+    labels["Strum the chords (notes of a chord start a little apart)"]()
+    assert [0.5, 64, 3.5] in t.notes
+    app.studio_sel = {(n[0], n[1]) for n in t.notes}
+    labels = {i[0]: i[1] for i in page.roll_menu(types.SimpleNamespace(x=5, y=5)) if i}
+    labels["Make the picked notes grow louder (crescendo)"]()
+    assert studio.note_velocity(sorted(t.notes)[0]) == 50 and studio.note_velocity(sorted(t.notes)[-1]) == 112
+    app.studio_sel = set()
+    items = {i[0]: i[1] for i in page.sections_menu(types.SimpleNamespace(x=200, y=5)) if i}
+    fade = [v for k, v in items.items() if k.startswith("Fade out at the end")][0]
+    dict(fade)["Fade out over the last bar"]()
+    assert app.project.fade == 1
+    app.project.fade = 0

@@ -61,6 +61,28 @@ def _rebuild(pitches_dur):
     return out
 
 
+RELATION_EXPECT = {"moved up a fifth": "7 semitones higher", "moved down a sixth": "9 semitones lower",
+                   "half the speed": "twice as slow", "a fourth lower and one and a half times as fast": "5 semitones lower"}
+
+
+# Copies where saying nothing is fine, but anything the app does say must be true (the key changes only halfway, the speed drifts)
+RELATION_IF_SAID = {"key change in the middle (second half a tone higher)": "2 semitones higher",
+                    "slowing down all the way (each note 3% longer than the last)": "slow",
+                    "twice as fast with one wrong note": "twice as fast",
+                    "moved down an octave with two notes left out": "1 octave lower"}
+
+
+def _rebuild_with_pause(base, at, beats):
+    """Like _rebuild, but with `beats` of silence before note number `at`."""
+    out, t = [], 0.0
+    for i, (p, d) in enumerate(base):
+        if i == at:
+            t += beats
+        out.append(Note(p, t, d * 0.9))
+        t += d
+    return out
+
+
 def variants(notes, rng):
     """Changed copies of a melody: {what was done: notes}."""
     base = [(n.pitch, n.duration / 0.9) for n in notes]
@@ -106,6 +128,50 @@ def variants(notes, rng):
         added[i + 1] = (added[i + 1][0], added[i + 1][1] / 2)
     out["two notes added"] = _rebuild(added)
     out["a quarter of the notes left out (stress test)"] = _rebuild([x for i, x in enumerate(base) if i % 4 != 1])
+    # harder ones (added in 0.25.0)
+    out["slowing down all the way (each note 3% longer than the last)"] = _rebuild([(p, d * (1.03 ** i)) for i, (p, d) in enumerate(base)])
+    half = len(base) // 2
+    out["key change in the middle (second half a tone higher)"] = _rebuild([(p + (2 if i >= half else 0), d) for i, (p, d) in enumerate(base)])
+    out["every long note played as two repeated notes"] = _rebuild([x for p, d in base for x in (((p, d / 2), (p, d / 2)) if d >= 1.9 * min(dd for _, dd in base) else ((p, d),))])
+    # harder ones (added in 0.26.0)
+    out["only the first half of the tune"] = _rebuild(base[:len(base) // 2 + 1])
+    out["only the last half of the tune"] = _rebuild(base[len(base) // 2 - 1:])
+    out["a fourth lower and one and a half times as fast"] = _rebuild([(p - 5, d / 1.5) for p, d in base])
+    out["every note ornamented with a quick note a step above"] = _rebuild([x for p, d in base for x in (((p + 2, d / 4), (p, d * 3 / 4)) if d >= 1.0 else ((p, d),))])
+    # harder ones (added in 0.29.0)
+    swapped = list(base)
+    for i in rng.sample(range(2, len(base) - 3, 3), 2):
+        swapped[i], swapped[i + 1] = swapped[i + 1], swapped[i]
+    out["two pairs of neighbouring notes swapped"] = _rebuild(swapped)
+    mid = sorted(d for _, d in base)[len(base) // 2]
+    out["same notes but every note the same length"] = _rebuild([(p, mid) for p, d in base])
+    joined = list(base)
+    for i in sorted(rng.sample(range(2, len(base) - 3, 3), 2), reverse=True):
+        joined[i] = (joined[i][0], joined[i][1] + joined[i + 1][1])
+        del joined[i + 1]
+    out["two pairs of notes joined into one long note each"] = _rebuild(joined)
+    # harder ones (added in 0.30.0)
+    out["first note left out"] = _rebuild(base[1:])
+    ending = list(base)
+    for i in (-3, -2, -1):
+        ending[i] = (ending[i][0] + rng.choice([-5, -3, 3, 5]), ending[i][1])
+    out["a different ending (last three notes changed)"] = _rebuild(ending)
+    fast = [(p, d / 2) for p, d in base]
+    j = rng.randint(3, len(base) - 4)
+    fast[j] = (fast[j][0] + rng.choice([-2, -1, 1, 2]), fast[j][1])
+    out["twice as fast with one wrong note"] = _rebuild(fast)
+    # harder ones (added in 0.31.0)
+    out["every note played twice (stuttering)"] = _rebuild([x for p, d in base for x in ((p, d / 2), (p, d / 2))])
+    out["first note held three times as long, last note cut short"] = _rebuild(
+        [(p, d * (3 if i == 0 else 0.5 if i == len(base) - 1 else 1)) for i, (p, d) in enumerate(base)])
+    out["major turned minor (every third and seventh note a semitone lower)"] = _rebuild(
+        [(p - 1 if i % 7 in (2, 6) else p, d) for i, (p, d) in enumerate(base)])
+    # harder ones (added in 0.32.0)
+    gap = len(base) // 2
+    out["a long pause in the middle (4 beats of silence)"] = _rebuild_with_pause(base, gap, 4.0)
+    two = [x for i, x in enumerate(base) if i not in (rng.randint(3, len(base) // 2), rng.randint(len(base) // 2 + 1, len(base) - 4))]
+    out["moved down an octave with two notes left out"] = _rebuild([(p - 12, d) for p, d in two])
+    out["ending repeated three times (a tag ending)"] = _rebuild(base + base[-3:] * 3)
     return out
 
 
@@ -131,12 +197,19 @@ def run(distractors=40, unrelated=30, seed=1):
         lib.db.commit()
         kinds, rows = {}, []
         hinted = found_total = 0
+        related = [0, 0, 0]                       # found copies that were moved or sped up, and how often the change was described correctly
         for name, notes in tunes.items():
             for what, copy in variants(notes, rng).items():
                 hits = [h for h in lib.search(copy) if h.kind == "melody"]
                 top1 = bool(hits) and hits[0].title == name and hits[0].score >= FLAG
                 top3 = any(h.title == name and h.score >= FLAG for h in hits[:3])
                 hinted += top1 and bool(hits[0].hint)
+                expect = RELATION_EXPECT.get(what)
+                if expect and top1:
+                    related[0] += 1
+                    related[1] += expect in hits[0].relation
+                elif top1 and hits[0].relation and not (what in RELATION_IF_SAID and RELATION_IF_SAID[what] in hits[0].relation):
+                    related[2] += 1                           # said "another key" or "faster/slower" about a copy that kept its key and speed
                 found_total += top1
                 k = kinds.setdefault(what, [0, 0, 0])
                 k[0] += 1
@@ -163,7 +236,7 @@ def run(distractors=40, unrelated=30, seed=1):
     return {"tunes": len(tunes), "library": len(tunes) + distractors, "total": total,
             "found_first": sum(k[1] for k in kinds.values()), "found_top3": sum(k[2] for k in kinds.values()),
             "by_kind": kinds, "unrelated": unrelated, "rhythm_found": rhythm_found, "rhythm_tried": rhythm_tried,
-            "hinted": hinted, "found_total": found_total, "rhythm_plain": rhythm_plain, "rhythm_false": rhythm_flagged, "false_alarms": flagged, "missed": [(n, w) for n, w, t1, _t3 in rows if not t1]}
+            "related": related, "hinted": hinted, "found_total": found_total, "rhythm_plain": rhythm_plain, "rhythm_false": rhythm_flagged, "false_alarms": flagged, "missed": [(n, w) for n, w, t1, _t3 in rows if not t1]}
 
 
 def report(r):
@@ -175,11 +248,34 @@ def report(r):
              f"- Rhythm-only search (tune re-written on other notes, same rhythm): found {r['rhythm_found']} of {r['rhythm_tried']} tunes with a varied "
              f"rhythm ({r['rhythm_plain']} more are too plain for rhythm alone to prove anything); random melodies wrongly flagged: {r['rhythm_false']} of {r['unrelated']}",
              f"- Found copies that also say where to change them: {r['hinted']} of {r['found_total']}",
+             f"- Moved-to-another-key and half-speed copies where the app says exactly how they differ (e.g. '7 semitones higher', 'twice as slow'): {r['related'][1]} of {r['related'][0]}; wrongly said about copies that kept their key and speed: {r['related'][2]}",
              "", "By kind of change:"]
     for what, (n, first, top3) in r["by_kind"].items():
         lines.append(f"- {what}: {first} of {n} found as the best match")
     return "\n".join(lines)
 
 
+def big_library(others=3000, tries=200, seed=11):
+    """How often is a brand-new random melody wrongly flagged when the library is big (3,000 other songs)? (added in 0.22.0)"""
+    rng = random.Random(seed)
+    with tempfile.TemporaryDirectory() as tmp:
+        lib = Library(os.path.join(tmp, "big.sqlite"))
+        for name, text in TUNES.items():
+            lib.add(name, notation.parse_melody(text, 120))
+        for i in range(others):
+            lib.add(f"Other song {i + 1}", random_melody(rng))
+        lib.db.commit()
+        flagged = 0
+        for _ in range(tries):
+            hits = [h for h in lib.search(random_melody(rng)) if h.kind == "melody"]
+            flagged += bool(hits) and hits[0].score >= FLAG
+        lib.close()
+    return flagged, tries
+
+
 if __name__ == "__main__":
-    print(report(run()))
+    if "--big" in sys.argv:
+        f, n = big_library()
+        print(f"Big library (3,000 other songs): {f} of {n} brand-new random melodies wrongly flagged")
+    else:
+        print(report(run()))

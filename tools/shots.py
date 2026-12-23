@@ -55,6 +55,10 @@ for i, pitch in enumerate([55, 57, 55, 53]):
 app.show_page("studio")                 # this sets the Studio up; then the demo song replaces the empty one
 app.project, app.project_path, app.project_dirty = p, None, False
 app.studio_selected = 0
+p.fade = 1                              # the song fades out over its last bar (shows a FADE OUT tag)
+bass.color = 6                          # Orange, picked from the track menu
+pad.color = 8                           # Magenta
+app.studio_sel = {(n[0], n[1]) for n in lead.notes if n[0] < 8}     # the first notes picked (Shift+click) to show the pick
 app.show_page("studio")
 root.update()
 app.studio.levels = studio.loudness_curve(studio.render_project(p))
@@ -74,8 +78,20 @@ for _ in range(15):
     _t.sleep(0.03)
 shot("lane", root)
 app.studio_lane = False
-p.bars = 2
 p.tracks[0].auto = []
+# a long song: 16 bars with named parts and the overview strip (0.22.0)
+studio.set_bars(p, 16)
+for first, count, dest in ((0, 2, 2), (0, 4, 4), (4, 4, 8), (0, 4, 12)):
+    studio.copy_bars(p, first, count, dest)
+p.sections = [[0, "Intro"], [2, "Verse"], [6, "Chorus"], [10, "Verse"], [12, "Chorus"], [15, "Outro"]]
+app.show_page("studio")
+for _ in range(15):
+    root.update()
+    import time as _t
+    _t.sleep(0.03)
+shot("overview", root)
+studio.set_bars(p, 2)
+p.sections = [[0, "Intro"], [1, "Verse"]]
 app.show_page("studio")
 root.update()
 # the mixer, with the meters caught mid-song
@@ -217,6 +233,7 @@ app.prefs["learn"] = {}
 
 # the new Studio grey look
 app.set_theme("studio")
+app.studio_selected = 0
 root.geometry("1180x800+0+0")
 app.show_page("studio")
 end = time.time() + 0.8
@@ -224,4 +241,60 @@ while time.time() < end:
     root.update()
     time.sleep(0.02)
 shot("studiogrey", root)
+
+# the Midnight look (0.23.0)
+app.set_theme("midnight")
+app.studio_selected = 0
+app.show_page("studio")
+end = time.time() + 0.8
+while time.time() < end:
+    root.update()
+    time.sleep(0.02)
+shot("midnight", root)
+
+# the Forest look (0.26.0)
+app.set_theme("forest")
+app.studio_selected = 0
+app.show_page("studio")
+end = time.time() + 0.8
+while time.time() < end:
+    root.update()
+    time.sleep(0.02)
+shot("forest", root)
+
+# taller rows write the note names inside the notes (0.31.0)
+app.set_theme("dark")
+app.studio_row_h = 18
+app.studio_selected = 0
+app.show_page("studio")
+root.update()
+shot("names", root)
+del app.studio_row_h
+
+# the Dusk and Sand looks (0.29.0 and 0.30.0)
+for look in ("dusk", "sand"):
+    app.set_theme(look)
+    app.studio_selected = 0
+    app.show_page("studio")
+    end = time.time() + 0.8
+    while time.time() < end:
+        root.update()
+        time.sleep(0.02)
+    shot(look, root)
+
+# the scale highlight (0.24.0): the notes of the key stay light, the others sink into the dark
+app.set_theme("dark")
+app.studio_selected = 0
+t0 = app.project.tracks[0]
+t0.notes = []
+for k, pitch in enumerate([62, 66, 69, 67, 66, 64, 62, 69, 66, 62, 61, 64, 67, 66]):
+    studio.toggle_note(t0, k * 2 + 1, pitch, 2)
+app.studio_low = 48
+app.studio_scale = studio.guess_key(t0)
+app.show_page("studio")
+end = time.time() + 0.8
+while time.time() < end:
+    root.update()
+    time.sleep(0.02)
+shot("scale", root)
 root.destroy()

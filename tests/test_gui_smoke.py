@@ -2082,19 +2082,22 @@ def test_fade_strum_and_crescendo_menu_items_work(app):
     app.project.fade = 0
 
 
-def test_shrinking_the_window_turns_the_inspector_off(app):
-    from firstnote.studio_page import INSPECTOR_MIN_WINDOW
+def test_shrinking_the_window_turns_the_inspector_off(app, monkeypatch):
+    """The test machine's screen may be narrower than the real limit, so the limit is moved to just under / over the window's own width."""
+    import time
+    from firstnote import studio_page
     app.show_page("studio")
-    app.root.geometry(f"{INSPECTOR_MIN_WINDOW + 60}x800")
     app.root.update()
+    width = app.root.winfo_width()
+    monkeypatch.setattr(studio_page, "INSPECTOR_MIN_WINDOW", width - 40)
     app.studio_inspector = True
     app.show_page("studio")
     app.root.update()
     assert app.studio.inspector_box is not None
-    app.root.geometry("1050x780")
-    for _ in range(20):
+    monkeypatch.setattr(studio_page, "INSPECTOR_MIN_WINDOW", width + 40)          # now the window counts as too narrow
+    app._root_resized(types.SimpleNamespace(widget=app.root))
+    for _ in range(25):
         app.root.update()
-        import time
         time.sleep(0.03)
     assert app.studio_inspector is False and app.studio.inspector_box is None
 

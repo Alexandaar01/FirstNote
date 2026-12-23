@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -2117,3 +2117,48 @@ def test_the_roll_menu_folds_whole_track_tools_into_sub_menus(app):
     top = [i[0] for i in grouped if i]
     assert not any(x.startswith("Accent the beats") for x in top)                 # no longer on the main level
     app._build_menu(app.root, grouped)                                              # a real menu with sub-menus builds (never shown)
+
+
+def test_one_bar_or_one_part_can_be_played_or_looped_on_its_own(app, monkeypatch):
+    from firstnote import notation
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    app.project.bars = 4
+    studio.set_bars(app.project, 4)
+    app.project.sections = [[0, "Intro"], [2, "Verse"]]
+    t = app.project.tracks[0]
+    t.notes = []
+    studio.toggle_note(t, 0, 60, 2)
+    studio.toggle_note(t, 20, 64, 2)
+    heard = []
+    monkeypatch.setattr(notation, "play_samples", lambda y, *a, **k: heard.append(len(y)))
+    bar = int(16 * app.project.step_seconds * studio.SR)
+    page.play(1, 2, False)
+    page.stop()
+    assert heard[-1] == bar and page.range_start > 0                     # exactly one bar of sound
+    page.play(0, 2, False)
+    page.stop()
+    assert heard[-1] == 2 * bar
+    page.play(2, 4, True)                                                 # looped: the part again and again
+    page.stop()
+    assert heard[-1] >= 4 * bar and abs(page.loop_len - 2 * bar / studio.SR) < 0.01
+    page.play()                                                           # a plain Play is untouched
+    page.stop()
+    assert page.range_start == 0.0
+    labels = [i[0] for i in page.sections_menu(types.SimpleNamespace(x=100, y=5)) if i]
+    assert "Play only bar 1" in labels and "Loop bar 1 again and again" in labels
+    assert any(x.startswith("Play only 'Intro' (bars 1 to 2)") for x in labels)
+
+
+def test_shift_arrows_move_picked_notes_by_an_octave_or_a_beat(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    studio.toggle_note(t, 4, 60, 2)
+    app.studio_sel = {(4, 60)}
+    assert page.move_picked(0, 12) and t.notes[0][:2] == [4, 72]
+    assert page.move_picked(4, 0) and t.notes[0][:2] == [8, 72]
+    app.studio_sel = set()

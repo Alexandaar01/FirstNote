@@ -272,7 +272,7 @@ shot("names", root)
 del app.studio_row_h
 
 # the Dusk and Sand looks (0.29.0 and 0.30.0)
-for look in ("dusk", "sand"):
+for look in ("dusk", "sand", "ocean"):
     app.set_theme(look)
     app.studio_selected = 0
     app.show_page("studio")

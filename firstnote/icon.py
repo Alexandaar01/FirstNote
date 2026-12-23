@@ -82,6 +82,8 @@ def render(accent, accent2, size=256, tile_only=False):
     rgb = rgb * (1 - inner_rim[..., None] * 0.7) + rim_colour * inner_rim[..., None] * 0.7
     drop = np.exp(-np.maximum(mark_distance(x, y - 16.0), 0.0) / 20.0)[..., None] * 0.38 * body[..., None]     # a soft shadow just under the mark lifts it off the tile
     rgb = rgb * (1 - drop)
+    bounce = np.clip((y - TILE[1]) / (TILE[3] - TILE[1]) - 0.62, 0.0, 1.0)[..., None] ** 2 * 0.22 * body[..., None]     # a little light bounced back up from the bottom of the tile
+    rgb = rgb * (1 - bounce) + rim_colour * bounce
     glow = np.exp(-np.maximum(mark_distance(x, y), 0.0) / 55.0)[..., None] * 0.16 * body[..., None]     # a soft glow of the mark's colours on the tile round it
     rgb = rgb * (1 - glow) + colour * glow
     lit = mark * (1.0 - cover(mark_distance(x, y - 9.0)))                  # a thin light line along the top edges of the mark (lit from above)

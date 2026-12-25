@@ -196,6 +196,18 @@ def variants(notes, rng):
     out["a lot of timing wobble (each note 30% longer or shorter)"] = _rebuild([(p, d * rng.uniform(0.7, 1.3)) for p, d in base])
     out["played short and detached (each note a third of its length, then a rest)"] = _rebuild_short(base)
     out["a harmony note added above every fourth note"] = _rebuild_harmony(base)
+    # harder ones (added in 0.34.0)
+    grace = []
+    for i, (p, d) in enumerate(base):
+        if i % 6 == 5 and d >= 0.5:
+            grace.append((p + 2, 0.125))
+            grace.append((p, d - 0.125))
+        else:
+            grace.append((p, d))
+    out["a quick extra note (grace note) before every sixth note"] = _rebuild(grace)
+    hop = rng.randint(2, len(base) - 3)
+    out["one note an octave too high"] = _rebuild([(p + 12 if i == hop else p, d) for i, (p, d) in enumerate(base)])
+    out["last quarter of the tune cut off"] = _rebuild(base[: max(6, len(base) * 3 // 4)])
     return out
 
 

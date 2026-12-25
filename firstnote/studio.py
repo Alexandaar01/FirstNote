@@ -695,6 +695,50 @@ def duplicate_picked(t, sel, steps):
     return new or set(sel)
 
 
+def double_octave(t, sel, shift):
+    """Add a copy of every picked note `shift` semitones away (12 = an octave above, -12 = below), skipping places that are off the keyboard
+    or already hold a note. Returns the pick (the old notes and the new ones) and how many were added."""
+    new, added = set(sel), 0
+    have = {(n[0], n[1]) for n in t.notes}
+    for n in picked_notes(t, sel):
+        pitch = n[1] + shift
+        if 0 <= pitch <= 127 and (n[0], pitch) not in have:
+            t.notes.append([n[0], pitch] + list(n[2:]))
+            have.add((n[0], pitch))
+            new.add((n[0], pitch))
+            added += 1
+    t.notes.sort()
+    return new, added
+
+
+def split_picked(t, sel):
+    """Cut every picked note of two steps or more into two notes of half the length (a long note becomes a repeated one).
+    Returns the new pick and how many notes were cut."""
+    new, cut = set(), 0
+    for n in picked_notes(t, sel):
+        if n[2] >= 2:
+            half = _num(n[2] / 2)
+            t.notes.append([_num(n[0] + half), n[1], half] + list(n[3:]))
+            n[2] = half
+            new.add((_num(n[0] + half), n[1]))
+            cut += 1
+        new.add((n[0], n[1]))
+    t.notes.sort()
+    return new, cut
+
+
+def clear_bar(t, bar):
+    """Take out the notes that start in one bar (16 steps) of a melody track. Returns how many."""
+    before = len(t.notes)
+    t.notes[:] = [n for n in t.notes if not bar * 16 <= n[0] < bar * 16 + 16]
+    return before - len(t.notes)
+
+
+def note_label(pitch):
+    """A pitch as a name with its octave, like C4 for middle C."""
+    return f"{NOTE_NAMES[pitch % 12]}{pitch // 12 - 1}"
+
+
 def snap_to_scale(pitch, scale):
     """The nearest pitch that is in the scale (scale is (root, 0 major or 1 minor)); a pitch already in it stays. Ties go down."""
     if scale is None:

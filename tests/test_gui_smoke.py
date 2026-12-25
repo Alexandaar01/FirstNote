@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -421,7 +421,7 @@ def test_version_is_shown_in_the_title_and_settings_has_repair(app):
 
 
 def test_window_has_the_firstnote_icon(app):
-    assert getattr(app.root, "_icon_image", None) is not None and app.root._icon_image.width() == 256
+    assert getattr(app.root, "_icon_image", None) is not None and app.root._icon_image.width() == (512 if sys.platform == "darwin" else 256)
 
 
 def test_colour_schemes_apply_live_and_are_remembered(app):
@@ -434,7 +434,7 @@ def test_colour_schemes_apply_live_and_are_remembered(app):
         assert app.header_icon is None and app.header.find_withtag("logo")
     else:
         assert app.header_icon is not None
-    assert app.root._icon_image.width() == 256
+    assert app.root._icon_image.width() == (512 if sys.platform == "darwin" else 256)
     app.prefs.update(custom_accent="#112233", custom_accent2="#445566")
     app.set_palette("custom")
     assert app.c["accent"] == "#112233"
@@ -2165,3 +2165,43 @@ def test_shift_arrows_move_picked_notes_by_an_octave_or_a_beat(app):
     assert page.move_picked(0, 12) and t.notes[0][:2] == [4, 72]
     assert page.move_picked(4, 0) and t.notes[0][:2] == [8, 72]
     app.studio_sel = set()
+
+
+def test_double_cut_and_clear_tools_and_the_note_count_label(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    studio.toggle_note(t, 0, 60, 4)
+    studio.toggle_note(t, 20, 64, 1)
+    app.studio_sel = {(0, 60), (20, 64)}
+    sel, added = studio.double_octave(t, app.studio_sel, 12)
+    assert added == 2 and {(0, 72), (20, 76)} <= sel and len(t.notes) == 4
+    assert studio.double_octave(t, {(0, 60)}, 12)[1] == 0                    # already there
+    assert studio.double_octave(t, {(0, 72)}, 60)[1] == 0                    # off the keyboard
+    app.studio_sel = {(0, 60), (20, 64)}
+    page.split_picked()
+    assert sorted(n[2] for n in t.notes if n[1] == 60) == [2, 2]            # cut in two
+    assert [n for n in t.notes if n[1] == 64][0][2] == 1                    # too short: stays
+    page.clear_bar(1)
+    assert all(n[0] < 16 for n in t.notes)
+    assert studio.note_label(60) == "C4" and studio.note_label(73) == "C#5"
+    from firstnote.studio_page import group_menu
+    studio.toggle_note(t, 0, 60, 4)
+    app.studio_sel = {(0, 60)}
+    flat = page.roll_menu(types.SimpleNamespace(x=5, y=5))
+    names = [i[0] for i in group_menu(flat) if i]
+    assert "Repeat, double and cut" in names
+    page.draw_track_list() if hasattr(page, "draw_track_list") else None
+
+
+def test_playing_in_the_mixer_view_does_not_trip_over_the_missing_parts_strip(app):
+    """The random-click test found that Play drew the Parts strip even when another view had replaced it (an error box in 0.33.0)."""
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    page.sections.destroy()                                   # the strip's canvas no longer exists
+    page.draw_sections()                                      # must simply do nothing
+    page.play(0, 1, False)
+    page.stop()

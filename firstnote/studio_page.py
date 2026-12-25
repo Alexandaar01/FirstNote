@@ -55,6 +55,7 @@ def clean_menu(items):
 MENU_GROUPS = (("Move all the notes", ("Move all notes", "Keep notes in the scale")),
                ("Timing and feel", ("Humanize", "Quantize", "Play the notes backwards", "Make the notes flow", "Make the notes short")),
                ("Loudness of all the notes", ("Accent the beats", "Vary the loudness", "Give every note the same loudness")),
+               ("Repeat, double and cut", ("Repeat the picked", "Add the picked", "Cut the picked", "Take the notes out of bar")),
                ("Make music from your notes", ("Give me a melody idea", "Add a bass line", "Add a harmony", "Turn chords into an arpeggio", "Strum the chords")))
 
 
@@ -164,10 +165,8 @@ class StudioPage:
         bar.pack(fill="x", pady=(0, 8), padx=(0, 6))
         FlatButton(bar, "< Back", a.leave_studio, a, kind="ghost").pack(side="left")
         try:
-            from . import icon, settings
-            accent, accent2 = settings.palette_colors(a.prefs)
-            self.bar_icon = tk.PhotoImage(master=a.root, data=icon.tk_data(accent, accent2)).subsample(8)   # 256 px -> 32 px
-            tk.Label(bar, image=self.bar_icon, bg=c["bg"], bd=0).pack(side="left", padx=(10, 0))
+            self.bar_icon = a.logo_canvas(bar, 32, c["bg"])             # drawn at exactly 32 px (vector on a Mac), never a shrunk big picture
+            self.bar_icon.pack(side="left", padx=(10, 0))
         except Exception:                                               # no icon file: the title is enough
             self.bar_icon = None
         a.label(bar, "FirstNote Studio", "h2").pack(side="left", padx=(8, 12))
@@ -590,7 +589,7 @@ class StudioPage:
 
     def draw_sections(self):
         cv = getattr(self, "sections", None)
-        if cv is None:
+        if cv is None or not cv.winfo_exists():                    # the strip is gone (another view is showing): nothing to draw
             return
         a, c, p = self.app, self.app.c, self.p
         from .gui import mix
@@ -1078,6 +1077,29 @@ class StudioPage:
         a.set_status("Repeated the picked notes right after themselves.")
         self.draw()
 
+    def double_picked(self, shift):
+        a, t = self.app, self.track()
+        sel = getattr(a, "studio_sel", set())
+        self.edit()
+        a.studio_sel, n = studio.double_octave(t, sel, shift)
+        a.set_status(f"Added {n} notes {'an octave above' if shift > 0 else 'an octave below'} the picked ones." if n else "Nothing added: those places are off the keyboard or already hold a note.")
+        self.draw()
+
+    def split_picked(self):
+        a, t = self.app, self.track()
+        self.edit()
+        a.studio_sel, n = studio.split_picked(t, getattr(a, "studio_sel", set()))
+        a.set_status(f"Cut {n} long notes in half." if n else "The picked notes are too short to cut (a note needs at least two steps).")
+        self.draw()
+
+    def clear_bar(self, bar):
+        a, t = self.app, self.track()
+        self.edit()
+        n = studio.clear_bar(t, bar)
+        a.studio_sel = set()
+        a.set_status(f"Took {n} notes out of bar {bar + 1}." if n else f"Bar {bar + 1} has no notes on this track.")
+        self.draw()
+
     def toggle_snap(self):
         a = self.app
         a.studio_snap = not getattr(a, "studio_snap", False)
@@ -1177,7 +1199,11 @@ class StudioPage:
                 inst, preset = instruments.split(t.sound)
                 group, name = instruments.INSTRUMENTS[inst]["cat"], instruments.INSTRUMENTS[inst]["name"]
                 preset = "" if preset == "Default" else preset
-            tk.Label(info, text=group.upper(), font=a.f_small, bg=c["card2"], fg=c["muted"]).pack(anchor="w")
+            count = ""
+            if t.notes:
+                lo, hi = min(n[1] for n in t.notes), max(n[1] for n in t.notes)
+                count = f"   -   {len(t.notes)} NOTES, {studio.note_label(lo)} TO {studio.note_label(hi)}"
+            tk.Label(info, text=group.upper() + count, font=a.f_small, bg=c["card2"], fg=c["muted"]).pack(anchor="w")
             tk.Label(info, text=name + (f"  -  {preset}" if preset else ""), font=a.f_button, bg=c["card2"], fg=c["text"]).pack(anchor="w")
         else:
             tk.Label(info, text="DRUM MACHINE", font=a.f_small, bg=c["card2"], fg=c["muted"]).pack(anchor="w")
@@ -1284,7 +1310,11 @@ class StudioPage:
                       None]
             if scale is not None:
                 items += [("New notes snap to the scale: turn off" if getattr(self.app, "studio_snap", False) else "New notes snap to the scale: turn on", self.toggle_snap)]
-            items += [("Repeat the picked notes right after themselves", self.duplicate_picked) if picked else False, None]
+            items += [("Repeat the picked notes right after themselves", self.duplicate_picked) if picked else False,
+                      ("Add the picked notes an octave higher too", lambda: self.double_picked(12)) if picked else False,
+                      ("Add the picked notes an octave lower too", lambda: self.double_picked(-12)) if picked else False,
+                      ("Cut the picked notes in half", self.split_picked) if picked else False,
+                      (f"Take the notes out of bar {s // 16 + 1}", lambda: self.clear_bar(s // 16)) if 0 <= s < steps else False, None]
             items += [("Make the rows taller", lambda: self.roll_zoom(+1)) if self.row_h < 22 else False,
                       ("Make the rows shorter", lambda: self.roll_zoom(-1)) if self.row_h > 10 else False, None]
             items += [("Move all notes up a step", lambda: self.track_notes(t, "up")), ("Move all notes down a step", lambda: self.track_notes(t, "down")),

@@ -436,6 +436,24 @@ NEW = {
                          presets={"Slow": dict(tremolo=(3.0, 0.15)), "Clean": dict(tremolo=None), "Full": dict(spectrum=[1, .9, .8, .5, .3, .2])}),
     "charango": _string(G, "Charango", 105, 1.3, 0.12, "wood", pick=0.08, presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.03), "Long": dict(ring=2.2)}),
     "bouzouki": _string(G, "Bouzouki", 105, 1.5, 0.15, "wood", pick=0.1, presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.04), "Long": dict(ring=2.6)}),
+    # ---- added in 0.34.0
+    "kazoo": _voice("Woodwinds", "Kazoo", 72, spectrum="saw", floor=1.0, decay=0.0, attack=0.03, release=0.06, formants=[(1300, 300, 1.0), (2700, 500, 0.8)], breath=0.03, vibrato=(5.2, 14, 0.2),
+                    presets={"Soft": dict(attack=0.08, breath=0.015), "Buzzy": dict(breath=0.07), "Low": dict(formants=[(900, 250, 1.0), (2000, 400, 0.6)])}),
+    "piccolo_trumpet": _voice("Brass", "Piccolo trumpet", 56, spectrum="saw", floor=1.0, decay=0.0, attack=0.03, release=0.08, open=(3.0, 20, 0.07), res=0.8,
+                              vibrato=(5.6, 8, 0.4), breath=0.01, body="horn", body_mix=0.4,
+                              presets={"Soft": dict(attack=0.08, open=(2, 8, 0.12)), "Bright": dict(open=(4, 24, 0.05)), "Plain": dict(vibrato=None)}),
+    "oboe_damore": _voice("Woodwinds", "Oboe d'amore", 68, spectrum=[.7, 1, .8, .55, .4, .3, .2, .12], floor=1.0, decay=0.0, attack=0.06, release=0.1, vibrato=(5.0, 11, 0.3),
+                          formants=[(900, 350, 1.0), (2100, 550, 0.6)], breath=0.02, body="reed", body_mix=0.35,
+                          presets={"Soft": dict(attack=0.12), "Plain": dict(vibrato=None), "Warm": dict(formants=[(750, 300, 1.0), (1700, 450, 0.5)])}),
+    "baritone_sax": _voice("Woodwinds", "Baritone sax", 67, spectrum=[1, .9, .8, .6, .5, .35, .25, .15], floor=1.0, decay=0.0, attack=0.04, release=0.1, vibrato=(4.6, 9, 0.5),
+                           breath=0.03, body="reed", body_mix=0.3,
+                           presets={"Soft": dict(attack=0.1, breath=0.015), "Growl": dict(breath=0.08, spectrum=[1, 1, .9, .8, .6, .5, .4, .3]), "Plain": dict(vibrato=None)}),
+    "euphonium": _voice("Brass", "Euphonium", 58, spectrum="saw", floor=1.0, decay=0.0, attack=0.07, release=0.14, open=(1.6, 8, 0.18), vibrato=(4.8, 8, 0.45), breath=0.01,
+                        body="horn", body_mix=0.5,
+                        presets={"Soft": dict(attack=0.14), "Bright": dict(open=(2.4, 12, 0.1)), "Plain": dict(vibrato=None)}),
+    "contrabassoon": _voice("Woodwinds", "Contrabassoon", 70, spectrum=[1, .9, .7, .55, .4, .3, .2, .1], floor=1.0, decay=0.0, attack=0.09, release=0.14, vibrato=(4.2, 6, 0.4),
+                            breath=0.03, body="reed", body_mix=0.35,
+                            presets={"Soft": dict(attack=0.16), "Plain": dict(vibrato=None), "Rough": dict(breath=0.09)}),
 }
 
 # Sound groups, in the order the sound browser shows them.

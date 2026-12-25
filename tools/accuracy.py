@@ -221,6 +221,19 @@ def variants(notes, rng):
     q = len(base) // 4
     out["only the middle half of the tune"] = _rebuild(base[q: len(base) - q]) if len(base) - 2 * q >= 6 else _rebuild(base)
     out["first two and last two notes cut off"] = _rebuild(base[2:-2])
+    # harder ones (added in 0.37.0)
+    out["a different last note (two semitones higher)"] = _rebuild(base[:-1] + [(base[-1][0] + 2, base[-1][1])])
+    merged, k = [], 0
+    while k < len(base):
+        if k % 8 == 0 and k + 1 < len(base):                      # every eighth note swallows the next one (two notes become one long note)
+            merged.append((base[k][0], base[k][1] + base[k + 1][1]))
+            k += 2
+        else:
+            merged.append(base[k])
+            k += 1
+    out["every eighth note swallows the next one (two notes become one long note)"] = _rebuild(merged)
+    cut = rng.randint(3, len(base) - 6)
+    out["a short phrase played twice in a row"] = _rebuild(base[:cut + 3] + base[cut:cut + 3] + base[cut + 3:])
     return out
 
 

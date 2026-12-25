@@ -298,6 +298,24 @@ while time.time() < end:
     time.sleep(0.02)
 shot("scale", root)
 
+# a picked chord is named above the sound name (0.37.0)
+app.set_theme("dark")
+t0.notes = []
+for k, pitch in enumerate((60, 64, 67)):
+    studio.toggle_note(t0, 0, pitch, 4)
+studio.toggle_note(t0, 6, 62, 2)
+app.studio_sel = {(0, 60), (0, 64), (0, 67)}
+app.studio_scale = None
+app.studio_low = 48
+app.show_page("studio")
+end = time.time() + 0.8
+while time.time() < end:
+    root.update()
+    time.sleep(0.02)
+app.studio.draw()
+shot("chord", root)
+app.studio_sel = set()
+
 # the logo on the Studio page, zoomed in 4 times, so every release's notes can show it is sharp (Alex saw a pixelated one in 0.13.1 to 0.33.0)
 app.set_theme("dark")
 app.show_page("studio")

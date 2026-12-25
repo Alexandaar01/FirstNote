@@ -479,6 +479,16 @@ NEW = {
     "dobro": _string(G, "Dobro", 26, 1.6, 0.2, "wood", pick=0.18, presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.03), "Long": dict(ring=2.8)}),
     "baritone_guitar": _string(G, "Baritone guitar", 26, 2.0, 0.4, "wood", pick=0.14, presets={"Soft": dict(soft=0.6), "Bright": dict(soft=0.12), "Long": dict(ring=3.2)}),
     "cuatro": _string(G, "Cuatro", 105, 1.4, 0.14, "wood", pick=0.1, presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.03), "Long": dict(ring=2.4)}),
+    # ---- added in 0.37.0
+    "concertina": _voice("World", "Concertina", 21, spectrum=[1, .6, .5, .35, .3, .2], unison=[-5, 5], floor=1.0, decay=0.0, attack=0.04, release=0.1, tremolo=(3.5, 0.06),
+                         presets={"Soft": dict(attack=0.1), "Plain": dict(tremolo=None), "Wide": dict(unison=[-10, 0, 10])}),
+    "kantele": _string("World", "Kantele", 46, 2.4, 0.2, "wood", pick=0.1, presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.05), "Long": dict(ring=4.2)}),
+    "tanpura": _string("World", "Tanpura", 46, 4.5, 0.1, "wood", pick=0.06, presets={"Soft": dict(soft=0.55), "Bright": dict(soft=0.02), "Short": dict(ring=2.4)}),
+    "mandola": _string(G, "Mandola", 25, 1.6, 0.22, "wood", pick=0.12, presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.06), "Long": dict(ring=2.6)}),
+    "ney": _voice("Woodwinds", "Ney", 75, spectrum=[1, .2, .08], floor=1.0, decay=0.0, attack=0.07, release=0.14, noise=0.09, vibrato=(5.0, 10, 0.4),
+                  presets={"Soft": dict(attack=0.15), "Plain": dict(vibrato=None), "Breathy": dict(noise=0.16)}),
+    "hardanger_fiddle": _voice("Strings", "Hardanger fiddle", 110, spectrum="saw", floor=1.0, decay=0.0, attack=0.05, release=0.12, vibrato=(5.6, 10, 0.25), unison=[-3, 3, 14],
+                               presets={"Soft": dict(attack=0.12), "Plain": dict(unison=[-3, 3]), "Bright": dict(open=(4, 20, 0.06))}),
 }
 
 # Sound groups, in the order the sound browser shows them.

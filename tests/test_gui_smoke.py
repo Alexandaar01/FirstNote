@@ -2278,3 +2278,34 @@ def test_touching_notes_of_the_same_pitch_can_be_joined(app):
     assert studio.join_touching(t) == 2
     assert sorted((n[0], n[1], n[2]) for n in t.notes) == [(0, 60, 5), (2, 64, 2), (8, 60, 2)]
     assert studio.join_touching(t) == 0
+
+
+def test_chord_names_song_facts_and_the_picked_chord_label(app):
+    assert studio.chord_name([60, 64, 67]) == "C major"
+    assert studio.chord_name([64, 67, 72]) == "C major"                     # an inversion
+    assert studio.chord_name([57, 60, 64]) == "A minor"
+    assert studio.chord_name([55, 59, 62, 65]) == "G 7th"
+    assert studio.chord_name([62, 65, 69, 72]) == "D minor 7th"
+    assert studio.chord_name([60, 63, 66]) == "C diminished"
+    assert studio.chord_name([60, 67]) is None and studio.chord_name([60, 61, 62]) is None
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    for pitch in (60, 64, 67):
+        studio.toggle_note(t, 0, pitch, 4)
+    app.studio_sel = {(0, 60), (0, 64), (0, 67)}
+    page.draw()
+    assert page.group_label.cget("text").endswith("PICKED: C MAJOR")
+    page.canvas.update_idletasks()
+    assert page.group_label.winfo_reqwidth() <= page.group_label.master.winfo_reqwidth() + 1     # the line must not push the Sounds button out
+    app.studio_sel = set()
+    page.draw()
+    assert "PICKED" not in page.group_label.cget("text") and "NOTES" in page.group_label.cget("text")
+    for k, pitch in enumerate((60, 62, 64, 65, 67, 69, 71, 72)):
+        studio.toggle_note(t, 8 + k * 2, pitch, 2)
+    facts = studio.song_facts(app.project)
+    assert "bar" in facts and "seconds" in facts and "C major" in facts and facts.endswith(".")
+    items = page.sections_menu(types.SimpleNamespace(x=5, y=5))
+    assert any(i and i[0].startswith("Song facts") for i in items)

@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.34.0: add octaves, cut notes in half, clear a bar, note count, Rose look
+
+Add the picked notes an octave higher or lower, cut picked notes in half, take the notes out of one bar, a note count and range on every track, a new Rose look, a darker-cornered icon, 6 instruments and 59 presets (202 and 1,395 in all); the accuracy test now has 40 kinds of change (1,856 of 1,920 found, 0 of 90 false alarms, 2 of 200 in the big library). The notes for 0.34.0 hold the full list.
+
 ## 0.33.0: play one bar or part, a roomier roll on small windows, a tidier menu, Ocean look
 
 Play or loop just one bar or part, the Inspector turns itself off on a narrow window, the roll's right-click menu is folded into sub-menus (both fixes of problems found in 0.24.0 and 0.25.0), Shift+arrows move picked notes by an octave or a beat, a new Ocean look, a bounce light on the icon, 6 instruments and 50 presets (196 and 1,336 in all); the accuracy test now has 37 kinds of change (1,714 of 1,776 found, 0 of 90 false alarms, 2 of 200 in the big library). The notes for 0.33.0 hold the full list.

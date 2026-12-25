@@ -2309,3 +2309,53 @@ def test_chord_names_song_facts_and_the_picked_chord_label(app):
     assert "bar" in facts and "seconds" in facts and "C major" in facts and facts.endswith(".")
     items = page.sections_menu(types.SimpleNamespace(x=5, y=5))
     assert any(i and i[0].startswith("Song facts") for i in items)
+
+
+def test_other_tracks_show_faintly_behind_the_notes_and_can_be_turned_off(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    if sum(1 for x in app.project.tracks if x.kind == "melody") < 2:
+        studio.add_track(app.project, "melody", name="Second")
+    melodies = [k for k, x in enumerate(app.project.tracks) if x.kind == "melody"]
+    assert len(melodies) >= 2
+    for k in melodies:
+        app.project.tracks[k].notes = []
+        app.project.tracks[k].mute = False
+    app.studio_selected = melodies[0]
+    studio.toggle_note(app.project.tracks[melodies[0]], 0, 60, 2)
+    studio.toggle_note(app.project.tracks[melodies[1]], 0, 64, 2)
+    studio.toggle_note(app.project.tracks[melodies[1]], 4, 67, 2)
+    app.studio_ghost = True
+    page.draw()
+    with_ghosts = len(page.canvas.find_all())
+    app.studio_ghost = False
+    page.draw()
+    without = len(page.canvas.find_all())
+    assert with_ghosts == without + 2                                          # one faint bar for each note of the other track
+    page.toggle_ghost()
+    assert app.studio_ghost is True
+
+
+def test_the_bars_of_the_picked_notes_can_be_looped(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    app.project.bars = 4
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = next(x for x in app.project.tracks if x.kind == "melody")
+    app.studio_selected = app.project.tracks.index(t)
+    t.notes = []
+    studio.toggle_note(t, 20, 60, 2)          # bar 2
+    studio.toggle_note(t, 40, 64, 2)          # bar 3
+    app.studio_sel = {(20, 60), (40, 64)}
+    seen = []
+    page.stop = lambda: None
+    page.play = lambda f=0, to=None, loop=None: seen.append((f, to, loop))
+    page.loop_picked()
+    assert seen == [(1, 3, True)]
+    app.studio_sel = set()
+    page.loop_picked()
+    assert len(seen) == 1

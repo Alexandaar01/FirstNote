@@ -304,6 +304,8 @@ t0.notes = []
 for k, pitch in enumerate((60, 64, 67)):
     studio.toggle_note(t0, 0, pitch, 4)
 studio.toggle_note(t0, 6, 62, 2)
+studio.add_track(app.project, "melody", name="Strings 2") if sum(1 for x in app.project.tracks if x.kind == "melody") < 3 else None
+app.studio_ghost = True
 app.studio_sel = {(0, 60), (0, 64), (0, 67)}
 app.studio_scale = None
 app.studio_low = 48

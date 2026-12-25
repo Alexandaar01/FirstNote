@@ -1551,6 +1551,9 @@ class App:
         self.health = self.label(upd, "", "small")
         self.health.pack(anchor="w", pady=(8, 0))
 
+        from . import license_page
+        license_page.add_card(self)                # shows nothing until purchase keys are switched on (1.0)
+
         fix = self.card(self.main)
         self.label(fix, "Repair", "body").pack(anchor="w")
         self.label(fix, "Something odd? You shouldn't need to uninstall. Repair checks FirstNote Studio's own files and fixes "
@@ -2266,6 +2269,9 @@ def read_log():
 def run():
     root = tk.Tk()
     app = App(root)
+    from . import license_page
+    if not license_page.gate(app):                 # only when purchase keys are switched on (1.0): no key, no use
+        return 0
     root.report_callback_exception = app.show_error
     app.on_error = app.show_error
     app.catch_stop_signals()

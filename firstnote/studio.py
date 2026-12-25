@@ -413,6 +413,42 @@ def humanize_notes(t, amount=0.2, seed=None, steps=None):
 CHORDS = {"major": (0, 4, 7), "minor": (0, 3, 7), "7th": (0, 4, 7, 10), "major 7th": (0, 4, 7, 11), "sus4": (0, 5, 7)}
 
 
+# Shapes the chord namer knows: name -> the semitones above the root (the bass note does not matter, so inversions are found too).
+CHORD_SHAPES = {"major": (0, 4, 7), "minor": (0, 3, 7), "7th": (0, 4, 7, 10), "major 7th": (0, 4, 7, 11), "minor 7th": (0, 3, 7, 10),
+                "sus4": (0, 5, 7), "sus2": (0, 2, 7), "diminished": (0, 3, 6), "augmented": (0, 4, 8), "6th": (0, 4, 7, 9), "minor 6th": (0, 3, 7, 9)}
+
+
+def chord_name(pitches):
+    """The name of the chord that some pitches make, like 'C major' or 'A minor 7th', or None when they are not a chord the app knows
+    (needs three different notes; octaves and the order of the notes do not matter)."""
+    classes = sorted({p % 12 for p in pitches})
+    if len(classes) < 3:
+        return None
+    best = None
+    for root in classes:
+        shape = tuple(sorted((c - root) % 12 for c in classes))
+        for name, intervals in CHORD_SHAPES.items():
+            if shape == intervals:
+                score = (len(intervals), root == min(pitches) % 12)       # prefer the reading whose root is the lowest note
+                if best is None or score[1] > best[0][1]:
+                    best = (score, f"{NOTE_NAMES[root]} {name}")
+    return best[1] if best else None
+
+
+def song_facts(p):
+    """One plain sentence about the song: length in bars and seconds, tempo, tracks, notes and the best guess of the key."""
+    seconds = p.steps * 60.0 / p.bpm / 4
+    melody = [t for t in p.tracks if t.kind == "melody"]
+    notes = sum(len(t.notes) for t in melody)
+    hits = sum(1 for t in p.tracks if t.kind == "drums" for row in t.pattern.values() for v in row if v)
+    text = f"{p.bars} bar{'s' if p.bars != 1 else ''} at {p.bpm:g} beats a minute is {seconds:.0f} seconds; {len(p.tracks)} tracks, {notes} notes, {hits} drum hits"
+    busiest = max(melody, key=lambda t: len(t.notes), default=None)
+    guess = guess_key(busiest) if busiest is not None and busiest.notes else None
+    if guess:
+        text += f"; the key looks like {NOTE_NAMES[guess[0]]} {'minor' if guess[1] else 'major'} (best guess)"
+    return text + "."
+
+
 def add_chord(t, step, root, kind="major", length=4, steps=None):
     """Put a chord on a melody track: notes starting together at `step` on top of the `root` pitch. Notes that would land on a note that is
     already there (or past the end of the song) are skipped. Returns how many notes were added."""

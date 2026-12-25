@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.37.0: chord names, song facts, lens ring on the icon
+
+Picked notes are named as a chord (for example C MAJOR), a Song facts line, a faint lens ring on the icon, 6 instruments and 60 presets (220 and 1,581 in all); the accuracy test now has 49 kinds of change (2,283 of 2,352 found, 0 of 90 false alarms, 2 of 200 in the big library). The notes for 0.37.0 hold the full list.
+
 ## 0.36.0: six drum beats, busier and sparser beats, join notes, Mint look
 
 Six new drum beats, make a beat busier or sparser, join notes that touch, a Mint look, a foot shade on the icon, 6 instruments and 60 presets (214 and 1,521 in all); the accuracy test now has 46 kinds of change (2,140 of 2,208 found, 0 of 90 false alarms, 2 of 200 in the big library). The notes for 0.36.0 hold the full list.

@@ -653,7 +653,8 @@ class StudioPage:
         if part is not None:
             only = [(f"Play only '{part[2]}' (bars {part[0] + 1} to {part[1]})", lambda: (self.stop(), self.play(part[0], part[1], False))),
                     (f"Loop '{part[2]}' again and again", lambda: (self.stop(), self.play(part[0], part[1], True)))] + only
-        items = [(f"Play from bar {bar + 1}", lambda: (self.stop(), self.play(bar)))] + only + switches + fades + [None] + copies + [None] + keys + [None] + items
+        facts = [("Song facts (length, tracks, notes, key)", lambda: self.app.set_status(studio.song_facts(self.p)))]
+        items = [(f"Play from bar {bar + 1}", lambda: (self.stop(), self.play(bar)))] + only + switches + fades + [None] + facts + copies + [None] + keys + [None] + items
         if here is not None:
             items += [None, (f"Remove '{here}' at bar {bar + 1}", lambda: self.section_edit("remove", bar))]
         if self.p.sections:
@@ -862,7 +863,9 @@ class StudioPage:
         if label is None or t.kind != "melody":
             return
         try:
-            label.configure(text=self.group_name.upper() + self.note_count_text(t))
+            chord = studio.chord_name([n[1] for n in studio.picked_notes(t, getattr(self.app, "studio_sel", set()))])
+            tail = f"   -   PICKED: {chord.upper()}" if chord else self.note_count_text(t)          # the chord replaces the count, so the line never grows wider
+            label.configure(text=self.group_name.upper() + tail)
         except tk.TclError:
             self.group_label = None
 

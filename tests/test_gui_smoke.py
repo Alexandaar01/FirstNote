@@ -421,7 +421,7 @@ def test_version_is_shown_in_the_title_and_settings_has_repair(app):
 
 
 def test_window_has_the_firstnote_icon(app):
-    assert getattr(app.root, "_icon_image", None) is not None and app.root._icon_image.width() == 256
+    assert getattr(app.root, "_icon_image", None) is not None and app.root._icon_image.width() == (512 if sys.platform == "darwin" else 256)
 
 
 def test_colour_schemes_apply_live_and_are_remembered(app):
@@ -434,7 +434,7 @@ def test_colour_schemes_apply_live_and_are_remembered(app):
         assert app.header_icon is None and app.header.find_withtag("logo")
     else:
         assert app.header_icon is not None
-    assert app.root._icon_image.width() == 256
+    assert app.root._icon_image.width() == (512 if sys.platform == "darwin" else 256)
     app.prefs.update(custom_accent="#112233", custom_accent2="#445566")
     app.set_palette("custom")
     assert app.c["accent"] == "#112233"

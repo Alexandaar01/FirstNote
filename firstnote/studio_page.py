@@ -847,11 +847,31 @@ class StudioPage:
         kw = PAD_KEY_W if self.track().kind == "drums" else KEY_W
         return steps, kw, (w - kw - 2) / steps
 
+    @staticmethod
+    def note_count_text(t):
+        """'   -   5 NOTES, D4 TO G4' for the line above the sound name (nothing for an empty track)."""
+        if not t.notes:
+            return ""
+        lo, hi = min(n[1] for n in t.notes), max(n[1] for n in t.notes)
+        return f"   -   {len(t.notes)} NOTES, {studio.note_label(lo)} TO {studio.note_label(hi)}"
+
+    def refresh_note_count(self):
+        """Keep the note count in step with edits (it is drawn once with the track card, so every redraw of the roll updates it)."""
+        label = getattr(self, "group_label", None)
+        t = self.track()
+        if label is None or t.kind != "melody":
+            return
+        try:
+            label.configure(text=self.group_name.upper() + self.note_count_text(t))
+        except tk.TclError:
+            self.group_label = None
+
     def draw(self):
         a, c, p = self.app, self.app.c, self.p
         cv = self.canvas
         if cv is None:
             return
+        self.refresh_note_count()
         self.draw_sections()
         self.draw_overview()
         cv.delete("all")
@@ -1213,11 +1233,9 @@ class StudioPage:
                 inst, preset = instruments.split(t.sound)
                 group, name = instruments.INSTRUMENTS[inst]["cat"], instruments.INSTRUMENTS[inst]["name"]
                 preset = "" if preset == "Default" else preset
-            count = ""
-            if t.notes:
-                lo, hi = min(n[1] for n in t.notes), max(n[1] for n in t.notes)
-                count = f"   -   {len(t.notes)} NOTES, {studio.note_label(lo)} TO {studio.note_label(hi)}"
-            tk.Label(info, text=group.upper() + count, font=a.f_small, bg=c["card2"], fg=c["muted"]).pack(anchor="w")
+            self.group_name = group
+            self.group_label = tk.Label(info, text=group.upper() + self.note_count_text(t), font=a.f_small, bg=c["card2"], fg=c["muted"])
+            self.group_label.pack(anchor="w")
             tk.Label(info, text=name + (f"  -  {preset}" if preset else ""), font=a.f_button, bg=c["card2"], fg=c["text"]).pack(anchor="w")
         else:
             tk.Label(info, text="DRUM MACHINE", font=a.f_small, bg=c["card2"], fg=c["muted"]).pack(anchor="w")

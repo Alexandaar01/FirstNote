@@ -2230,3 +2230,19 @@ def test_playing_in_the_mixer_view_does_not_trip_over_the_missing_parts_strip(ap
     page.draw_sections()                                      # must simply do nothing
     page.play(0, 1, False)
     page.stop()
+
+
+def test_the_note_count_above_the_sound_name_follows_every_edit(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    page.draw()
+    assert "NOTES" not in page.group_label.cget("text")
+    studio.toggle_note(t, 0, 62, 2)
+    studio.toggle_note(t, 4, 67, 2)
+    page.draw()
+    assert page.group_label.cget("text").endswith("2 NOTES, D4 TO G4")
+    page.clear_bar(0)
+    assert "NOTES" not in page.group_label.cget("text")

@@ -377,5 +377,17 @@
     "problem": "Pressing Play in the Studio right after the Parts strip had been replaced by another view could show an error box (found by the random-click test after release). Nothing was lost; closing the box and pressing Play again worked.",
     "status": "Fixed in 0.34.1",
     "fixed_in": "0.34.1"
+  },
+  {
+    "id": "v0341-note-count-not-live",
+    "versions": "0.34.1",
+    "from": "0.34.1",
+    "to": "0.34.1",
+    "systems": [
+      "Mac"
+    ],
+    "problem": "The note count above the sound name (for example 5 NOTES, D4 TO G4) did not change right after you added or took away notes; it caught up when you clicked the track again. Nothing is lost and the notes themselves are right.",
+    "status": "Fixed in 0.35.0",
+    "fixed_in": "0.35.0"
   }
 ]

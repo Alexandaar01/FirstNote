@@ -325,7 +325,7 @@
       "Mac"
     ],
     "problem": "In the Studio, if you turn the Inspector on in a wide window and then make the window narrower (about 1040 pixels wide), the piano roll's buttons get squeezed: Earlier is cut to 'Earlie' and Clear is hidden. Making the window wide again, or turning the Inspector off, brings them back. Seen on a Mac (not checked on Windows or Linux).",
-    "status": "Open (fixed in the next version)",
+    "status": "Fixed in 0.33.0",
     "fixed_in": "0.33.0"
   },
   {
@@ -337,7 +337,7 @@
       "Mac"
     ],
     "problem": "The right-click menu of the Studio piano roll has so many items that, when you open it low on the screen, the bottom is cut off and you have to use its scroll arrow. Nothing is lost; it is only awkward. Seen on a Mac (not checked on Windows or Linux).",
-    "status": "Open (fixed in the next version)",
+    "status": "Fixed in 0.33.0",
     "fixed_in": "0.33.0"
   },
   {

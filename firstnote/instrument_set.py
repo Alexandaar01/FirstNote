@@ -425,6 +425,17 @@ NEW = {
                               presets={"Worn": dict(noise=0.05, tremolo=(2.4, 0.2)), "Clean": dict(noise=0.0, tremolo=None), "Dark": dict(spectrum=[1, .1])}),
     "tape_strings": _voice("Strings", "Tape strings", 48, spectrum="saw", floor=1.0, decay=0.0, attack=0.18, release=0.4, unison=[-7, 0, 7], tremolo=(2.6, 0.1), noise=0.02,
                            presets={"Worn": dict(noise=0.06, tremolo=(2.0, 0.22)), "Clean": dict(noise=0.0), "Slow": dict(attack=0.45)}),
+    # ---- added in 0.33.0
+    "bass_flute": _voice("Woodwinds", "Bass flute", 73, spectrum=[1, .1, .03], floor=1.0, decay=0.0, attack=0.1, release=0.18, vibrato=(4.6, 8, 0.5), breath=0.07,
+                         presets={"Soft": dict(attack=0.18, breath=0.04), "Plain": dict(vibrato=None), "Airy": dict(breath=0.13)}),
+    "staccato_strings": _voice("Strings", "Staccato strings", 45, spectrum="saw", floor=0.0, decay=7.0, attack=0.01, release=0.08, unison=[-6, 6], bright=0.3,
+                               presets={"Tight": dict(decay=11.0), "Soft": dict(spectrum=[1, .5, .25, .1]), "Wide": dict(unison=[-12, -4, 4, 12])}),
+    "choir_aah": _voice("Voices", "Choir aah", 52, spectrum="saw", floor=1.0, decay=0.0, attack=0.25, release=0.5, unison=[-8, 0, 8], formants=[(700, 130, 1.0), (1100, 160, 0.7)],
+                        presets={"Slow": dict(attack=0.6), "Bright": dict(formants=[(800, 140, 1.0), (1400, 200, 0.8)]), "Wide": dict(unison=[-14, -5, 5, 14])}),
+    "jazz_organ": _voice("Keys", "Jazz organ", 17, spectrum=[1, .9, .6, .1, .05], floor=1.0, decay=0.0, attack=0.008, release=0.07, tremolo=(6.5, 0.1),
+                         presets={"Slow": dict(tremolo=(3.0, 0.15)), "Clean": dict(tremolo=None), "Full": dict(spectrum=[1, .9, .8, .5, .3, .2])}),
+    "charango": _string(G, "Charango", 105, 1.3, 0.12, "wood", pick=0.08, presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.03), "Long": dict(ring=2.2)}),
+    "bouzouki": _string(G, "Bouzouki", 105, 1.5, 0.15, "wood", pick=0.1, presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.04), "Long": dict(ring=2.6)}),
 }
 
 # Sound groups, in the order the sound browser shows them.

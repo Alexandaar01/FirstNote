@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.33.0: play one bar or part, a roomier roll on small windows, a tidier menu, Ocean look
+
+Play or loop just one bar or part, the Inspector turns itself off on a narrow window, the roll's right-click menu is folded into sub-menus (both fixes of problems found in 0.24.0 and 0.25.0), Shift+arrows move picked notes by an octave or a beat, a new Ocean look, a bounce light on the icon, 6 instruments and 50 presets (196 and 1,336 in all); the accuracy test now has 37 kinds of change (1,714 of 1,776 found, 0 of 90 false alarms, 2 of 200 in the big library). The notes for 0.33.0 hold the full list.
+
 ## 0.32.0: fade out, strum, crescendo, a sheen on the icon
 
 Fade the whole song out over its last one or two bars, strum chords, make picked notes grow louder or softer, a faint sheen across the icon, 6 instruments and 50 presets (190 and 1,286 in all); the accuracy test now has 34 kinds of change (1,570 of 1,632 found, 0 of 90 false alarms, 2 of 200 in the big library). The notes for 0.32.0 hold the full list.

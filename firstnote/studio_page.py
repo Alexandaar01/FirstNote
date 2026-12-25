@@ -614,6 +614,12 @@ class StudioPage:
             x = x0 + i * 16 * sw
             cv.create_line(x, SECT_H - 7, x, SECT_H, fill=c["muted"])
             cv.create_text(x + 3, SECT_H - 3, text=str(first + i + 1), anchor="sw", fill=c["muted"], font=a.f_small) if not any(first + i == b for b, _ in p.sections) else None
+        rb = getattr(self, "range_bars", None)
+        if rb:                                                       # only some bars are playing: a bright line under them
+            xa = x0 + max(0, rb[0] - first) * 16 * sw
+            xb = x0 + min(shown, max(0, rb[1] - first)) * 16 * sw
+            if xb > xa:
+                cv.create_rectangle(xa, SECT_H - 4, xb, SECT_H - 1, fill=c["accent"], outline="")
         tags = [t for t, on in (("LOOP", getattr(a, "studio_loop", False)), ("CLICK", getattr(a, "studio_click", False)), ("COUNT-IN", getattr(a, "studio_countin", False)), ("FADE OUT", bool(p.fade))) if on]
         if tags:
             cv.create_text(w - 8, SECT_H / 2, text="  ".join(tags), anchor="e", fill=c["accent"], font=a.f_small)
@@ -643,7 +649,12 @@ class StudioPage:
                                                           ("Down a fifth (7 semitones)", lambda: self.song_key(-7))])]
         fades = [("Fade out at the end: " + {0: "off", 1: "the last bar", 2: "the last two bars"}[self.p.fade],
                   [(label, lambda v=v: self.set_fade(v)) for v, label in ((0, "No fade"), (1, "Fade out over the last bar"), (2, "Fade out over the last two bars"))])]
-        items = [(f"Play from bar {bar + 1}", lambda: (self.stop(), self.play(bar)))] + switches + fades + [None] + copies + [None] + keys + [None] + items
+        only = [(f"Play only bar {bar + 1}", lambda: (self.stop(), self.play(bar, bar + 1, False))),
+                (f"Loop bar {bar + 1} again and again", lambda: (self.stop(), self.play(bar, bar + 1, True)))]
+        if part is not None:
+            only = [(f"Play only '{part[2]}' (bars {part[0] + 1} to {part[1]})", lambda: (self.stop(), self.play(part[0], part[1], False))),
+                    (f"Loop '{part[2]}' again and again", lambda: (self.stop(), self.play(part[0], part[1], True)))] + only
+        items = [(f"Play from bar {bar + 1}", lambda: (self.stop(), self.play(bar)))] + only + switches + fades + [None] + copies + [None] + keys + [None] + items
         if here is not None:
             items += [None, (f"Remove '{here}' at bar {bar + 1}", lambda: self.section_edit("remove", bar))]
         if self.p.sections:
@@ -1824,7 +1835,9 @@ class StudioPage:
 
     # ---- playing ----
 
-    def play(self, from_bar=0):
+    def play(self, from_bar=0, to_bar=None, loop=None):
+        """Play the song from a bar; with to_bar, only the bars from from_bar up to (not including) to_bar. loop=True or False overrides the
+        Loop switch (used by 'Loop this part')."""
         a = self.app
         if studio.is_empty(self.p):
             a.set_status("The song is empty. Click some notes or drum hits in first.")
@@ -1833,13 +1846,21 @@ class StudioPage:
         self.set_tempo()
         stems = []
         y = studio.render_stereo(self.p, stems=stems)
-        loop = getattr(a, "studio_loop", False)
+        loop = getattr(a, "studio_loop", False) if loop is None else loop
         self.levels = studio.loudness_curve(y.mean(axis=1))
         self.stem_levels = {id(t): studio.loudness_curve(x) for t, x in stems}
         self.loop_len = None
+        self.range_start = 0.0
+        ranged = to_bar is not None and 0 <= from_bar < to_bar <= self.p.bars
+        self.range_bars = (from_bar, to_bar) if ranged else None
+        self.draw_sections()
+        if ranged:                                                   # only some bars: the counters still show the song's own bar numbers
+            bar_n = int(16 * self.p.step_seconds * studio.SR)
+            y = y[from_bar * bar_n:to_bar * bar_n]
+            self.range_start = from_bar * bar_n / studio.SR
         if loop:                                                     # the song again and again, without its reverb tail, for up to three minutes
             import numpy as np
-            one = int(self.p.bars * 16 * self.p.step_seconds * studio.SR)
+            one = len(y) if ranged else int(self.p.bars * 16 * self.p.step_seconds * studio.SR)
             y = y[:one]
             self.loop_len = len(y) / studio.SR
             y = np.tile(y, (max(2, min(60, int(180 * studio.SR // max(1, len(y))))), 1))
@@ -1848,7 +1869,7 @@ class StudioPage:
             click = record.click_track(self.p.bpm, len(y) / studio.SR, 0, 4, studio.SR)[:len(y)]
             y = y.copy()
             y[:len(click)] += (click * 0.5)[:, None]
-        skip = int(max(0, min(from_bar, self.p.bars - 1)) * 16 * self.p.step_seconds * studio.SR)
+        skip = 0 if ranged else int(max(0, min(from_bar, self.p.bars - 1)) * 16 * self.p.step_seconds * studio.SR)
         out = y[skip:] if skip else y
         self.count_in = 0.0
         if getattr(a, "studio_countin", False):                       # one bar of clicks (four beats, the first one louder) before the song starts
@@ -1873,6 +1894,12 @@ class StudioPage:
         from .notation import stop_playing
         stop_playing()
         self.play_started = None
+        if getattr(self, "range_bars", None):
+            self.range_bars = None
+            try:
+                self.draw_sections()
+            except (AttributeError, tk.TclError):
+                pass
         try:
             self.clock.config(text="1 . 1")
             self.meter.set(0)
@@ -1904,6 +1931,7 @@ class StudioPage:
             return
         if getattr(self, "loop_len", None):
             now %= self.loop_len                                    # looping: the counters start over with each round
+        now += getattr(self, "range_start", 0.0)                    # (when only some bars play, the counters start at the first of them)
         whole = now / self.p.step_seconds
         lv = getattr(self, "levels", None)
         if lv is not None and len(lv):

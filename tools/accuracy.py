@@ -83,6 +83,26 @@ def _rebuild_with_pause(base, at, beats):
     return out
 
 
+def _rebuild_short(base):
+    """Every note keeps its start but lasts only a third of its length."""
+    out, t = [], 0.0
+    for p, d in base:
+        out.append(Note(p, t, d / 3))
+        t += d
+    return out
+
+
+def _rebuild_harmony(base):
+    """Like _rebuild, plus a second, higher note sounding together with every fourth note."""
+    out, t = [], 0.0
+    for i, (p, d) in enumerate(base):
+        out.append(Note(p, t, d * 0.9))
+        if i % 4 == 0:
+            out.append(Note(p + 4, t, d * 0.9))
+        t += d
+    return sorted(out, key=lambda n: (n.start, n.pitch))
+
+
 def variants(notes, rng):
     """Changed copies of a melody: {what was done: notes}."""
     base = [(n.pitch, n.duration / 0.9) for n in notes]
@@ -172,6 +192,10 @@ def variants(notes, rng):
     two = [x for i, x in enumerate(base) if i not in (rng.randint(3, len(base) // 2), rng.randint(len(base) // 2 + 1, len(base) - 4))]
     out["moved down an octave with two notes left out"] = _rebuild([(p - 12, d) for p, d in two])
     out["ending repeated three times (a tag ending)"] = _rebuild(base + base[-3:] * 3)
+    # harder ones (added in 0.33.0)
+    out["a lot of timing wobble (each note 30% longer or shorter)"] = _rebuild([(p, d * rng.uniform(0.7, 1.3)) for p, d in base])
+    out["played short and detached (each note a third of its length, then a rest)"] = _rebuild_short(base)
+    out["a harmony note added above every fourth note"] = _rebuild_harmony(base)
     return out
 
 

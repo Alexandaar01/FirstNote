@@ -422,8 +422,9 @@ def add_chord(t, step, root, kind="major", length=4, steps=None):
     return added
 
 
-def arpeggiate(t, steps):
-    """Turn each chord (three or more notes that start together) into an arpeggio: its notes one after another, low to high, filling the chord's length.
+def arpeggiate(t, steps, style="up"):
+    """Turn each chord (three or more notes that start together) into an arpeggio: its notes one after another, filling the chord's length.
+    style is "up" (low to high), "down" (high to low) or "updown" (up, then back down without playing the top and bottom twice).
     Returns how many chords were changed."""
     groups = {}
     for n in t.notes:
@@ -433,12 +434,50 @@ def arpeggiate(t, steps):
         if len(g) < 3:
             continue
         g.sort(key=lambda n: n[1])
-        each = max(0.25, g[0][2] / len(g))
-        for k, n in enumerate(g):
+        length = g[0][2]
+        order = list(g)
+        if style == "down":
+            order.reverse()
+        elif style == "updown":
+            order = g + g[-2:0:-1]
+        each = max(0.25, length / len(order))
+        for k, n in enumerate(order):
+            if n in g and any(n is m for m in order[:k]):                  # a note that comes round again is a copy
+                n = list(n)
+                t.notes.append(n)
             n[0] = _num(min(steps - 0.25, start + k * each))
             n[2] = _num(each)
         changed += 1
     t.notes.sort()
+    return changed
+
+
+def echo_picked(t, sel, steps, times=2, gap=2):
+    """After each picked note, add `times` softer copies `gap` steps apart (like an echo). Returns how many notes were added."""
+    added = 0
+    have = {(n[0], n[1]) for n in t.notes}
+    for n in list(picked_notes(t, sel)):
+        spacing = max(gap, n[2])
+        for k in range(1, times + 1):
+            at = _num(n[0] + k * spacing)
+            if at >= steps or (at, n[1]) in have:
+                continue
+            t.notes.append([at, n[1], _num(n[2]), max(10, int(note_velocity(n) * 0.6 ** k))])
+            have.add((at, n[1]))
+            added += 1
+    t.notes.sort()
+    return added
+
+
+def stretch_picked(t, sel, factor, steps):
+    """Make the picked notes longer (factor above 1) or shorter (below 1), at least a quarter step and never past the end of the song.
+    Returns how many notes changed."""
+    changed = 0
+    for n in picked_notes(t, sel):
+        new = _num(max(0.25, min(n[2] * factor, steps - n[0])))
+        if new != n[2]:
+            n[2] = new
+            changed += 1
     return changed
 
 

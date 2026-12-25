@@ -84,6 +84,8 @@ def render(accent, accent2, size=256, tile_only=False):
     rgb = rgb * (1 - drop)
     bounce = np.clip((y - TILE[1]) / (TILE[3] - TILE[1]) - 0.62, 0.0, 1.0)[..., None] ** 2 * 0.22 * body[..., None]     # a little light bounced back up from the bottom of the tile
     rgb = rgb * (1 - bounce) + rim_colour * bounce
+    top_edge = np.exp(-np.maximum(tile_distance(x, y) + 4.0, 0.0) / 6.0)[..., None] * (1.0 - np.clip((y - TILE[1]) / 260.0, 0.0, 1.0))[..., None] * 0.10 * body[..., None]   # a hairline of light along the top edge of the tile
+    rgb = rgb * (1 - top_edge) + 255.0 * top_edge
     vignette = np.clip(np.hypot(x - 512.0, y - 512.0) / 520.0 - 0.55, 0.0, 1.0)[..., None] * 0.18 * body[..., None]      # the tile's corners fall off a little darker, so the middle draws the eye
     rgb = rgb * (1 - vignette)
     glow = np.exp(-np.maximum(mark_distance(x, y), 0.0) / 55.0)[..., None] * 0.16 * body[..., None]     # a soft glow of the mark's colours on the tile round it

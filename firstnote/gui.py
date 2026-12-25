@@ -48,6 +48,9 @@ THEMES = {
     "rose": dict(bg="#190e14", card="#25151e", card2="#341e2b", text="#f8e9ef", muted="#b393a2",         # deep wine and rose, like a stage curtain
                  accent="#ff6b9d", accent2="#ffb86b", line="#472a39", entry="#1a0f15", rail="#1f121a",
                  good="#3ecf8e", warn="#f5b74e", bad="#ff5d6c", key_white="#f4eaee", key_black="#20121a"),
+    "contrast": dict(bg="#000000", card="#0a0a0a", card2="#181818", text="#ffffff", muted="#cfcfcf",       # black and white with strong edges, easy to read for everyone
+                     accent="#ffd400", accent2="#4dd2ff", line="#6a6a6a", entry="#000000", rail="#050505",
+                     good="#3dff8b", warn="#ffd400", bad="#ff7a7a", key_white="#ffffff", key_black="#000000"),
     "light": dict(bg="#e8eaf0", card="#ffffff", card2="#eef0f6", text="#14171f", muted="#5a6275",
                   accent="#0fa87c", accent2="#3a63e0", line="#d9dde8", entry="#f4f5f9", rail="#f6f7fa",
                   good="#1f9d63", warn="#c98500", bad="#e0384a", key_white="#ffffff", key_black="#232734"),
@@ -1510,6 +1513,8 @@ class App:
                    kind="primary" if self.prefs.get("theme") == "ocean" else "secondary").pack(side="left", padx=8)
         FlatButton(row2, "Rose", lambda: self.set_theme("rose"), self,
                    kind="primary" if self.prefs.get("theme") == "rose" else "secondary").pack(side="left")
+        FlatButton(row2, "High contrast", lambda: self.set_theme("contrast"), self,
+                   kind="primary" if self.prefs.get("theme") == "contrast" else "secondary").pack(side="left", padx=8)
         self.label(look, "Colours (these also colour the app icon, the header and the Dock or taskbar icon while "
                          "FirstNote Studio is open)", "small", wraplength=640).pack(anchor="w", pady=(14, 6))
         from . import settings
@@ -1994,7 +1999,7 @@ class App:
         ("Making a song in FirstNote Studio", [
             "FirstNote Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
             "grid (or pick a preset), and press Play.",
-            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 202 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
+            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 208 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
             "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (29 effects, including Denoise, Auto-tune with a key finder and pitch graph, Harmonizer, Robot voice, Vocoder, Gater, Octaver, Auto-wah and Resonator; up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Comp takes... (when you have two or more recordings) lets you pick the best bar from each take. Presets... opens the Preset menu: 815 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
             "Record a take opens the Record page. It has a mic setup panel (pick the input, set the gain, test the level, use the tuner, count-in and click) and a list of your takes; nothing records until you click Record, and a red banner shows while the microphone is on. Then choose Use in Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit). Right-click a take for clean-up and mic chains.",
             "Pan places each track left or right (mixer strip, Inspector or right-click), and the Volume lane button under the track list opens a volume lane above the piano roll you draw on (click to add points, drag to move, right-click for fade in, fade out and duck). Right-click a track, a note, a mixer strip or a recording for the quick menus (rename, duplicate, humanize, quantize, denoise, normalize, fade, trim, louder, quieter, repeat to fill the song, split). Inspector shows the picked track on the right in a wide window. Settings has Dark, Studio grey, Midnight, Forest and Light looks.",

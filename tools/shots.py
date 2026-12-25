@@ -272,7 +272,7 @@ shot("names", root)
 del app.studio_row_h
 
 # the Dusk and Sand looks (0.29.0 and 0.30.0)
-for look in ("dusk", "sand", "ocean", "rose"):
+for look in ("dusk", "sand", "ocean", "rose", "contrast"):
     app.set_theme(look)
     app.studio_selected = 0
     app.show_page("studio")
@@ -297,4 +297,21 @@ while time.time() < end:
     root.update()
     time.sleep(0.02)
 shot("scale", root)
+
+# the logo on the Studio page, zoomed in 4 times, so every release's notes can show it is sharp (Alex saw a pixelated one in 0.13.1 to 0.33.0)
+app.set_theme("dark")
+app.show_page("studio")
+end = time.time() + 0.8
+while time.time() < end:
+    root.update()
+    time.sleep(0.02)
+logo = app.studio.bar_icon
+if logo is not None:
+    from PIL import Image
+    x, y = logo.winfo_rootx() - root.winfo_rootx(), logo.winfo_rooty() - root.winfo_rooty()
+    w, h = logo.winfo_width(), logo.winfo_height()
+    shot("studio-full", root)
+    im = Image.open(os.path.join(out, f"{version}-studio-full.png")).crop((x - 6, y - 6, x + w + 40, y + h + 6))
+    im.resize((im.width * 4, im.height * 4), Image.NEAREST).save(os.path.join(out, f"{version}-studio-logo-zoom.png"))
+    os.remove(os.path.join(out, f"{version}-studio-full.png"))
 root.destroy()

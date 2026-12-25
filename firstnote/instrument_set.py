@@ -454,6 +454,21 @@ NEW = {
     "contrabassoon": _voice("Woodwinds", "Contrabassoon", 70, spectrum=[1, .9, .7, .55, .4, .3, .2, .1], floor=1.0, decay=0.0, attack=0.09, release=0.14, vibrato=(4.2, 6, 0.4),
                             breath=0.03, body="reed", body_mix=0.35,
                             presets={"Soft": dict(attack=0.16), "Plain": dict(vibrato=None), "Rough": dict(breath=0.09)}),
+    # ---- added in 0.35.0
+    "cornet": _voice("Brass", "Cornet", 56, spectrum="saw", floor=1.0, decay=0.0, attack=0.04, release=0.09, open=(1.8, 12, 0.12), res=0.6,
+                     vibrato=(5.2, 9, 0.35), breath=0.01, body="horn", body_mix=0.45,
+                     presets={"Soft": dict(attack=0.09, open=(1.4, 6, 0.15)), "Bright": dict(open=(3, 16, 0.07)), "Plain": dict(vibrato=None)}),
+    "bass_trombone": _voice("Brass", "Bass trombone", 57, spectrum="saw", floor=1.0, decay=0.0, attack=0.08, release=0.14, open=(1.5, 8, 0.2), vibrato=(4.6, 7, 0.4),
+                            body="horn", body_mix=0.5,
+                            presets={"Soft": dict(attack=0.15), "Growl": dict(open=(2.6, 14, 0.1)), "Plain": dict(vibrato=None)}),
+    "vocal_pad": _voice("Voices", "Vocal pad", 54, spectrum="saw", floor=1.0, decay=0.0, attack=0.5, release=0.8, unison=[-10, 0, 10], formants=[(500, 150, 1.0), (1200, 200, 0.5)],
+                        presets={"Slow": dict(attack=0.9), "Bright": dict(formants=[(650, 160, 1.0), (1700, 220, 0.7)]), "Wide": dict(unison=[-16, -6, 6, 16])}),
+    "choir_hum": _voice("Voices", "Choir hum", 53, spectrum="saw", floor=1.0, decay=0.0, attack=0.35, release=0.55, unison=[-7, 0, 7], formants=[(280, 90, 1.0), (700, 140, 0.4)],
+                        presets={"Slow": dict(attack=0.8), "Open": dict(formants=[(400, 120, 1.0), (900, 160, 0.6)]), "Wide": dict(unison=[-14, -5, 5, 14])}),
+    "slap_bass": _string("Bass", "Slap bass", 36, 0.9, 0.12, "bass", pick=0.5, excite=3, release=0.1,
+                         presets={"Soft": dict(soft=0.4), "Long": dict(ring=1.6), "Thumb": dict(pick=0.2)}),
+    "mbira": _voice("Mallets", "Mbira", 108, ratios=[1, 5.9, 12.5], spectrum=[1, .4, .12], decay=2.0, bright=0.45, floor=0.0, attack=0.001, release=0.3,
+                    presets={"Soft": dict(bright=0.25), "Long": dict(decay=3.4), "Buzzy": dict(bright=0.7)}),
 }
 
 # Sound groups, in the order the sound browser shows them.

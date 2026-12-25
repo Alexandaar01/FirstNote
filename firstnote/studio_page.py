@@ -589,7 +589,7 @@ class StudioPage:
 
     def draw_sections(self):
         cv = getattr(self, "sections", None)
-        if cv is None:
+        if cv is None or not cv.winfo_exists():                    # the strip is gone (another view is showing): nothing to draw
             return
         a, c, p = self.app, self.app.c, self.p
         from .gui import mix

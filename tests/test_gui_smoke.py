@@ -2219,3 +2219,14 @@ def test_arpeggio_styles_echo_and_stretch(app):
     assert studio.stretch_picked(t, {(0, 60)}, 2, 64) == 1 and t.notes[0][2] == 4
     assert studio.stretch_picked(t, {(0, 60)}, 0.5, 64) == 1 and t.notes[0][2] == 2
     assert studio.stretch_picked(t, {(0, 60)}, 100, 3) == 1 and t.notes[0][2] == 3     # never past the end of the song
+
+
+def test_playing_in_the_mixer_view_does_not_trip_over_the_missing_parts_strip(app):
+    """The random-click test found that Play drew the Parts strip even when another view had replaced it (an error box in 0.33.0)."""
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    page.sections.destroy()                                   # the strip's canvas no longer exists
+    page.draw_sections()                                      # must simply do nothing
+    page.play(0, 1, False)
+    page.stop()

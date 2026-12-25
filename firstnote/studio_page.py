@@ -53,7 +53,7 @@ def clean_menu(items):
 
 # The roll's right-click menu has many whole-track tools; on a short screen it ran off the bottom. These are folded into sub-menus.
 MENU_GROUPS = (("Move all the notes", ("Move all notes", "Keep notes in the scale")),
-               ("Timing and feel", ("Humanize", "Quantize", "Play the notes backwards", "Make the notes flow", "Make the notes short")),
+               ("Timing and feel", ("Humanize", "Quantize", "Join notes that touch", "Play the notes backwards", "Make the notes flow", "Make the notes short")),
                ("Loudness of all the notes", ("Accent the beats", "Vary the loudness", "Give every note the same loudness")),
                ("Repeat, double and cut", ("Repeat the picked", "Add the picked", "Cut the picked", "Echo the picked", "Make the picked notes twice", "Make the picked notes half", "Take the notes out of bar")),
                ("Make music from your notes", ("Give me a melody idea", "Add a bass line", "Add a harmony", "Turn chords into an arpeggio", "Strum the chords")))
@@ -1357,6 +1357,7 @@ class StudioPage:
                       ("Keep notes in the scale of the Write page", lambda: self.track_notes(t, "scale")) if getattr(self.app, "write_scale", None) is not None and self.app.write_scale.get() != "Off" else False,
                       None, ("Humanize timing (a little off the grid)", lambda: self.track_notes(t, "humanize")),
                       ("Quantize (snap to the grid)", lambda: self.track_notes(t, "quantize")),
+                      ("Join notes that touch (same note, one right after another)", lambda: self.track_notes(t, "join")),
                       ("Play the notes backwards", lambda: self.track_notes(t, "reverse")),
                       ("Make the notes flow (each lasts until the next)", lambda: self.track_notes(t, "legato")),
                       ("Make the notes short and detached", lambda: self.track_notes(t, "staccato")),
@@ -1377,6 +1378,8 @@ class StudioPage:
                       ("Move every hit one step later", lambda: self.track_notes(t, "later")),
                       ("Move every hit one step earlier", lambda: self.track_notes(t, "earlier")),
                       ("Add a few quiet hi-hat hits (ghost notes)", lambda: self.track_notes(t, "ghost")),
+                      ("Make the beat busier (fill the gaps with quiet hits)", lambda: self.track_notes(t, "busier")),
+                      ("Make the beat sparser (take out quiet and off-beat hits)", lambda: self.track_notes(t, "sparser")),
                       None, ("Clear all drum hits", lambda: self.track_notes(t, "clear"))]
         return clean_menu(items)
 
@@ -1538,6 +1541,15 @@ class StudioPage:
             studio.quantize_track(t)
         elif what in ("later", "earlier"):
             studio.shift_pattern(t, 1 if what == "later" else -1)
+        elif what == "join":
+            n = studio.join_touching(t)
+            self.app.set_status(f"Joined {n} notes into the notes before them." if n else "No notes touch end to start on the same pitch.")
+        elif what == "busier":
+            n = studio.busier_beat(t)
+            self.app.set_status(f"Made the beat busier: {n} quiet hits added." if n else "The beat is already as busy as it gets.")
+        elif what == "sparser":
+            n = studio.sparser_beat(t)
+            self.app.set_status(f"Made the beat sparser: {n} hits taken out." if n else "There are no quiet or off-beat hi-hat hits to take out.")
         elif what == "ghost":
             n = studio.ghost_hits(t)
             self.app.set_status(f"Added {n} quiet hi-hat hit{'s' if n != 1 else ''}." if n else "There was no room for ghost hits (or no hi-hat steps free).")

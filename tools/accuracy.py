@@ -215,6 +215,12 @@ def variants(notes, rng):
     swapped = list(base)
     swapped[swap], swapped[swap + 1] = (swapped[swap + 1][0], swapped[swap][1]), (swapped[swap][0], swapped[swap + 1][1])
     out["two neighbouring notes played in the wrong order"] = _rebuild(swapped)
+    # harder ones (added in 0.36.0)
+    off = set(rng.sample(range(2, len(base) - 2), 3))
+    out["three notes a semitone off"] = _rebuild([(p + rng.choice((-1, 1)) if i in off else p, d) for i, (p, d) in enumerate(base)])
+    q = len(base) // 4
+    out["only the middle half of the tune"] = _rebuild(base[q: len(base) - q]) if len(base) - 2 * q >= 6 else _rebuild(base)
+    out["first two and last two notes cut off"] = _rebuild(base[2:-2])
     return out
 
 

@@ -2263,3 +2263,18 @@ def test_new_drum_patterns_and_busier_and_sparser_beats(app):
     gone = studio.sparser_beat(t)
     assert gone >= busy and all(v != 3 for r in t.pattern.values() for v in r)
     assert studio.sparser_beat(t) == 0
+
+
+def test_touching_notes_of_the_same_pitch_can_be_joined(app):
+    app.show_page("studio")
+    app.root.update()
+    t = app.project.tracks[0]
+    t.notes = []
+    studio.toggle_note(t, 0, 60, 2)
+    studio.toggle_note(t, 2, 60, 2)
+    studio.toggle_note(t, 4, 60, 1)
+    studio.toggle_note(t, 8, 60, 2)          # a gap: stays separate
+    studio.toggle_note(t, 2, 64, 2)          # another pitch: untouched
+    assert studio.join_touching(t) == 2
+    assert sorted((n[0], n[1], n[2]) for n in t.notes) == [(0, 60, 5), (2, 64, 2), (8, 60, 2)]
+    assert studio.join_touching(t) == 0

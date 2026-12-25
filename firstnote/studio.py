@@ -559,6 +559,28 @@ def sparser_beat(t):
     return removed
 
 
+def join_touching(t):
+    """Join notes of the same pitch where one ends exactly where the next begins into one longer note (the first one's loudness stays).
+    Returns how many notes were joined into another."""
+    joined = 0
+    by_pitch = {}
+    for n in sorted(t.notes, key=lambda n: (n[1], n[0])):
+        by_pitch.setdefault(n[1], []).append(n)
+    keep = []
+    for notes in by_pitch.values():
+        cur = notes[0]
+        keep.append(cur)
+        for n in notes[1:]:
+            if abs(cur[0] + cur[2] - n[0]) < 1e-6:
+                cur[2] = _num(cur[2] + n[2])
+                joined += 1
+            else:
+                cur = n
+                keep.append(cur)
+    t.notes[:] = sorted(keep)
+    return joined
+
+
 def reverse_notes(t, steps):
     """Play the melody backwards: every note moves to the mirror place inside the song (`steps` long), keeping its pitch and length."""
     for n in t.notes:

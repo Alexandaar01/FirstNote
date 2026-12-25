@@ -55,7 +55,7 @@ def clean_menu(items):
 MENU_GROUPS = (("Move all the notes", ("Move all notes", "Keep notes in the scale")),
                ("Timing and feel", ("Humanize", "Quantize", "Join notes that touch", "Play the notes backwards", "Make the notes flow", "Make the notes short")),
                ("Loudness of all the notes", ("Accent the beats", "Vary the loudness", "Give every note the same loudness")),
-               ("Repeat, double and cut", ("Repeat the picked", "Add the picked", "Cut the picked", "Echo the picked", "Make the picked notes twice", "Make the picked notes half", "Take the notes out of bar")),
+               ("Repeat, double and cut", ("Repeat the picked", "Add the picked", "Cut the picked", "Loop the bars", "Echo the picked", "Make the picked notes twice", "Make the picked notes half", "Take the notes out of bar")),
                ("Make music from your notes", ("Give me a melody idea", "Add a bass line", "Add a harmony", "Turn chords into an arpeggio", "Strum the chords")))
 
 
@@ -906,6 +906,16 @@ class StudioPage:
                     cv.create_rectangle(0, y + 1, (x0 - 2) * 0.62, y + self.row_h - 1, fill=c["key_black"], outline="")
                 if pitch % 12 == 0:
                     cv.create_text(x0 - 6, y + self.row_h / 2, text=f"C{pitch // 12 - 1}", anchor="e", font=a.f_small, fill=c["muted"])
+            if getattr(a, "studio_ghost", True):             # the other tracks' notes sit faintly behind this track's, so you can write against them
+                for k, other in enumerate(p.tracks):
+                    if k == a.studio_selected or other.kind != "melody" or other.mute:
+                        continue
+                    faint = mix(track_color(k, other), c["entry"], 0.78)
+                    for n in other.notes:
+                        gs, gr = n[0] - base, a.studio_low + ROWS - 1 - n[1]
+                        if 0 <= gr < ROWS and -n[2] < gs < steps:
+                            cv.create_rectangle(x0 + max(gs, 0) * sw + 1, gr * self.row_h + 3, x0 + min(gs + n[2], steps) * sw - 1, gr * self.row_h + self.row_h - 3,
+                                                fill=faint, outline="")
             for n in t.notes:
                 s, pitch, ln = n[0], n[1], n[2]
                 s -= base
@@ -1137,6 +1147,25 @@ class StudioPage:
         a.set_status(f"Took {n} notes out of bar {bar + 1}." if n else f"Bar {bar + 1} has no notes on this track.")
         self.draw()
 
+    def loop_picked(self):
+        """Play the bars that the picked notes are in, again and again (the first bar they touch to the last)."""
+        a, t = self.app, self.track()
+        got = studio.picked_notes(t, getattr(a, "studio_sel", set()))
+        if not got:
+            a.set_status("Pick some notes first (Shift+click), then loop their bars.")
+            return
+        first = int(min(n[0] for n in got) // 16)
+        last = int(max(n[0] + n[2] - 1e-6 for n in got) // 16) + 1
+        self.stop()
+        self.play(first, min(last, self.p.bars), True)
+        a.set_status(f"Looping bar {first + 1}" + (f" to {last}" if last - first > 1 else "") + " (press Stop to end).")
+
+    def toggle_ghost(self):
+        a = self.app
+        a.studio_ghost = not getattr(a, "studio_ghost", True)
+        a.set_status("The other tracks' notes show faintly behind this track's." if a.studio_ghost else "Only this track's notes show.")
+        self.draw()
+
     def toggle_snap(self):
         a = self.app
         a.studio_snap = not getattr(a, "studio_snap", False)
@@ -1349,10 +1378,12 @@ class StudioPage:
                       ("Add the picked notes an octave higher too", lambda: self.double_picked(12)) if picked else False,
                       ("Add the picked notes an octave lower too", lambda: self.double_picked(-12)) if picked else False,
                       ("Cut the picked notes in half", self.split_picked) if picked else False,
+                      ("Loop the bars of the picked notes", self.loop_picked) if picked else False,
                       ("Echo the picked notes (softer copies after them)", self.echo_picked) if picked else False,
                       ("Make the picked notes twice as long", lambda: self.stretch_picked(2)) if picked else False,
                       ("Make the picked notes half as long", lambda: self.stretch_picked(0.5)) if picked else False,
                       (f"Take the notes out of bar {s // 16 + 1}", lambda: self.clear_bar(s // 16)) if 0 <= s < steps else False, None]
+            items += [("Show the other tracks' notes faintly behind these: " + ("turn off" if getattr(self.app, "studio_ghost", True) else "turn on"), self.toggle_ghost), None]
             items += [("Make the rows taller", lambda: self.roll_zoom(+1)) if self.row_h < 22 else False,
                       ("Make the rows shorter", lambda: self.roll_zoom(-1)) if self.row_h > 10 else False, None]
             items += [("Move all notes up a step", lambda: self.track_notes(t, "up")), ("Move all notes down a step", lambda: self.track_notes(t, "down")),

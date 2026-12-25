@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.38.0: other tracks behind your notes, loop picked bars
+
+The notes of your other tracks show faintly behind the track you edit, loop the bars of the picked notes, a cooler corner on the icon, 6 instruments and 60 presets (226 and 1,641 in all); the accuracy test now has 52 kinds of change (2,427 of 2,496 found, 0 of 90 false alarms, 2 of 200 in the big library). The notes for 0.38.0 hold the full list.
+
 ## 0.37.0: chord names, song facts, lens ring on the icon
 
 Picked notes are named as a chord (for example C MAJOR), a Song facts line, a faint lens ring on the icon, 6 instruments and 60 presets (220 and 1,581 in all); the accuracy test now has 49 kinds of change (2,283 of 2,352 found, 0 of 90 false alarms, 2 of 200 in the big library). The notes for 0.37.0 hold the full list.

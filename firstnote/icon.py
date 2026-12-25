@@ -90,6 +90,8 @@ def render(accent, accent2, size=256, tile_only=False):
     rgb = rgb * (1 - base_shade)
     ring = np.exp(-(((np.hypot(x - 512.0, y - 512.0) - 470.0) / 14.0) ** 2))[..., None] * 0.06 * body[..., None]      # a faint ring of light far out in the tile, like the edge of a lens
     rgb = rgb * (1 - ring) + rim_colour * ring
+    cool = np.clip(1.0 - (x + y - 2 * TILE[0]) / 900.0, 0.0, 1.0)[..., None] ** 2 * 0.07 * body[..., None]      # the top-left corner of the tile leans a little cooler (bluer)
+    rgb = rgb * (1 - cool) + np.array([70.0, 110.0, 200.0]) * cool
     vignette = np.clip(np.hypot(x - 512.0, y - 512.0) / 520.0 - 0.55, 0.0, 1.0)[..., None] * 0.18 * body[..., None]      # the tile's corners fall off a little darker, so the middle draws the eye
     rgb = rgb * (1 - vignette)
     glow = np.exp(-np.maximum(mark_distance(x, y), 0.0) / 55.0)[..., None] * 0.16 * body[..., None]     # a soft glow of the mark's colours on the tile round it

@@ -69,6 +69,8 @@ RELATION_EXPECT = {"moved up a fifth": "7 semitones higher", "moved down a sixth
 RELATION_IF_SAID = {"key change in the middle (second half a tone higher)": "2 semitones higher",
                     "slowing down all the way (each note 3% longer than the last)": "slow",
                     "twice as fast with one wrong note": "twice as fast",
+                    "second half an octave higher": "octave higher",
+                    "speeding up all the way (each note 3% shorter than the last)": "fast",
                     "moved down an octave with two notes left out": "1 octave lower"}
 
 
@@ -234,6 +236,11 @@ def variants(notes, rng):
     out["every eighth note swallows the next one (two notes become one long note)"] = _rebuild(merged)
     cut = rng.randint(3, len(base) - 6)
     out["a short phrase played twice in a row"] = _rebuild(base[:cut + 3] + base[cut:cut + 3] + base[cut + 3:])
+    # harder ones (added in 0.38.0)
+    half = len(base) // 2
+    out["second half an octave higher"] = _rebuild(base[:half] + [(p + 12, d) for p, d in base[half:]])
+    out["speeding up all the way (each note 3% shorter than the last)"] = _rebuild([(p, d * 0.97 ** i) for i, (p, d) in enumerate(base)])
+    out["the first note cut off"] = _rebuild(base[1:])
     return out
 
 

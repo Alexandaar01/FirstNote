@@ -1,4 +1,4 @@
-# What FirstNote Studio can and cannot do (version 0.34.0)
+# What FirstNote Studio can and cannot do (version 0.34.1)
 
 An honest summary, written for the end of the first big run (0.7.0 to 0.20.0). The long wish list is in [FEATURES.md](../FEATURES.md) and the plan is in [ROADMAP.md](../ROADMAP.md); this page says what is really in the app today.
 

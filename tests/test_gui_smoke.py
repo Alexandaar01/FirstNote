@@ -2194,3 +2194,14 @@ def test_double_cut_and_clear_tools_and_the_note_count_label(app):
     names = [i[0] for i in group_menu(flat) if i]
     assert "Repeat, double and cut" in names
     page.draw_track_list() if hasattr(page, "draw_track_list") else None
+
+
+def test_playing_in_the_mixer_view_does_not_trip_over_the_missing_parts_strip(app):
+    """The random-click test found that Play drew the Parts strip even when another view had replaced it (an error box in 0.33.0)."""
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    page.sections.destroy()                                   # the strip's canvas no longer exists
+    page.draw_sections()                                      # must simply do nothing
+    page.play(0, 1, False)
+    page.stop()

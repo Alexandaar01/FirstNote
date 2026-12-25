@@ -5,6 +5,7 @@ The song lives on the App (app.project) so it is still there when you visit anot
 
 import os
 import time
+import types
 import tkinter as tk
 from tkinter import filedialog, messagebox
 
@@ -172,8 +173,11 @@ class StudioPage:
         a.label(bar, "FirstNote Studio", "h2").pack(side="left", padx=(8, 12))
         self.name_label = a.label(bar, "", "small")
         self.name_label.pack(side="left")
-        for text, fn in reversed([("New", self.new), ("Open...", self.open_song), ("Save", self.save_song)]):
-            FlatButton(bar, text, fn, a, kind="secondary").pack(side="right", padx=(6, 0))
+        for text, fn in reversed([("New", self.new), ("Open...", self.open_song), ("Recent", None), ("Save", self.save_song)]):
+            btn = FlatButton(bar, text, fn or (lambda: None), a, kind="secondary")
+            btn.pack(side="right", padx=(6, 0))
+            if fn is None:                                           # the Recent button opens a menu where it was pressed
+                btn.command = lambda b=btn: self.recent_menu(b)
         tk.Frame(bar, bg=c["line"], width=1, height=26).pack(side="right", padx=(12, 6))
         for text, fn in reversed([("WAV...", self.export_wav), ("MIDI...", self.export_midi)]):
             FlatButton(bar, text, fn, a, kind="secondary").pack(side="right", padx=(6, 0))
@@ -2087,6 +2091,44 @@ class StudioPage:
         if path:
             self.open_path(path)
 
+    def recent_items(self):
+        """The menu behind the Recent button: the songs opened or saved lately that are still there, and the autosaved work if there is any."""
+        a = self.app
+        items = []
+        for f in [f for f in a.prefs.get("studio_recent", []) if os.path.isfile(f)][:8]:
+            items.append((os.path.basename(f), lambda f=f: self.open_path(f)))
+        stamp = studio.autosave_time()
+        if stamp is not None and a.project_dirty is not None:
+            import time
+            if items:
+                items.append(None)
+            items.append((f"Recover the unsaved work from {time.strftime('%H:%M', time.localtime(stamp))}", self.recover))
+        return items
+
+    def recent_menu(self, widget):
+        items = self.recent_items()
+        if not items:
+            self.app.set_status("No songs yet. Songs you open or save show up here, and so does unsaved work after a crash.")
+            return
+        self.app.popup_menu(items, types.SimpleNamespace(x_root=widget.winfo_rootx(), y_root=widget.winfo_rooty() + widget.winfo_height()))
+
+    def recover(self):
+        """Open the autosaved copy as a new, unsaved song."""
+        from .audio import AudioError
+        a = self.app
+        if not self.ok_to_leave("recover the autosaved work"):
+            return
+        try:
+            proj = studio.load_project(studio.autosave_path())
+        except (AudioError, OSError) as e:
+            messagebox.showerror("Recover", f"The autosaved work could not be opened: {e}")
+            return
+        self.stop()
+        a.project, a.project_path, a.project_dirty = proj, None, True
+        a.studio_undo, a.studio_redo, a.studio_selected, a.studio_page_start = [], [], 0, 0
+        a.show_page("studio")
+        a.set_status("Recovered the autosaved work. Save it to keep it.")
+
     def open_path(self, path):
         from .audio import AudioError
         a = self.app
@@ -2101,6 +2143,7 @@ class StudioPage:
         a.project, a.project_path, a.project_dirty = proj, path, False
         a.studio_undo, a.studio_redo, a.studio_selected, a.studio_page_start = [], [], 0, 0
         a.show_page("studio")
+        a.remember_studio_recent(path)
         a.set_status(f"Opened {os.path.basename(path)}.")
 
     def save_song(self):
@@ -2117,6 +2160,8 @@ class StudioPage:
             messagebox.showerror("Save song", f"The song could not be saved: {e.strerror or e}")
             return False
         a.project_path, a.project_dirty = path, False
+        a.remember_studio_recent(path)
+        studio.clear_autosave()
         self.update_name()
         a.set_status(f"Saved {os.path.basename(path)}.")
         return True

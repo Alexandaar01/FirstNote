@@ -1378,6 +1378,36 @@ def _wav_bytes(samples):
     return buf.getvalue()
 
 
+def autosave_path():
+    """Where the song that is being worked on is copied every so often, so a crash or a power cut does not lose it."""
+    from .library import data_dir
+    return os.path.join(data_dir(), "studio-autosave" + EXTENSION)
+
+
+def write_autosave(p):
+    """Save a copy of the song to the autosave file. Returns True when it was written (a problem with the disk is never worth an error)."""
+    try:
+        save_project(p, autosave_path())
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def autosave_time():
+    """When the autosave file was written (seconds since 1970), or None when there is none."""
+    try:
+        return os.path.getmtime(autosave_path())
+    except OSError:
+        return None
+
+
+def clear_autosave():
+    try:
+        os.remove(autosave_path())
+    except OSError:
+        pass
+
+
 def save_project(p, path):
     """Write the song as one .firstnote file (zip: project.json + audio/N.wav)."""
     tracks, blobs = [], {}

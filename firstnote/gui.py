@@ -411,6 +411,7 @@ class App:
         for ev in ("<Shift-MouseWheel>", "<Shift-Button-4>", "<Shift-Button-5>"):
             self.root.bind_all(ev, self._ignore_sideways)
         self._bind_shortcuts()
+        self._autosave_job = self.root.after(self.AUTOSAVE_MS, self.autosave_tick)
         self.root.bind("<Configure>", self._root_resized, add="+")
         self.root.bind("<KeyPress>", self._on_key, add="+")
         self.root.bind_all("<Button-1>", self._release_focus, add="+")
@@ -1863,6 +1864,31 @@ class App:
         self.root.bind("<Shift-Right>", studio_key(lambda: self.studio.move_picked(+4, 0) or self.studio.page(+1)))
         self.root.bind("<Up>", studio_key(lambda: self.studio.move_picked(0, +1)))
         self.root.bind("<Down>", studio_key(lambda: self.studio.move_picked(0, -1)))
+
+    AUTOSAVE_MS = 45000
+
+    def autosave_tick(self):
+        """Every 45 seconds, copy a song with unsaved changes to the autosave file (the Studio's Recent button offers it back after a crash)."""
+        try:
+            from . import studio
+            proj = getattr(self, "project", None)
+            if proj is not None and getattr(self, "project_dirty", False) and not studio.is_empty(proj):
+                studio.write_autosave(proj)
+        except Exception:                                           # an autosave must never disturb the work
+            pass
+        try:
+            self._autosave_job = self.root.after(self.AUTOSAVE_MS, self.autosave_tick)
+        except tk.TclError:
+            pass
+
+    def remember_studio_recent(self, path):
+        from . import settings
+        values = self.prefs
+        values["studio_recent"] = ([path] + [f for f in values.get("studio_recent", []) if f != path])[:8]
+        try:
+            settings.save(values)
+        except OSError:
+            pass
 
     def remember_recent(self, path):
         from . import settings

@@ -10,7 +10,9 @@ Chords can become arpeggios going up, down or up and down, echo the picked notes
 
 ## 0.34.0: add octaves, cut notes in half, clear a bar, note count, Rose look
 
-A sharp logo on the Studio page again (it had looked pixelated since 0.13.1), add the picked notes an octave higher or lower, cut picked notes in half, take the notes out of one bar, a note count and range on every track, a new Rose look, a darker-cornered icon, 6 instruments and 59 presets (202 and 1,395 in all); the accuracy test now has 40 kinds of change (1,856 of 1,920 found, 0 of 90 false alarms, 2 of 200 in the big library). The notes for 0.34.0 hold the full list.
+## 0.34.1: add octaves, cut notes in half, clear a bar, note count, Rose look, a sharp logo
+
+A sharp logo on the Studio page again (it had looked pixelated since 0.13.1), add the picked notes an octave higher or lower, cut picked notes in half, take the notes out of one bar, a note count and range on every track, a new Rose look, a darker-cornered icon, 6 instruments and 59 presets (202 and 1,395 in all); the accuracy test now has 40 kinds of change (1,856 of 1,920 found, 0 of 90 false alarms, 2 of 200 in the big library). 0.34.0 was built but held back (a small error in Play was found), so 0.34.1 is the same plus the fix. The notes for 0.34.1 hold the full list.
 
 ## 0.33.0: play one bar or part, a roomier roll on small windows, a tidier menu, Ocean look
 

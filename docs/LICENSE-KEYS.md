@@ -32,3 +32,6 @@ Releases already published cannot be changed or taken back, and they stay under 
 
 ## Checking the app with keys on
 The window only appears when the real app starts (`run()`). Tests, the random-click test and the studio smoke test build the app directly, so they are unaffected. A built app that is started for a check shows the Activate window and stays running, which counts as "started". For a hands-on check, paste the creator key. There is deliberately no skip switch in the app: anyone could set it.
+
+## The key is remembered
+After a key is accepted it is saved in `license.json` in the app data folder (the same folder as the song library), so the Activate window never appears again on that computer. Updates, new versions, Repair and Reset settings leave it alone. A new computer needs the key pasted once.

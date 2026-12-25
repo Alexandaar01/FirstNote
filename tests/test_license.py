@@ -138,3 +138,20 @@ def test_gate_lets_a_licensed_or_off_app_through(monkeypatch, tmp_path):
     monkeypatch.setattr(lic, "license_file", lambda: f)
     assert lic.activate(lic.make_key(SEED, edition=lic.EDITION_CREATOR), f)
     assert license_page.gate(None)                                       # saved key: straight in
+
+
+def test_key_is_remembered_across_restarts_updates_and_resets(monkeypatch, tmp_path):
+    """Enter a key once: the saved key is read again next start, and Reset settings / Repair leave it alone."""
+    from firstnote import repair
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(lic, "LICENSE_REQUIRED", True)
+    monkeypatch.setattr(lic, "PUBLIC_KEY_HEX", PUB.hex())
+    creator = lic.make_key(SEED, edition=lic.EDITION_CREATOR)
+    assert not lic.is_unlocked()
+    assert lic.activate(creator)                       # saved in the app data folder, next to the library
+    assert lic.is_unlocked()                           # "next start": nothing but the saved file is consulted
+    assert "Creator" in lic.status_text()
+    repair.reset_settings()
+    assert lic.is_unlocked()

@@ -165,10 +165,8 @@ class StudioPage:
         bar.pack(fill="x", pady=(0, 8), padx=(0, 6))
         FlatButton(bar, "< Back", a.leave_studio, a, kind="ghost").pack(side="left")
         try:
-            from . import icon, settings
-            accent, accent2 = settings.palette_colors(a.prefs)
-            self.bar_icon = tk.PhotoImage(master=a.root, data=icon.tk_data(accent, accent2)).subsample(8)   # 256 px -> 32 px
-            tk.Label(bar, image=self.bar_icon, bg=c["bg"], bd=0).pack(side="left", padx=(10, 0))
+            self.bar_icon = a.logo_canvas(bar, 32, c["bg"])             # drawn at exactly 32 px (vector on a Mac), never a shrunk big picture
+            self.bar_icon.pack(side="left", padx=(10, 0))
         except Exception:                                               # no icon file: the title is enough
             self.bar_icon = None
         a.label(bar, "FirstNote Studio", "h2").pack(side="left", padx=(8, 12))

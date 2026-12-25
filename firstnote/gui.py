@@ -96,7 +96,7 @@ def set_window_icon(root, accent="#7c6cff", accent2="#22c1c3"):
             pass
     try:
         from . import icon
-        root._icon_image = tk.PhotoImage(master=root, data=icon.tk_data(accent, accent2))
+        root._icon_image = tk.PhotoImage(master=root, data=icon.tk_data(accent, accent2, 512 if sys.platform == "darwin" else 256))   # the Dock is big and sharp on a Mac
     except Exception:                                                       # no numpy mask file: use the picture as shipped
         try:
             root._icon_image = tk.PhotoImage(file=asset("icon-256.png"))
@@ -463,6 +463,21 @@ class App:
             self.header_icon = tk.PhotoImage(master=self.root, data=icon.tk_data(accent, accent2, self.LOGO_SIZE, tile_only=True))
         except Exception:
             self.header_icon = None
+
+    def logo_canvas(self, parent, size, bg):
+        """A small logo of exactly size x size pixels for any page. On a Mac it is drawn as vector shapes (sharp on Retina screens);
+        elsewhere it is a picture rendered at exactly this size (never a bigger picture shrunk by dropping pixels, which looks pixelated)."""
+        from . import icon, settings
+        accent, accent2 = settings.palette_colors(self.prefs)
+        cv = tk.Canvas(parent, width=size, height=size, bg=bg, bd=0, highlightthickness=0)
+        cv.logo_image = None
+        if sys.platform == "darwin":
+            from . import logo
+            logo.draw(cv, 0, 0, size, accent, accent2)
+        else:
+            cv.logo_image = tk.PhotoImage(master=self.root, data=icon.tk_data(accent, accent2, size, tile_only=True))
+            cv.create_image(0, 0, image=cv.logo_image, anchor="nw")
+        return cv
 
     def refresh_icon(self):
         """Repaint the window icon and the header icon in the current colours."""

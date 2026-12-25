@@ -351,5 +351,17 @@
     "problem": "Shift+drag to draw a box round notes is covered by automatic tests, but the Mac check could not hold the Shift key during a drag, so it was not tried by hand on a Mac. Shift+click, Ctrl+A and the roll menu picks were checked by hand and work.",
     "status": "Not checked by hand",
     "fixed_in": "0.33.0 (will be checked by hand)"
+  },
+  {
+    "id": "v0131-pixelated-studio-logo",
+    "versions": "0.13.1 to 0.33.0",
+    "from": "0.13.1",
+    "to": "0.33.0",
+    "systems": [
+      "Mac"
+    ],
+    "problem": "The small logo at the top left of the Studio page looked pixelated (jagged, blocky), most on a sharp Retina screen: it was made by shrinking a bigger picture by throwing pixels away. The big logo in the top bar of the other pages and the app icon were fine.",
+    "status": "Fixed in 0.34.0",
+    "fixed_in": "0.34.0"
   }
 ]

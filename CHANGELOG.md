@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.39.0: scales and changed-note ear training, cheat sheet, glassy icon
+
+Two new ear-training exercises (scales and which note changed), a cheat sheet of what each answer sounds like, a glass reflection on the icon, 6 instruments and 60 presets (232 and 1,701 in all); the accuracy test now has 55 kinds of change (2,572 of 2,640 found, 0 of 90 false alarms, 2 of 200 in the big library). The notes for 0.39.0 hold the full list.
+
 ## 0.38.0: other tracks behind your notes, loop picked bars
 
 The notes of your other tracks show faintly behind the track you edit, loop the bars of the picked notes, a cooler corner on the icon, 6 instruments and 60 presets (226 and 1,641 in all); the accuracy test now has 52 kinds of change (2,427 of 2,496 found, 0 of 90 false alarms, 2 of 200 in the big library). The notes for 0.38.0 hold the full list.

@@ -85,6 +85,15 @@ def _rebuild_with_pause(base, at, beats):
     return out
 
 
+def _rebuild_rests(base):
+    """Like _rebuild, with half a beat of silence after every fourth note."""
+    out, t = [], 0.0
+    for i, (p, d) in enumerate(base):
+        out.append(Note(p, t, d))
+        t += d + (0.5 if i % 4 == 3 else 0.0)
+    return out
+
+
 def _rebuild_short(base):
     """Every note keeps its start but lasts only a third of its length."""
     out, t = [], 0.0
@@ -241,6 +250,12 @@ def variants(notes, rng):
     out["second half an octave higher"] = _rebuild(base[:half] + [(p + 12, d) for p, d in base[half:]])
     out["speeding up all the way (each note 3% shorter than the last)"] = _rebuild([(p, d * 0.97 ** i) for i, (p, d) in enumerate(base)])
     out["the first note cut off"] = _rebuild(base[1:])
+    # harder ones (added in 0.39.0)
+    mid = len(base) // 2
+    out["one note in the middle held twice as long"] = _rebuild([(p, d * 2 if i == mid else d) for i, (p, d) in enumerate(base)])
+    out["a short rest after every fourth note"] = _rebuild_rests(base)
+    gone = rng.randint(2, len(base) - 8)
+    out["four notes in a row left out"] = _rebuild(base[:gone] + base[gone + 4:])
     return out
 
 

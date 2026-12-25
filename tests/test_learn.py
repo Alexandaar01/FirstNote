@@ -64,3 +64,45 @@ def test_score_is_kept_and_suggests_a_level():
     assert learn.suggest_level({"asked": 20, "right": 18, "streak": 3, "best": 9}) == 1
     assert learn.suggest_level({"asked": 20, "right": 6, "streak": 0, "best": 2}) == -1
     assert learn.suggest_level({"asked": 20, "right": 14, "streak": 1, "best": 4}) == 0
+
+
+def test_scale_questions_play_the_right_scale():
+    import random
+    from firstnote import learn
+    for level in (1, 2, 3):
+        rng = random.Random(level)
+        for _ in range(30):
+            q = learn.scale_question(rng, level)
+            assert q["answer"] in q["choices"] and q["choices"] == learn.SCALE_LEVELS[level]
+            pitches = [n[1] for n in q["notes"]]
+            root = pitches[0]
+            assert tuple(p - root for p in pitches) == learn.SCALES[q["answer"]] and len(pitches) == 8
+
+
+def test_changed_note_questions_change_exactly_one_note_and_get_harder():
+    import random
+    from firstnote import learn
+    gaps = {}
+    for level in (1, 2, 3):
+        rng = random.Random(10 + level)
+        seen = set()
+        for _ in range(60):
+            q = learn.changed_question(rng, level)
+            first, second = q["notes"][:4], q["notes"][4:]
+            diff = [i for i in range(4) if first[i][1] != second[i][1]]
+            assert len(diff) == 1 and q["answer"] == f"Note {diff[0] + 1}"
+            seen.add(abs(first[diff[0]][1] - second[diff[0]][1]))
+            assert q["choices"] == ["Note 1", "Note 2", "Note 3", "Note 4"]
+        gaps[level] = seen
+    assert gaps[3] == {1} and gaps[2] == {2} and min(gaps[1]) >= 3                # the change shrinks with the level
+    assert learn.render(learn.question("changed", 2, random.Random(1))).size > 0
+
+
+def test_cheat_sheet_has_a_clue_for_every_answer_and_never_names_the_right_one():
+    from firstnote import learn
+    for kind, levels in (("interval", learn.INTERVAL_LEVELS), ("chord", learn.CHORD_LEVELS), ("scale", learn.SCALE_LEVELS)):
+        for level, names in levels.items():
+            lines = learn.cheat_sheet(kind, level)
+            assert [l.split(":")[0] for l in lines] == names and all(len(l.split(": ", 1)[1]) > 8 for l in lines)
+    assert len(learn.cheat_sheet("higher")) == 2 and len(learn.cheat_sheet("changed")) == 4
+    assert set(learn.CLUES["interval"]) == {n for n, _ in learn.INTERVALS}

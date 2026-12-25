@@ -2,13 +2,12 @@
 
 **Running (Alex said continue 2026-12-22 and "do it all" to 0.20.1).** Standing rule: no publish decision cards; if a version passes the full gate with no bugs, publish it yourself (message the coordinator first only if auto mode blocks the dispatch). Exact state below.
 
-## State
-- **Public latest: 0.16.0** (published 2026-12-22 after the gate; 0.15.0 and 0.14.0 were never public).
-- **0.17.0 (right-click menus, Denoise, inspector, Ubuntu as the 4th build):** on main, 4 builds green as a pre-release; Mac check via Remote Control running (needs Alex's Allow tap). If it passes clean, publish it with the publish workflow and confirm `releases/latest`.
-- **0.18.0 (Record page + mic setup panel, takes + mic chains, audio menu extras, Studio grey look, matcher handles left-out/added notes; 796 presets) is on branch v018**, version bumped to 0.18.0, notes written. Merge v018 into main only after 0.17.0 is published (release.yml reads `__version__`).
-- **0.19.0 (stereo + pan, volume lane, "to change it" hints, 815 presets) is on branch v019; 0.20.0 (Learn page, lyrics pad, hear yourself, docs/STATUS.md) is on branch v020** (stacked: v018 < v019 < v020). Order to ship: publish 0.17.0 (pre-release built, Mac check pending Alex's Allow tap), then 0.18.0 (already on main, building), then merge v019 into main, wait for the build and Mac check, publish; then v020 the same way. Each merge: push, wait for the 4 builds, re-dispatch release.yml if a job stalls, Mac check, publish.
-- **0.20.1 (last):** only fixes for what the Mac checks or users find, then the final honest summary to Alex (use docs/STATUS.md).
-- Alex's standing asks: every version looks visibly different and better (before/after shots in notes); originality check improves every version with real numbers (`python tools/accuracy.py`); Musipedia only as a browser link (API only with its owner's OK).
+## State (2026-12-25)
+- **Public latest: 0.34.1.** 0.21.0 to 0.34.1 each passed a visible Mac check before publishing (0.34.0 was built but held back and never public; 0.34.1 is the same plus a Play fix). Every version is one branch (v035, v036, ...) stacked on the last; merge each into main with a `[skip ci]` commit when it is published (publish.yml reads notes from main).
+- **Waiver (Alex, 2026-12-25 21:52, his words "do it"):** while he is away the visible Mac check is waived. Publish each version once full tests, the random-click test and the app launch on all four systems (GitHub Mac build included) pass. Do not start Mac screen-control sessions. When he is back, run the Mac checks for the versions below together, **logo sharpness first** (zoom into the Studio-page logo, the Check-page logo and the Dock icon).
+- **Published without a visible Mac check:** (none yet; add each version here when published this way)
+- **Logo rule (Alex, 2026-12-25):** the logo looked pixelated in 0.13.1 to 0.33.0 (Studio page logo was a 256 px picture shrunk with subsample). Every logo must be drawn at its real size (`App.logo_canvas`, vector on a Mac); a test bans `.subsample(`/`.zoom(` in firstnote/; `tools/shots.py` saves `<version>-studio-logo-zoom.png` each version; every Mac check looks at it.
+- Alex's standing asks: every version looks visibly different and better (before/after shots in notes); originality check improves with real numbers (`python tools/accuracy.py`, `--big`); several features per version, a refined icon, a bigger catalogue with counts, known issues listed, plain-language notes. Roadmap: ROADMAP.md "The road to 1.0".
 
 ## The gate (every version)
 Push -> GitHub builds 4 systems (Mac, Windows, Linux on Ubuntu 22.04, Ubuntu 24.04) as a pre-release -> Mac check (Remote Control, env_01QmDKZrBsLpYgBxbvajYSuD; test copy closed after; Alex taps Allow) -> fix bugs first -> publish by dispatching the `publish` workflow:

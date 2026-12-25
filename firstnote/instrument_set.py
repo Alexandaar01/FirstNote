@@ -469,6 +469,16 @@ NEW = {
                          presets={"Soft": dict(soft=0.4), "Long": dict(ring=1.6), "Thumb": dict(pick=0.2)}),
     "mbira": _voice("Mallets", "Mbira", 108, ratios=[1, 5.9, 12.5], spectrum=[1, .4, .12], decay=2.0, bright=0.45, floor=0.0, attack=0.001, release=0.3,
                     presets={"Soft": dict(bright=0.25), "Long": dict(decay=3.4), "Buzzy": dict(bright=0.7)}),
+    # ---- added in 0.36.0
+    "sousaphone": _voice("Brass", "Sousaphone", 58, spectrum="saw", floor=1.0, decay=0.0, attack=0.06, release=0.1, open=(1.3, 6, 0.16), body="bass", body_mix=0.45, breath=0.01,
+                         presets={"Soft": dict(attack=0.12), "Punchy": dict(attack=0.02, release=0.06), "Plain": dict(breath=0.0)}),
+    "alphorn": _voice("Brass", "Alphorn", 60, spectrum=[1, .7, .5, .35, .22, .12], floor=1.0, decay=0.0, attack=0.14, release=0.25, vibrato=(4.0, 5, 0.6), breath=0.015,
+                      presets={"Soft": dict(attack=0.25), "Plain": dict(vibrato=None), "Bright": dict(spectrum=[1, .9, .7, .5, .35, .2])}),
+    "low_whistle": _voice("Woodwinds", "Low whistle", 78, spectrum=[1, .15, .06], floor=1.0, decay=0.0, attack=0.08, release=0.15, noise=0.06, vibrato=(4.8, 7, 0.5),
+                          presets={"Soft": dict(attack=0.16), "Plain": dict(vibrato=None), "Airy": dict(noise=0.12)}),
+    "dobro": _string(G, "Dobro", 26, 1.6, 0.2, "wood", pick=0.18, presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.03), "Long": dict(ring=2.8)}),
+    "baritone_guitar": _string(G, "Baritone guitar", 26, 2.0, 0.4, "wood", pick=0.14, presets={"Soft": dict(soft=0.6), "Bright": dict(soft=0.12), "Long": dict(ring=3.2)}),
+    "cuatro": _string(G, "Cuatro", 105, 1.4, 0.14, "wood", pick=0.1, presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.03), "Long": dict(ring=2.4)}),
 }
 
 # Sound groups, in the order the sound browser shows them.

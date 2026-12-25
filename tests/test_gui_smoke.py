@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -2246,3 +2246,20 @@ def test_the_note_count_above_the_sound_name_follows_every_edit(app):
     assert page.group_label.cget("text").endswith("2 NOTES, D4 TO G4")
     page.clear_bar(0)
     assert "NOTES" not in page.group_label.cget("text")
+
+
+def test_new_drum_patterns_and_busier_and_sparser_beats(app):
+    app.show_page("studio")
+    app.root.update()
+    from firstnote import drums
+    for name in ("Shuffle", "Garage", "Punk", "Motown", "Second line", "Samba"):
+        rows = studio.DRUM_PRESETS[name]
+        assert all(len(r) == 16 and set(r) <= set("xXo.") and pad in drums.DRUMS for pad, r in rows.items()), name
+    t = next(x for x in app.project.tracks if x.kind == "drums")
+    studio.apply_drum_preset(t, "Rock", app.project.steps)
+    before = sum(1 for r in t.pattern.values() for v in r if v)
+    busy = studio.busier_beat(t, seed=1)
+    assert busy > 0 and sum(1 for r in t.pattern.values() for v in r if v) == before + busy
+    gone = studio.sparser_beat(t)
+    assert gone >= busy and all(v != 3 for r in t.pattern.values() for v in r)
+    assert studio.sparser_beat(t) == 0

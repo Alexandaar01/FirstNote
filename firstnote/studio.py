@@ -311,6 +311,13 @@ DRUM_PRESETS = {
     "Bossa nova": {"kick": "x..x..x...x..x..", "rim": "x..x..x...x..x..", "hat": "x.x.x.x.x.x.x.x."},
     "Soft ballad": {"kick": "x.......x.x.....", "snare": "........x.......", "hat": "x...x...x...x...", "shaker": "x.x.x.x.x.x.x.x."},
     "Afrobeat": {"kick": "x.....x...x.....", "snare": "....x..x.x..x...", "hat": "xxxxxxxxxxxxxxxx", "cowbell": "x..x..x...x.x..."},
+    # ---- added in 0.36.0
+    "Shuffle": {"kick": "x.....x...x.....", "snare": "....x.......x...", "hat": "x.xx.xx.xx.xx.xx"},
+    "Garage": {"kick": "x.......x..x....", "snare": "....x.......x...", "hat": "x.x.x.x.x.x.x.x.", "openhat": "..x.......x....."},
+    "Punk": {"kick": "x.x.x.x.x.x.x.x.", "snare": "....x.......x...", "hat": "xxxxxxxxxxxxxxxx", "crash": "x..............."},
+    "Motown": {"kick": "x.....x.x.......", "snare": "....x.......x...", "shaker": "x.x.x.x.x.x.x.x.", "hat": "x.x.x.x.x.x.x.x."},
+    "Second line": {"kick": "x..x..x.x.x.....", "snare": "..x.x.x.xx.x..x.", "hat": "x.x.x.x.x.x.x.x."},
+    "Samba": {"kick": "x..x..x.x..x..x.", "snare": "..o.x.o...o.x.o.", "hat": "x.x.x.x.x.x.x.x.", "cowbell": "x..x..x...x.x..."},
 }
 _STEP_CHAR = {"x": 1, "X": 2, "o": 3}
 
@@ -512,6 +519,44 @@ def ghost_hits(t, seed=None, chance=0.2):
             row[k] = 3
             added += 1
     return added
+
+
+def busier_beat(t, seed=None):
+    """Make a drum beat busier: quiet hi-hat hits in every empty step of the hi-hat row, and one extra soft kick on an off-beat before each snare.
+    Returns how many hits were added."""
+    import random
+    rng = random.Random(seed)
+    added = 0
+    hat = t.pattern.get("hat")
+    if hat:
+        for k in range(len(hat)):
+            if hat[k] == 0:
+                hat[k] = 3
+                added += 1
+    kick, snare = t.pattern.get("kick"), t.pattern.get("snare")
+    if kick and snare:
+        for k in range(2, len(snare)):
+            if snare[k] and kick[k - 2] == 0 and rng.random() < 0.5:
+                kick[k - 2] = 3
+                added += 1
+    return added
+
+
+def sparser_beat(t):
+    """Make a drum beat sparser: take out all the quiet (ghost) hits and every second hi-hat hit that is not on the beat. Returns how many were removed."""
+    removed = 0
+    for row in t.pattern.values():
+        for k, v in enumerate(row):
+            if v == 3:
+                row[k] = 0
+                removed += 1
+    hat = t.pattern.get("hat")
+    if hat:
+        for k in range(len(hat)):
+            if hat[k] and k % 4 in (1, 3):
+                hat[k] = 0
+                removed += 1
+    return removed
 
 
 def reverse_notes(t, steps):

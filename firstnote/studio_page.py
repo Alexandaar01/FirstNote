@@ -1377,6 +1377,8 @@ class StudioPage:
                       ("Move every hit one step later", lambda: self.track_notes(t, "later")),
                       ("Move every hit one step earlier", lambda: self.track_notes(t, "earlier")),
                       ("Add a few quiet hi-hat hits (ghost notes)", lambda: self.track_notes(t, "ghost")),
+                      ("Make the beat busier (fill the gaps with quiet hits)", lambda: self.track_notes(t, "busier")),
+                      ("Make the beat sparser (take out quiet and off-beat hits)", lambda: self.track_notes(t, "sparser")),
                       None, ("Clear all drum hits", lambda: self.track_notes(t, "clear"))]
         return clean_menu(items)
 
@@ -1538,6 +1540,12 @@ class StudioPage:
             studio.quantize_track(t)
         elif what in ("later", "earlier"):
             studio.shift_pattern(t, 1 if what == "later" else -1)
+        elif what == "busier":
+            n = studio.busier_beat(t)
+            self.app.set_status(f"Made the beat busier: {n} quiet hits added." if n else "The beat is already as busy as it gets.")
+        elif what == "sparser":
+            n = studio.sparser_beat(t)
+            self.app.set_status(f"Made the beat sparser: {n} hits taken out." if n else "There are no quiet or off-beat hi-hat hits to take out.")
         elif what == "ghost":
             n = studio.ghost_hits(t)
             self.app.set_status(f"Added {n} quiet hi-hat hit{'s' if n != 1 else ''}." if n else "There was no room for ghost hits (or no hi-hat steps free).")

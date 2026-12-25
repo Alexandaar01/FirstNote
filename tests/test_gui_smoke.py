@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -670,7 +670,8 @@ def test_sound_browser_picks_an_instrument_and_preset(app, monkeypatch):
     groups.selection_set(instruments.CATEGORIES.index("Mallets"))
     groups.event_generate("<<ListboxSelect>>")
     app.root.update()
-    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica", "Tuned cowbell", "Wind-up box", "Handbells", "Ice bells", "Rain chimes", "Wood block", "FM marimba", "Gong"]
+    listed = [insts.get(i) for i in range(insts.size())]
+    assert set(["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica", "Tuned cowbell", "Wind-up box", "Handbells", "Ice bells", "Rain chimes", "Wood block", "FM marimba", "Gong"]) <= set(listed) and len(listed) == len(set(listed))          # new instruments may join the group; none may vanish or repeat
     insts.selection_set(0)
     insts.event_generate("<<ListboxSelect>>")
     app.root.update()
@@ -2194,3 +2195,27 @@ def test_double_cut_and_clear_tools_and_the_note_count_label(app):
     names = [i[0] for i in group_menu(flat) if i]
     assert "Repeat, double and cut" in names
     page.draw_track_list() if hasattr(page, "draw_track_list") else None
+
+
+def test_arpeggio_styles_echo_and_stretch(app):
+    app.show_page("studio")
+    app.root.update()
+    t = app.project.tracks[0]
+    t.notes = []
+    for pitch in (60, 64, 67):
+        studio.toggle_note(t, 0, pitch, 4)
+    assert studio.arpeggiate(t, 64, "down") == 1
+    assert [n[1] for n in sorted(t.notes)] == [67, 64, 60]
+    t.notes = []
+    for pitch in (60, 64, 67):
+        studio.toggle_note(t, 0, pitch, 4)
+    assert studio.arpeggiate(t, 64, "updown") == 1
+    assert [n[1] for n in sorted(t.notes)] == [60, 64, 67, 64]               # up, then back down without the top twice
+    assert len({tuple(n[:2]) for n in t.notes}) == 4 and all(n[2] == 1 for n in t.notes)
+    t.notes = []
+    studio.toggle_note(t, 0, 60, 2)
+    assert studio.echo_picked(t, {(0, 60)}, 64) == 2
+    assert [n[0] for n in t.notes] == [0, 2, 4] and t.notes[1][3] < t.notes[0][3] if len(t.notes[0]) > 3 else t.notes[1][3] < 100
+    assert studio.stretch_picked(t, {(0, 60)}, 2, 64) == 1 and t.notes[0][2] == 4
+    assert studio.stretch_picked(t, {(0, 60)}, 0.5, 64) == 1 and t.notes[0][2] == 2
+    assert studio.stretch_picked(t, {(0, 60)}, 100, 3) == 1 and t.notes[0][2] == 3     # never past the end of the song

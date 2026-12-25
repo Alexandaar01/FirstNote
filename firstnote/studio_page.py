@@ -55,7 +55,7 @@ def clean_menu(items):
 MENU_GROUPS = (("Move all the notes", ("Move all notes", "Keep notes in the scale")),
                ("Timing and feel", ("Humanize", "Quantize", "Play the notes backwards", "Make the notes flow", "Make the notes short")),
                ("Loudness of all the notes", ("Accent the beats", "Vary the loudness", "Give every note the same loudness")),
-               ("Repeat, double and cut", ("Repeat the picked", "Add the picked", "Cut the picked", "Take the notes out of bar")),
+               ("Repeat, double and cut", ("Repeat the picked", "Add the picked", "Cut the picked", "Echo the picked", "Make the picked notes twice", "Make the picked notes half", "Take the notes out of bar")),
                ("Make music from your notes", ("Give me a melody idea", "Add a bass line", "Add a harmony", "Turn chords into an arpeggio", "Strum the chords")))
 
 
@@ -1077,6 +1077,20 @@ class StudioPage:
         a.set_status("Repeated the picked notes right after themselves.")
         self.draw()
 
+    def echo_picked(self):
+        a, t = self.app, self.track()
+        self.edit()
+        n = studio.echo_picked(t, getattr(a, "studio_sel", set()), self.p.steps)
+        a.set_status(f"Added {n} softer echo notes after the picked notes." if n else "No room for an echo after those notes.")
+        self.draw()
+
+    def stretch_picked(self, factor):
+        a, t = self.app, self.track()
+        self.edit()
+        n = studio.stretch_picked(t, getattr(a, "studio_sel", set()), factor, self.p.steps)
+        a.set_status(f"Made {n} picked notes {'longer' if factor > 1 else 'shorter'}." if n else "Those notes cannot get any " + ("longer." if factor > 1 else "shorter."))
+        self.draw()
+
     def double_picked(self, shift):
         a, t = self.app, self.track()
         sel = getattr(a, "studio_sel", set())
@@ -1314,6 +1328,9 @@ class StudioPage:
                       ("Add the picked notes an octave higher too", lambda: self.double_picked(12)) if picked else False,
                       ("Add the picked notes an octave lower too", lambda: self.double_picked(-12)) if picked else False,
                       ("Cut the picked notes in half", self.split_picked) if picked else False,
+                      ("Echo the picked notes (softer copies after them)", self.echo_picked) if picked else False,
+                      ("Make the picked notes twice as long", lambda: self.stretch_picked(2)) if picked else False,
+                      ("Make the picked notes half as long", lambda: self.stretch_picked(0.5)) if picked else False,
                       (f"Take the notes out of bar {s // 16 + 1}", lambda: self.clear_bar(s // 16)) if 0 <= s < steps else False, None]
             items += [("Make the rows taller", lambda: self.roll_zoom(+1)) if self.row_h < 22 else False,
                       ("Make the rows shorter", lambda: self.roll_zoom(-1)) if self.row_h > 10 else False, None]
@@ -1332,6 +1349,8 @@ class StudioPage:
                       ("Add a bass line on a new track (follows your lowest notes)", self.add_bass_line) if t.notes else False,
                       ("Add a harmony on a new track (a third above)", self.add_harmony),
                       ("Turn chords into an arpeggio (notes one after another)", lambda: self.track_notes(t, "arpeggio")),
+                      ("Turn chords into an arpeggio going down", lambda: self.track_notes(t, "arp_down")),
+                      ("Turn chords into an arpeggio going up and down", lambda: self.track_notes(t, "arp_updown")),
                       ("Strum the chords (notes of a chord start a little apart)", lambda: self.track_notes(t, "strum")),
                       None, ("Clear all notes", lambda: self.track_notes(t, "clear"))]
         else:
@@ -1517,8 +1536,8 @@ class StudioPage:
             studio.even_out_notes(t)
         elif what == "vary":
             studio.vary_velocity(t)
-        elif what == "arpeggio":
-            n = studio.arpeggiate(t, self.p.steps)
+        elif what in ("arpeggio", "arp_down", "arp_updown"):
+            n = studio.arpeggiate(t, self.p.steps, {"arpeggio": "up", "arp_down": "down", "arp_updown": "updown"}[what])
             self.app.set_status(f"Turned {n} chord{'s' if n != 1 else ''} into arpeggios." if n else "There are no chords (three or more notes at the same moment) to turn into arpeggios.")
         elif what == "reverse":
             studio.reverse_notes(t, self.p.steps)

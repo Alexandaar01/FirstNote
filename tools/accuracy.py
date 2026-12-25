@@ -208,6 +208,13 @@ def variants(notes, rng):
     hop = rng.randint(2, len(base) - 3)
     out["one note an octave too high"] = _rebuild([(p + 12 if i == hop else p, d) for i, (p, d) in enumerate(base)])
     out["last quarter of the tune cut off"] = _rebuild(base[: max(6, len(base) * 3 // 4)])
+    # harder ones (added in 0.35.0)
+    out["every other note only half as long"] = _rebuild([(p, d / 2 if i % 2 else d) for i, (p, d) in enumerate(base)])
+    out["two pick-up notes added before the start"] = _rebuild([(base[0][0], 0.5), (base[1][0], 0.5)] + base)
+    swap = rng.randint(2, len(base) - 4)
+    swapped = list(base)
+    swapped[swap], swapped[swap + 1] = (swapped[swap + 1][0], swapped[swap][1]), (swapped[swap][0], swapped[swap + 1][1])
+    out["two neighbouring notes played in the wrong order"] = _rebuild(swapped)
     return out
 
 

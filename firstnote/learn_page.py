@@ -41,6 +41,7 @@ class LearnView:
         self.play_btn.pack(side="left")
         self.next_btn = FlatButton(bar, "Next question", lambda: self.next_question(), a, kind="secondary")
         self.next_btn.pack(side="left", padx=8)
+        FlatButton(bar, "Cheat sheet", self.show_cheat_sheet, a, kind="ghost").pack(side="left")
         self.choices = tk.Frame(desk, bg=c["card"])
         self.choices.pack(fill="x", pady=(4, 0))
         self.feedback = tk.Label(desk, text="", font=a.f_button, bg=c["card"], fg=c["text"], anchor="w", justify="left", wraplength=640)
@@ -80,6 +81,10 @@ class LearnView:
         self.show_score()
         if play:
             self.play()
+
+    def show_cheat_sheet(self):
+        """What each answer sounds like (it never says which one is right), in the feedback line."""
+        self.feedback.config(text="\n".join(learn.cheat_sheet(self.kind.get(), self.level_number())), fg=self.app.c["muted"])
 
     def play(self):
         from .notation import play_samples

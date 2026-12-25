@@ -218,15 +218,15 @@ shot("record", root)
 # the Learn page after a few answers
 from firstnote import learn  # noqa: E402
 for ok in (True, True, True, False, True, True, True, True, False, True, True, True):
-    learn.record_answer(app.prefs, "interval", 2, ok)
-app.prefs["learn_kind"], app.prefs["learn_level"] = "interval", 2
+    learn.record_answer(app.prefs, "scale", 2, ok)
+app.prefs["learn_kind"], app.prefs["learn_level"] = "scale", 2
 app.show_page("learn")
 end = time.time() + 0.6
 while time.time() < end:
     root.update()
     time.sleep(0.02)
 v = app.learn_view
-v.answer(v.q["choices"][-1])
+v.show_cheat_sheet()
 root.update()
 shot("learn", root)
 app.prefs["learn"] = {}

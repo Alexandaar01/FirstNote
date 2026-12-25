@@ -501,6 +501,19 @@ NEW = {
     "viola_da_gamba": _voice("Strings", "Viola da gamba", 42, spectrum="saw", floor=1.0, decay=0.0, attack=0.1, release=0.2, vibrato=(5.0, 10, 0.3), open=(1.6, 7, 0.18), breath=0.01,
                              presets={"Soft": dict(attack=0.2), "Plain": dict(vibrato=None), "Bright": dict(open=(3, 12, 0.1))}),
     "pedal_harp": _string("Strings", "Pedal harp", 46, 3.0, 0.3, "wood", pick=0.08, presets={"Soft": dict(soft=0.55), "Bright": dict(soft=0.08), "Long": dict(ring=4.8)}),
+    # ---- added in 0.39.0
+    "soft_arp": _voice("Synth plucks and arps", "Soft arp", 80, spectrum="tri", floor=0.0, decay=4.0, attack=0.002, release=0.12,
+                       presets={"Short": dict(decay=8.0), "Long": dict(decay=2.0), "Bright": dict(spectrum="saw")}),
+    "marimba_pluck": _voice("Synth plucks and arps", "Marimba pluck", 12, ratios=[1, 4.0, 10.0], spectrum=[1, .3, .1], decay=6.0, bright=0.3, floor=0.0, attack=0.001, release=0.08,
+                            presets={"Short": dict(decay=10.0), "Long": dict(decay=3.0), "Bright": dict(bright=0.6)}),
+    "bell_arp": _voice("Synth plucks and arps", "Bell arp", 14, ratios=[1, 2.76, 5.4], spectrum=[1, .5, .25], decay=3.5, bright=0.4, floor=0.0, attack=0.001, release=0.2,
+                       presets={"Short": dict(decay=6.0), "Long": dict(decay=2.0), "Soft": dict(bright=0.2)}),
+    "pulse_arp": _voice("Synth plucks and arps", "Pulse arp", 81, spectrum="square", floor=0.0, decay=6.0, attack=0.001, release=0.05, open=(10, 4, 0.1), res=0.6,
+                        presets={"Short": dict(decay=11.0), "Long": dict(decay=3.0), "Bright": dict(open=(18, 6, 0.2))}),
+    "dream_lead": _voice("Synth leads", "Dream lead", 83, spectrum="saw", floor=1.0, decay=0.0, attack=0.1, release=0.4, unison=[-9, 0, 9], vibrato=(5.0, 8, 0.4),
+                         presets={"Slow": dict(attack=0.3), "Plain": dict(vibrato=None), "Wide": dict(unison=[-16, -6, 6, 16])}),
+    "growl_bass": _voice("Bass", "Growl bass", 38, spectrum="saw", floor=1.0, decay=0.0, attack=0.01, release=0.08, unison=[-12, 0, 12], open=(3, 4, 0.2), res=1.0,
+                         presets={"Soft": dict(open=(2, 3, 0.25)), "Tight": dict(release=0.04), "Wide": dict(unison=[-20, -8, 8, 20])}),
 }
 
 # Sound groups, in the order the sound browser shows them.

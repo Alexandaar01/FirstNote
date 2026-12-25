@@ -41,7 +41,7 @@ def _slow_similarity(query, ref):
             else:
                 s = compare.MISMATCH
             if s > 0 and ra is not None and rb is not None:
-                s += 0.5 if ra == rb else -0.25
+                s += 0.5 if ra == rb else -0.5
             diag = H[i - 1, j - 1] + s
             up, left = H[i - 1, j] - compare.GAP, H[i, j - 1] - compare.GAP
             h = max(0.0, diag, up, left)
@@ -73,7 +73,7 @@ def test_fast_comparison_matches_simple_version(monkeypatch):
             assert got.score == 0
             continue
         purity = min(1.0, h / (2.5 * steps))
-        want = round(float(purity * min(1.0, (steps + 1 - 3) / 9)), 3)
+        want = round(float(purity * min(1.0, (steps + 1 - 3) / compare.FULL_LENGTH)), 3)
         assert (got.score, got.length, got.query_start, got.ref_start) == (want, steps + 1, i - steps, j - steps)
 
 

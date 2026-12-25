@@ -158,3 +158,29 @@ def test_the_library_gives_the_hint_and_the_report_shows_it(tmp_path):
     assert hits and hits[0].score >= 0.8 and "Changing note" in hits[0].hint
     r = {"file": "x.mid", "notes": copy, "tempo": 120, "library_size": 1, "hits": hits}
     assert "To change it:" in checker.format_report(r)
+
+
+def test_a_close_match_with_no_long_exact_stretch_still_gets_advice():
+    """When no run of 4 identical steps exists, the hint now points at the stretch that matched instead of saying nothing."""
+    tune = notation.parse_melody(accuracy.TUNES["Ode to Joy"], 120)
+    changed = [n.__class__(n.pitch + (1 if i % 3 == 1 else 0), n.start, n.duration) for i, n in enumerate(tune)]   # every third note a step off
+    m = compare.melody_similarity(changed, tune)
+    assert m.length >= 5
+    hint = compare.change_hint(changed, tune, m)
+    assert hint.startswith("Your notes") and "follow the song's shape" in hint and "Changing several notes" in hint
+
+
+def test_the_app_says_how_a_copy_differs_in_key_and_speed_but_never_guesses():
+    tune = notation.parse_melody(accuracy.TUNES["Ode to Joy"], 120)
+    up = [n.__class__(n.pitch + 7, n.start, n.duration) for n in tune]
+    assert "7 semitones higher" in compare.relation(up, tune, compare.melody_similarity(up, tune))
+    down = [n.__class__(n.pitch - 12, n.start, n.duration) for n in tune]
+    assert "1 octave lower" in compare.relation(down, tune, compare.melody_similarity(down, tune))
+    slow = [n.__class__(n.pitch, n.start * 2, n.duration * 2) for n in tune]
+    assert "twice as slow" in compare.relation(slow, tune, compare.melody_similarity(slow, tune))
+    fast = [n.__class__(n.pitch, n.start / 2, n.duration / 2) for n in tune]
+    assert "twice as fast" in compare.relation(fast, tune, compare.melody_similarity(fast, tune))
+    assert compare.relation(tune, tune, compare.melody_similarity(tune, tune)) == ""           # same key and speed: nothing to say
+    gap = [n for i, n in enumerate(up) if i != 3]                                               # a left-out note at the start: pairing is a guess
+    said = compare.relation(gap, tune, compare.melody_similarity(gap, tune))
+    assert said == "" or "7 semitones higher" in said                                           # never a wrong claim

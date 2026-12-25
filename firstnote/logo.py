@@ -1,4 +1,4 @@
-"""Draw the FirstNote logo with vector lines on a Tk canvas (used on the Mac).
+"""Draw the FirstNote logo with vector shapes on a Tk canvas (used on the Mac).
 
 A Mac with a sharp (Retina) screen stretches a small picture to twice its size, which makes it blurry. Lines and filled shapes
 drawn by the canvas are drawn at the screen's real sharpness instead. The outlines come from firstnote/logo_data.py
@@ -7,7 +7,7 @@ drawn by the canvas are drawn at the screen's real sharpness instead. The outlin
 
 import math
 
-from .logo_data import SHAPES
+from .logo_data import BANDS
 
 TILE = (80, 80, 944, 944)           # the dark tile inside the 1024 grid the outlines are drawn in
 TILE_RADIUS = 215
@@ -35,9 +35,8 @@ def draw(cv, x, y, size, accent, accent2, tag="logo"):
             ang = math.radians(a0 + step * 7.5)
             pts += [cx + r * math.cos(ang), cy + r * math.sin(ang)]
     cv.create_polygon(pts, fill="#0d1019", outline=_mix(accent, accent2, 0.5), width=max(1.2, size / 70), tags=tag)
-    for i, shape in enumerate(SHAPES):
+    for t0, shape in BANDS:                                           # the gradient is a stack of exact shapes, each a little further along
+        t = max(0.0, min(1.0, t0 + 0.5 / len(set(b[0] for b in BANDS))))
+        t = t * t * (3 - 2 * t)
         flat = [c for px, py in shape for c in pt(px, py)]
-        shadow = [v + (0.9 if n % 2 == 0 else 1.2) * size / 100 for n, v in enumerate(flat)]     # a little depth: a darker copy just below
-        cv.create_polygon(shadow, fill=_mix(accent, "#000000", 0.62), outline="", tags=tag)
-        t = 0.30 if i == 0 else (0.62, 0.78, 0.9)[min(i - 1, 2)]       # the note in the first colour, the level bars towards the second
         cv.create_polygon(flat, fill=_mix(accent, accent2, t), outline="", tags=tag)

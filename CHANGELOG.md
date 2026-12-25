@@ -4,6 +4,54 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.33.0: play one bar or part, a roomier roll on small windows, a tidier menu, Ocean look
+
+Play or loop just one bar or part, the Inspector turns itself off on a narrow window, the roll's right-click menu is folded into sub-menus (both fixes of problems found in 0.24.0 and 0.25.0), Shift+arrows move picked notes by an octave or a beat, a new Ocean look, a bounce light on the icon, 6 instruments and 50 presets (196 and 1,336 in all); the accuracy test now has 37 kinds of change (1,714 of 1,776 found, 0 of 90 false alarms, 2 of 200 in the big library). The notes for 0.33.0 hold the full list.
+
+## 0.32.0: fade out, strum, crescendo, a sheen on the icon
+
+Fade the whole song out over its last one or two bars, strum chords, make picked notes grow louder or softer, a faint sheen across the icon, 6 instruments and 50 presets (190 and 1,286 in all); the accuracy test now has 34 kinds of change (1,570 of 1,632 found, 0 of 90 false alarms, 2 of 200 in the big library). The notes for 0.32.0 hold the full list.
+
+## 0.31.0: melody ideas, bass lines, drum fills, note names in the roll, a better check for disguised copies
+
+Right-click for a new melody idea in your scale, a bass line from your lowest notes, and drum fills; note names inside notes when the rows are tall; a soft shadow under the icon's F; 6 instruments and 50 presets (184 and 1,236 in all); the check now also searches songs by their "held note" shape (1,419 became 1,428 found on the same 31-kind test, 0 of 90 false alarms, 2 of 200 in the big library). The notes for 0.31.0 hold the full list.
+
+## 0.30.0: a box to pick notes, repeat them, snap to a scale, a Sand look, a shinier icon
+
+Shift+drag a box round notes, Ctrl+D repeats the picked notes, new notes can snap to the highlighted scale, a warm Sand look, a spot of light on the icon's note head, 6 instruments and 50 presets (178 and 1,186 in all); the accuracy test now has 28 kinds of change (1,308 of 1,344 found, 0 of 90 false alarms, 1 of 200 in the big library). The notes for 0.30.0 hold the full list.
+
+## 0.29.0: pick, copy, paste and move notes, track colours, a Dusk look, a glowing icon
+
+Shift+click picks notes in the piano roll, then Ctrl+C, Ctrl+X, Ctrl+V, Delete and the arrow keys copy, cut, paste, remove and move them; 10 colours to give each track; a warm Dusk look; a soft glow round the F of the icon; 6 instruments and 50 presets (172 and 1,136 in all); the accuracy test now has 25 kinds of change (1,164 of 1,200 found, 0 of 90 false alarms, 1 of 200 in the big library). The notes for 0.29.0 hold the full list.
+
+## 0.28.0: note loudness, a count-in, a lit icon, far fewer false alarms in the check
+
+Make single notes louder or softer, accent the beats, vary or even out the loudness, a one-bar count-in before Play, a light line along the top of the icon's F, 6 instruments and 44 presets (166 and 1,086 in all), and "Check my song" now flags 1 of 200 random melodies in the big library instead of 8 (1,026 of 1,056 copies still found). The notes for 0.28.0 hold the full list.
+
+## 0.27.0: Redo, taller or shorter piano-roll rows, drum tools, a better check for tunes with notes left out
+
+Undo | Redo side by side (Ctrl+Shift+Z or Ctrl+Y redoes), make the piano-roll rows taller or shorter, move drum hits a step and add ghost hi-hats, 6 instruments and 44 presets (160 and 1,042 in all), the icon's top arm and tile edge refined, and "Check my song" finds more tunes with notes left out (the quarter-left-out stress test 39 to 42 of 48; 1,029 of 1,056 overall; one more false alarm in the big library, 8 of 200). The notes for 0.27.0 hold the full list.
+
+## 0.26.0: add chords, arpeggios, change the key of a whole song, a Forest look
+
+Right-click the piano roll to add a chord (major, minor, 7th, major 7th, sus4) or turn chords into arpeggios, move the whole song up or down a step or a fifth from the Parts strip menu, a deep-green Forest look, sub-menus in the right-click menus, 6 instruments and 44 presets (154 and 998 in all), and the icon's top corner smoothed. The accuracy test grew to 22 kinds of change (1,026 of 1,056 found, 0 false alarms of 90). The notes for 0.26.0 hold the full list.
+
+## 0.25.0: a new smooth icon and logo, tap the tempo, add a harmony, the check finds tunes with repeated notes
+
+The icon and the in-app logo were redrawn from exact shapes for every size (no blur, sharp on Retina), tap the tempo (the word Tempo or the T key), add a harmony track, play notes backwards / flowing / short, bar numbers in the piano roll, 6 instruments and 44 presets (148 and 954 in all), and "Check my song" now finds copies with repeated notes (48 of 48; 24 before). The notes for 0.25.0 hold the full list.
+
+## 0.24.0: the check tells you how a copy differs, scale highlight, tracks as separate files, 6 new instruments
+
+"Check my song" now adds a line such as "yours is 7 semitones higher and twice as slow" when it is sure (144 of 144 right, 0 wrong claims), a scale highlight for the piano roll, "Save every track as its own WAV file", 6 instruments and 44 presets (142 and 910 in all), and a peak dot on the icon's level bars. The stale inspector hint is fixed. The notes for 0.24.0 hold the full list.
+
+## 0.23.0: loop and click while you play, a Midnight look, six more beats, advice for every close match
+
+Loop the song and a metronome click (from the Parts strip menu), a deep-navy Midnight look, six more drum beats (866 presets), the icon's level bars re-spaced, and every close match in "Check my song" now comes with advice on what to change (705 of 705; 618 before). The notes for 0.23.0 hold the full list.
+
+## 0.22.0: song overview, copy and repeat bars, 6 new instruments, fewer false alarms
+
+A Song overview strip for long songs (click to jump), Copy/Repeat bars and parts from the Parts strip, 6 new instruments (136) and 860 presets, and "Check my song" wrongly flags 7 of 200 random melodies in a 3,000-song library (21 before) with the same 705 of 720 changed copies found. The notes for 0.22.0 hold the full list.
+
 ## 0.21.0: songs up to 32 bars, named song parts, play from any bar, a four-bar icon, and a check that finds tunes with many notes left out
 
 The Bars switch goes up to 16 and 32; a Parts strip above the notes names the parts of a song (Intro, Verse, Chorus...) and plays from any bar; the icon's level meter has four bars; 21 more presets (836); and "Check my song" now finds 39 of 48 tunes with a quarter of the notes left out (21 before), 705 of 720 changed copies overall (687 before). The notes for 0.21.0 hold the full list.

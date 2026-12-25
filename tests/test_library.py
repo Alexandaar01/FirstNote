@@ -236,3 +236,19 @@ def test_library_finds_a_tune_with_a_quarter_of_its_notes_left_out(tmp_path):
     hits = [h for h in lib.search(query) if h.kind == "melody"]
     assert hits and hits[0].title == "Frere" and hits[0].score >= 0.6
     lib.close()
+
+
+def test_a_song_with_repeated_notes_is_also_found_by_its_held_note_shape(tmp_path):
+    from firstnote.library import Library
+    from firstnote.notes import Note
+    half = [(60, 2), (60, 2), (67, 2), (67, 2), (69, 2), (69, 2), (67, 4), (65, 2), (65, 2), (64, 2), (64, 2), (62, 2), (62, 2), (60, 4)]
+    tune = half + [(67, 2), (67, 2), (65, 2), (65, 2), (64, 2), (64, 2), (62, 4)] * 2 + half
+    song = [Note(p, i * 2.0, d) for i, (p, d) in enumerate(tune)]
+    stuttered = []
+    for n in song:                                      # each note struck twice as fast
+        stuttered += [Note(n.pitch, n.start, n.duration / 2), Note(n.pitch, n.start + n.duration / 2, n.duration / 2)]
+    lib = Library(str(tmp_path / "l.sqlite"))
+    lib.add("Twinkle-like", song)
+    lib.db.commit()
+    hits = [h for h in lib.search(stuttered) if h.kind == "melody"]
+    assert hits and hits[0].title == "Twinkle-like" and hits[0].score >= 0.6

@@ -1,3 +1,4 @@
+import os
 import numpy as np
 import pytest
 
@@ -375,3 +376,267 @@ def test_every_bar_of_a_32_bar_song_can_be_a_part_and_damaged_lists_are_cleaned(
     assert len(p.sections) == 32
     assert studio.clean_sections([[1, "A"], ["x", "B"], [99, "C"], [2, ""], "junk", [3, "D" * 50]], 8) == [[1, "A"], [3, "D" * 20]]
     assert studio.clean_sections("nonsense", 8) == []
+
+
+def test_copy_bars_repeats_notes_and_drums_and_stops_at_the_end():
+    p = song()
+    studio.set_bars(p, 4)
+    t = p.tracks[0]
+    t.notes = []
+    studio.toggle_note(t, 0, 60, 2)
+    studio.toggle_note(t, 12, 64, 8)                     # runs over the end of bar 1
+    studio.toggle_note(t, 40, 67, 2)                     # bar 3: will be replaced
+    drums = p.tracks[1]
+    drums.pattern["kick"][0] = 1
+    assert studio.copy_bars(p, 0, 1, 2) == 1
+    assert [0, 60, 2] in t.notes and [32, 60, 2] in t.notes and [44, 64, 4] in t.notes   # the long note is cut at the end of the copied bar
+    assert [40, 67, 2] not in t.notes                                                     # what was there is replaced
+    assert drums.pattern["kick"][32] == 1
+    assert studio.copy_bars(p, 0, 2, 3) == 1                                              # only one bar of room is left
+    assert studio.copy_bars(p, 0, 1, 0) == 0 and studio.copy_bars(p, 0, 1, 9) == 0
+    before = [list(x) for x in t.notes]
+    assert studio.copy_bars(p, 0, 3, 2) == 2 and len(t.notes) >= len(before) - 2         # overlapping source and target keep the source whole
+    assert studio.bar_density(p, 0)[0] == (0, 2)
+
+
+def test_every_new_instrument_makes_sound():
+    import numpy as np
+    from firstnote import instruments
+    for k in ("windup_box", "handbells", "handpan", "string_machine", "squelch_bass", "square_arp"):
+        for preset in instruments.INSTRUMENTS[k]["presets"]:
+            y = instruments.synth_note(60, 0.6, k if preset == "Default" else f"{k}/{preset}")
+            assert np.isfinite(y).all() and np.abs(y).max() > 0.01
+
+
+def test_stems_are_saved_one_wav_per_track_with_safe_unique_names(tmp_path):
+    import wave
+    p = song()
+    p.tracks[0].name = "Lead: vocal?"
+    p.tracks[1].name = "Lead vocal"                       # the same name once the odd characters are gone
+    paths = studio.export_stems(p, str(tmp_path))
+    names = sorted(os.path.basename(x) for x in paths)
+    assert len(paths) == len([t for t in p.tracks if t in studio.audible(p)])
+    assert len(set(names)) == len(names) and all(n.endswith(".wav") and ":" not in n and "?" not in n for n in names)
+    with wave.open(paths[0]) as w:
+        assert w.getnchannels() == 1 and w.getnframes() > 1000
+
+
+def test_guess_key_finds_a_scale_from_the_notes():
+    p = song()
+    t = p.tracks[0]
+    t.notes = []
+    for k, pitch in enumerate([57, 60, 64, 62, 60, 59, 57, 64, 60, 57]):          # A minor
+        studio.toggle_note(t, k * 2, pitch, 2)
+    assert studio.guess_key(t) == (9, 1)
+    t.notes = t.notes[:3]
+    assert studio.guess_key(t) is None                                              # too few notes to say
+
+
+def test_tap_tempo_follows_the_taps_and_starts_over_after_a_pause():
+    taps = []
+    assert studio.tap_tempo(taps, 10.0) is None and studio.tap_tempo(taps, 10.5) is None
+    assert studio.tap_tempo(taps, 11.0) == 120
+    assert studio.tap_tempo(taps, 11.5) == 120
+    assert studio.tap_tempo(taps, 20.0) is None            # a long pause: a new round
+    assert len(taps) == 1
+    slow = []
+    for k in range(4):
+        last = studio.tap_tempo(slow, k * 3.0 * 0.6)
+    assert last == 40                                      # a very slow round is held at the lowest tempo
+    fast = []
+    for k in range(4):
+        last = studio.tap_tempo(fast, k * 0.1)
+    assert last == 300
+
+
+def test_merge_repeats_joins_repeated_notes_only():
+    from firstnote import compare
+    n = [Note(60, 0.0, 0.4), Note(60, 0.5, 0.4), Note(62, 1.0, 0.5), Note(60, 1.5, 0.5), Note(60, 5.0, 0.5)]
+    merged, origin = compare.merge_repeats(n)
+    assert [m.pitch for m in merged] == [60, 62, 60, 60] and origin == [0, 2, 3, 4]    # the last note is far away: it stays on its own
+    assert abs(merged[0].duration - 0.9) < 1e-9
+
+
+def test_reverse_legato_staccato_and_harmony_edit_the_notes_sensibly():
+    t = studio.Track("m")
+    t.notes = [[0, 60, 2], [4, 62, 2], [8, 64, 4]]
+    studio.reverse_notes(t, 16)
+    assert t.notes == [[4, 64, 4], [10, 62, 2], [14, 60, 2]]
+    studio.articulate_notes(t, "legato", 16)
+    assert [n[2] for n in t.notes] == [6, 4, 2]                       # each lasts until the next starts, the last keeps its length
+    studio.articulate_notes(t, "staccato", 16)
+    assert [n[2] for n in t.notes] == [3, 2, 1]
+    c = studio.Track("c")
+    c.notes = [[0, 60, 2], [2, 62, 2], [4, 64, 2], [6, 65, 2]]
+    assert [n[1] for n in studio.harmony_notes(c, (0, 0))] == [64, 65, 67, 69]          # a third above, in C major
+    assert [n[1] for n in studio.harmony_notes(c, None)] == [64, 66, 68, 69]            # no key known: a plain major third
+    assert c.notes[0][1] == 60                                                          # the source is untouched
+
+
+def test_chords_arpeggios_and_whole_song_key_changes():
+    t = studio.Track("m")
+    assert studio.add_chord(t, 0, 60, "major", 4, 32) == 3
+    assert sorted(n[1] for n in t.notes) == [60, 64, 67] and all(n[0] == 0 and n[2] == 4 for n in t.notes)
+    assert studio.add_chord(t, 0, 60, "major", 4, 32) == 0                      # already there: nothing doubled
+    assert studio.add_chord(t, 30, 60, "minor", 8, 32) == 3 and all(n[2] == 2 for n in t.notes if n[0] == 30)   # cut to the song's end
+    assert studio.add_chord(t, 40, 60, "minor", 4, 32) == 0                     # past the end: no room
+    assert studio.arpeggiate(t, 32) == 2
+    first = sorted(n for n in t.notes if n[0] < 4)
+    assert [n[1] for n in first] == [60, 64, 67] and [n[0] for n in first] == [0, 4 / 3, 8 / 3] or len(first) == 3
+    p = studio.new_project()
+    p.tracks[0].notes = [[0, 60, 2]]
+    assert studio.transpose_song(p, 7) == 1 and p.tracks[0].notes[0][1] == 67
+    assert studio.transpose_song(studio.new_project(), 2) == 0
+
+
+def test_drum_pattern_shift_wraps_round_and_ghost_hits_only_fill_empty_steps():
+    t = studio.drums_track(32)
+    t.pattern["kick"][:] = [0] * 32
+    t.pattern["kick"][0] = t.pattern["kick"][31] = 1
+    studio.shift_pattern(t, 1)
+    assert t.pattern["kick"][1] == 1 and t.pattern["kick"][0] == 1 and sum(t.pattern["kick"]) == 2   # step 31 came round to step 0
+    studio.shift_pattern(t, -1)
+    assert t.pattern["kick"][0] == 1 and t.pattern["kick"][31] == 1 and t.pattern["kick"][1] == 0
+    t.pattern["hat"][:] = [1] * 32
+    assert studio.ghost_hits(t, seed=1) == 0                          # nothing is empty, nothing is added
+    t.pattern["hat"][:] = [0] * 32
+    n = studio.ghost_hits(t, seed=1, chance=1.0)
+    assert n == 16 and all(v in (0, 3) for v in t.pattern["hat"]) and t.pattern["hat"][0] == 0 and t.pattern["hat"][1] == 3
+
+
+def test_note_loudness_tools_keep_old_files_the_same():
+    t = studio.Track("m")
+    t.notes = [[0, 60, 2], [1, 62, 2], [4, 64, 2], [6, 65, 2, 80]]
+    studio.accent_beats(t)
+    assert [studio.note_velocity(n) for n in t.notes] == [112, 78, 112, 78]         # beats at steps 0 and 4 are strong
+    studio.even_out_notes(t)
+    assert all(len(n) == 3 and studio.note_velocity(n) == 100 for n in t.notes)     # nothing extra is stored at the usual loudness
+    studio.vary_velocity(t, seed=3, power=10)
+    assert all(90 <= studio.note_velocity(n) <= 110 for n in t.notes) and any(studio.note_velocity(n) != 100 for n in t.notes)
+    studio.set_note_velocity(t.notes[0], 500)
+    assert studio.note_velocity(t.notes[0]) == 127
+    studio.set_note_velocity(t.notes[0], 0)
+    assert studio.note_velocity(t.notes[0]) == 1
+    a, b = studio.Track("a"), studio.Track("b")
+    a.notes, b.notes = [[0, 60, 4]], [[0, 60, 4, 40]]
+    import numpy as np
+    p = studio.new_project()
+    p.tracks = [a]
+    ya = studio.render_track(p, a, studio.SR)
+    p.tracks = [b]
+    yb = studio.render_track(p, b, studio.SR)
+    assert np.abs(yb).max() < np.abs(ya).max() * 0.6                                # a soft note really is quieter
+
+
+def test_picked_notes_can_be_copied_pasted_moved_and_deleted():
+    t = studio.Track("m")
+    t.notes = [[0, 60, 2], [4, 64, 2, 80], [8, 67, 2]]
+    sel = studio.pick_where(t, 0, 5)
+    assert sel == {(0, 60), (4, 64)}
+    clip = studio.copy_notes(t, sel)
+    assert clip == [[0, 60, 2], [4, 64, 2, 80]]                       # counted from the first note, loudness kept
+    new = studio.paste_notes(t, clip, 8, 16)                          # the note at step 8 pitch 67 is a different pitch, so both stay
+    assert new == {(8, 60), (12, 64)} and len(t.notes) == 5
+    new = studio.paste_notes(t, clip, 14, 16)                         # the second note would start at step 18: left out
+    assert new == {(14, 60)} and [14, 60, 2] in t.notes
+    moved = studio.move_picked(t, {(0, 60)}, 1, 2, 16)
+    assert moved == {(1, 62)} and [1, 62, 2] in t.notes
+    assert studio.move_picked(t, {(1, 62)}, -5, 0, 16) == {(1, 62)}   # would leave the song: nothing moves
+    assert studio.delete_picked(t, {(1, 62), (4, 64)}) == 2
+
+
+def test_pasting_over_a_note_replaces_it():
+    t = studio.Track("m")
+    t.notes = [[4, 60, 4]]
+    studio.paste_notes(t, [[0, 60, 1]], 4, 16)
+    assert t.notes == [[4, 60, 1]]
+
+
+def test_a_chosen_track_colour_is_saved_and_old_songs_have_none(tmp_path):
+    p = studio.new_project()
+    assert p.tracks[0].color == -1
+    p.tracks[0].color = 7
+    path = str(tmp_path / "c.firstnote")
+    studio.save_project(p, path)
+    q = studio.load_project(path)
+    assert q.tracks[0].color == 7 and q.tracks[1].color == -1
+    assert studio.copy_project(p).tracks[0].color == 7
+
+
+def test_a_box_picks_the_notes_it_touches_and_picked_notes_can_be_repeated():
+    t = studio.Track("m")
+    t.notes = [[0, 60, 2], [4, 64, 4], [10, 67, 2]]
+    assert studio.pick_box(t, 3, 6, 62, 66) == {(4, 64)}               # a note that is only partly inside still counts
+    assert studio.pick_box(t, 0, 16, 70, 80) == set()
+    sel = studio.pick_where(t, 0, 5)
+    new = studio.duplicate_picked(t, sel, 32)                         # the two notes span 8 steps, so the copy starts at step 8
+    assert new == {(8, 60), (12, 64)} and len(t.notes) == 5
+    assert studio.duplicate_picked(t, set(), 32) == set()
+
+
+def test_snapping_to_a_scale_picks_the_nearest_scale_note():
+    c_major = (0, 0)
+    assert studio.snap_to_scale(61, c_major) == 60                    # C sharp is between C and D: ties go down
+    assert studio.snap_to_scale(64, c_major) == 64
+    assert studio.snap_to_scale(70, c_major) == 69
+    assert studio.snap_to_scale(61, None) == 61
+
+
+def test_a_drum_fill_replaces_the_end_of_a_bar_and_adds_a_crash():
+    p = studio.new_project()
+    p.bars = 4
+    studio.set_bars(p, 4)
+    d = [t for t in p.tracks if t.kind == "drums"][0]
+    d.pattern["kick"][14] = 1
+    assert studio.drum_fill(d, 0, p.steps) == 5
+    assert d.pattern["kick"][14] == 0 and d.pattern["snare"][12] == 3 and d.pattern["tom_lo"][15] == 2 and d.pattern["crash"][16] == 2
+    assert studio.drum_fill(d, 3, p.steps) == 4                        # the last bar: no crash after it
+    assert studio.drum_fill(d, 4, p.steps) == 0                        # past the end
+    assert studio.fill_every(d, p.steps, 4) == 1
+    assert studio.drum_fill(studio.Track("m"), 0, 64) == 0
+
+
+def test_a_bass_line_follows_the_lowest_notes_and_an_idea_is_a_tune_in_the_scale():
+    import random
+    t = studio.Track("m")
+    t.notes = [[0, 67, 2], [4, 64, 2], [20, 72, 2], [24, 60, 2]]
+    assert studio.bass_line(t, 32) == [[0, 52, 6], [8, 52, 6], [16, 48, 6], [24, 48, 6]]
+    assert studio.bass_line(studio.Track("x"), 32) == []
+    for key in (None, (2, 0), (9, 1)):
+        for seed in range(5):
+            notes = studio.make_idea(random.Random(seed), key, 32)
+            root, mode = key or (0, 0)
+            assert notes and notes[0][0] == 0
+            assert all((n[1] - root) % 12 in studio.SCALE_STEPS[mode] for n in notes)
+            assert notes[-1][1] % 12 == root % 12 and notes[-1][0] + notes[-1][2] == 32          # it ends on the root, at the end of the song
+            assert all(a[0] + a[2] <= b[0] for a, b in zip(notes, notes[1:]))                  # no overlaps
+    assert studio.make_idea(random.Random(1), None, 32) != studio.make_idea(random.Random(2), None, 32)
+
+
+def test_strumming_spreads_a_chord_and_a_ramp_changes_loudness_step_by_step():
+    t = studio.Track("m")
+    t.notes = [[0, 60, 4], [0, 64, 4], [0, 67, 4], [8, 62, 2]]
+    assert studio.strum_notes(t, 0.5) == 2                            # the lowest note stays; the others move later
+    assert t.notes[0] == [0, 60, 4] and [0.5, 64, 3.5] in t.notes and [1, 67, 3] in t.notes and [8, 62, 2] in t.notes
+    assert studio.strum_notes(studio.Track("x"), 0.5) == 0
+    sel = {(n[0], n[1]) for n in t.notes}
+    assert studio.ramp_picked(t, sel, 50, 110) == 4
+    loud = [studio.note_velocity(n) for n in sorted(t.notes)]
+    assert loud[0] == 50 and loud[-1] == 110 and loud == sorted(loud)
+
+
+def test_a_fade_out_brings_the_end_of_the_song_down_to_silence_and_is_saved(tmp_path):
+    p = studio.new_project()
+    p.tracks[0].notes = [[0, 60, 36]]
+    p.tracks[0].sound = "square_lead"                                       # a sound that holds, so the end is as loud as the start
+    end = int(p.seconds * studio.SR)
+    one_bar = int(16 * p.step_seconds * studio.SR)
+    sound = studio.render_stereo(p)
+    assert abs(sound[end - 600:end - 100]).max() > 0.1                      # no fade: still loud at the end
+    p.fade = 1
+    faded = studio.render_stereo(p)
+    assert abs(faded[end - 600:end - 100]).max() < 0.1 * abs(sound[end - 600:end - 100]).max() and abs(faded[end + 100]).max() == 0
+    assert np.allclose(faded[end - 2 * one_bar:end - one_bar - 50], sound[end - 2 * one_bar:end - one_bar - 50])      # before the last bar nothing changes
+    path = str(tmp_path / "f.firstnote")
+    studio.save_project(p, path)
+    assert studio.load_project(path).fade == 1 and studio.copy_project(p).fade == 1

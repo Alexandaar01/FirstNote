@@ -107,6 +107,8 @@ def format_report(r):
         lines.append(f"MELODY: {verdict(worst)}")
     for h in mel[:10]:
         lines.append(f"  {h.score:.0%}  {h.title}  ({h.part}) - {h.detail}")
+        if getattr(h, "relation", ""):
+            lines.append(f"      {h.relation}")
         if getattr(h, "hint", ""):
             lines.append(f"      To change it: {h.hint}")
     if not mel and not r.get("too_short"):

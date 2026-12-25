@@ -55,6 +55,7 @@ class Track:
     rack: list = field(default_factory=list)        # the plugin rack: effects that run in order (see rack.py)
     pan: float = 0.0                                # -1 (left) .. 0 (centre) .. +1 (right)
     auto: list = field(default_factory=list)        # volume lane: [[step, level 0..1], ...] sorted by step (empty = no automation)
+    color: int = -1                                 # the colour the user picked (a place in the palette), or -1 for the usual one by position
 
 
 @dataclass
@@ -66,6 +67,7 @@ class Project:
     master: list = field(default_factory=list)      # effects on the whole song (a rack)
     lyrics: str = ""                # a notepad for words, kept inside the song file
     sections: list = field(default_factory=list)    # named parts of the song: [[bar, "Verse"], ...] sorted by bar (bar 0 is the first)
+    fade: int = 0                   # 0 = no fade, else the song fades out over its last 1 or 2 bars
 
     @property
     def steps(self):
@@ -159,6 +161,44 @@ def set_bars(p, bars):
             t.pattern = {d: (list(t.pattern.get(d, []))[:n] + [0] * n)[:n] for d in DRUMS}
 
 
+def copy_bars(p, first, count, dest):
+    """Copy `count` bars of every note and drum track, starting at bar `first`, over the bars from `dest` on (what was there is replaced).
+    Stops at the end of the song. Recordings and volume lanes are left alone. Returns how many bars were copied."""
+    first, count, dest = int(first), int(count), int(dest)
+    count = min(count, p.bars - dest, p.bars - first)
+    if first < 0 or dest < 0 or count <= 0 or dest == first:
+        return 0
+    a0, d0, n = first * 16, dest * 16, count * 16
+    for t in p.tracks:
+        if t.kind == "melody":
+            source = [list(x) for x in t.notes if a0 <= x[0] < a0 + n]                 # taken before anything is replaced
+            t.notes = [x for x in t.notes if not d0 <= x[0] < d0 + n]
+            for x in source:
+                x[0] = _num(x[0] - a0 + d0)
+                if x[0] + x[2] > d0 + n:
+                    x[2] = _num(d0 + n - x[0])
+                t.notes.append(x)
+            t.notes.sort()
+        elif t.kind == "drums":
+            for d, row in t.pattern.items():
+                row = list(row)
+                row[d0:d0 + n] = row[a0:a0 + n]
+                t.pattern[d] = row
+    return count
+
+
+def bar_density(p, bar):
+    """How busy each note or drum track is in a bar (hits or notes starting in it), for the overview strip: [(track index, count)]."""
+    out = []
+    lo, hi = bar * 16, bar * 16 + 16
+    for i, t in enumerate(p.tracks):
+        if t.kind == "melody":
+            out.append((i, sum(1 for x in t.notes if lo <= x[0] < hi)))
+        elif t.kind == "drums":
+            out.append((i, sum(1 for row in t.pattern.values() for v in row[lo:hi] if v)))
+    return out
+
+
 def section_set(p, bar, name):
     """Name the part of the song that starts at a bar (Intro, Verse, Chorus...). A bar holds one name; a new name replaces the old one."""
     bar = int(bar)
@@ -221,6 +261,34 @@ def note_velocity(n):
     return n[3] if len(n) > 3 else 100
 
 
+def set_note_velocity(n, velocity):
+    """Set how hard one note is played (1..127). A note at the usual 100 stores nothing extra, so old files stay the same."""
+    v = max(1, min(127, int(round(velocity))))
+    del n[3:]
+    if v != 100:
+        n.append(v)
+
+
+def accent_beats(t, strong=112, weak=78):
+    """Play the notes the way a person feels the beat: louder on each beat (every 4th step), softer in between."""
+    for n in t.notes:
+        set_note_velocity(n, strong if abs(n[0] % 4) < 1e-6 else weak)
+
+
+def even_out_notes(t):
+    """Give every note the usual loudness again."""
+    for n in t.notes:
+        set_note_velocity(n, 100)
+
+
+def vary_velocity(t, seed=None, power=14):
+    """Make the loudness of each note a little different (up or down by at most `power`), so it sounds played, not clicked in."""
+    import random
+    rng = random.Random(seed)
+    for n in t.notes:
+        set_note_velocity(n, note_velocity(n) + rng.randint(-power, power))
+
+
 # One bar per pad: x = normal hit, X = accent (louder), o = ghost note (soft), . = silence.
 DRUM_PRESETS = {
     "Four on the floor": {"kick": "x...x...x...x...", "hat": "..x...x...x...x.", "clap": "....x.......x..."},
@@ -236,6 +304,13 @@ DRUM_PRESETS = {
     "Disco": {"kick": "x...x...x...x...", "snare": "....x.......x...", "openhat": "..x...x...x...x.", "hat": "x.x.x.x.x.x.x.x.",
               "cowbell": "x..x..x..x..x..."},
     "Dembow": {"kick": "x..x..x.x..x..x.", "snare": "...x..x....x..x.", "hat": "x.x.x.x.x.x.x.x.", "rim": "...x..x....x..x."},
+    # ---- added in 0.23.0
+    "Rock": {"kick": "x.....x.x.......", "snare": "....x.......x...", "hat": "x.x.x.x.x.x.x.x.", "openhat": "..............x."},
+    "Drum and bass": {"kick": "x.........x.....", "snare": "....x.......x...", "hat": "x.x.x.x.x.x.x.x.", "ride": "..x.....x...x..."},
+    "Reggae one drop": {"kick": "........x.......", "rim": "........x.......", "hat": "x.x.x.x.x.x.x.x.", "shaker": "..x...x...x...x."},
+    "Bossa nova": {"kick": "x..x..x...x..x..", "rim": "x..x..x...x..x..", "hat": "x.x.x.x.x.x.x.x."},
+    "Soft ballad": {"kick": "x.......x.x.....", "snare": "........x.......", "hat": "x...x...x...x...", "shaker": "x.x.x.x.x.x.x.x."},
+    "Afrobeat": {"kick": "x.....x...x.....", "snare": "....x..x.x..x...", "hat": "xxxxxxxxxxxxxxxx", "cowbell": "x..x..x...x.x..."},
 }
 _STEP_CHAR = {"x": 1, "X": 2, "o": 3}
 
@@ -283,8 +358,8 @@ def copy_project(p):
     """A copy for undo: lists are copied, recordings are shared (they never change)."""
     return Project(p.bpm, p.bars, [Track(t.name, t.kind, t.sound, t.volume, t.mute, t.solo,
                                          [list(n) for n in t.notes], {k: list(v) for k, v in t.pattern.items()}, t.audio,
-                                         t.kit, {k: dict(v) for k, v in t.pads.items()}, dict(t.tune), copy_rack(t.rack), t.pan, [list(x) for x in t.auto])
-                                   for t in p.tracks], p.swing, copy_rack(p.master), p.lyrics, [list(x) for x in p.sections])
+                                         t.kit, {k: dict(v) for k, v in t.pads.items()}, dict(t.tune), copy_rack(t.rack), t.pan, [list(x) for x in t.auto], t.color)
+                                   for t in p.tracks], p.swing, copy_rack(p.master), p.lyrics, [list(x) for x in p.sections], p.fade)
 
 
 # ---- things the right-click menus do (all return plain results; the page handles undo and redraw) ----
@@ -328,11 +403,307 @@ def humanize_notes(t, amount=0.2, seed=None, steps=None):
     t.notes.sort()
 
 
+CHORDS = {"major": (0, 4, 7), "minor": (0, 3, 7), "7th": (0, 4, 7, 10), "major 7th": (0, 4, 7, 11), "sus4": (0, 5, 7)}
+
+
+def add_chord(t, step, root, kind="major", length=4, steps=None):
+    """Put a chord on a melody track: notes starting together at `step` on top of the `root` pitch. Notes that would land on a note that is
+    already there (or past the end of the song) are skipped. Returns how many notes were added."""
+    added = 0
+    for k in CHORDS[kind]:
+        pitch = root + k
+        if not 0 <= pitch <= 127 or any(n[1] == pitch and n[0] - 1e-6 <= step < n[0] + n[2] - 1e-6 for n in t.notes):
+            continue
+        ln = length if steps is None else min(length, steps - step)
+        if ln <= 0:
+            continue
+        toggle_note(t, step, pitch, ln)
+        added += 1
+    return added
+
+
+def arpeggiate(t, steps):
+    """Turn each chord (three or more notes that start together) into an arpeggio: its notes one after another, low to high, filling the chord's length.
+    Returns how many chords were changed."""
+    groups = {}
+    for n in t.notes:
+        groups.setdefault(n[0], []).append(n)
+    changed = 0
+    for start, g in sorted(groups.items()):
+        if len(g) < 3:
+            continue
+        g.sort(key=lambda n: n[1])
+        each = max(0.25, g[0][2] / len(g))
+        for k, n in enumerate(g):
+            n[0] = _num(min(steps - 0.25, start + k * each))
+            n[2] = _num(each)
+        changed += 1
+    t.notes.sort()
+    return changed
+
+
+def transpose_song(p, semitones):
+    """Move every melody track of the song up or down. Returns how many tracks moved (notes stay between pitch 0 and 127)."""
+    moved = 0
+    for t in p.tracks:
+        if t.kind == "melody" and t.notes:
+            transpose_notes(t, semitones)
+            moved += 1
+    return moved
+
+
+def shift_pattern(t, by):
+    """Move every drum hit `by` steps later (negative: earlier); hits that fall off one end come round to the other end of the song."""
+    for d, row in t.pattern.items():
+        if row:
+            k = by % len(row)
+            row[:] = row[-k:] + row[:-k] if k else row
+
+
+def ghost_hits(t, seed=None, chance=0.2):
+    """Add quiet ghost hits (the 'ghost' strength, 3) on the closed hi-hat in some empty steps, so a plain beat feels played. Returns how many."""
+    import random
+    rng = random.Random(seed)
+    row = t.pattern.get("hat")
+    if not row:
+        return 0
+    added = 0
+    for k in range(len(row)):
+        if row[k] == 0 and k % 2 == 1 and rng.random() < chance:
+            row[k] = 3
+            added += 1
+    return added
+
+
+def reverse_notes(t, steps):
+    """Play the melody backwards: every note moves to the mirror place inside the song (`steps` long), keeping its pitch and length."""
+    for n in t.notes:
+        n[0] = _num(max(0.0, steps - n[0] - n[2]))
+    t.notes.sort()
+
+
+def articulate_notes(t, how, steps):
+    """Change how connected the notes are. "legato": each note lasts until the next one starts (the last one keeps its length).
+    "staccato": each note becomes half as long (never shorter than a quarter of a step)."""
+    notes = sorted(t.notes)
+    for k, n in enumerate(notes):
+        if how == "staccato":
+            n[2] = _num(max(0.25, n[2] / 2))
+        else:
+            later = [m[0] for m in notes[k + 1:] if m[0] > n[0]]
+            end = later[0] if later else n[0] + n[2]
+            n[2] = _num(max(n[2], min(end, steps) - n[0]))
+
+
+def harmony_notes(t, key=None):
+    """Notes for a second voice a third above `t` (notes copied as [start, pitch, length]). With a key (root, 0 major / 1 minor) the notes stay in
+    that scale (two scale steps up); without one they move up four semitones, a major third."""
+    out = []
+    for n in t.notes:
+        pitch = n[1]
+        if key is not None:
+            scale = SCALE_STEPS[key[1]]
+            rel = (pitch - key[0]) % 12
+            if rel in scale:
+                k = scale.index(rel) + 2
+                pitch = pitch - rel + scale[k % 7] + 12 * (k // 7)
+            else:
+                pitch += 4
+        else:
+            pitch += 4
+        out.append([n[0], max(0, min(127, pitch)), n[2]] + list(n[3:]))
+    return out
+
+
+def drum_fill(t, bar, steps):
+    """Replace the last four steps of one bar of a drums track with a short roll round the toms (a fill), and put a crash on the next bar's
+    first step when the song goes on. Returns how many hits were put in (0 if the bar is past the end)."""
+    first = bar * 16 + 12
+    if t.kind != "drums" or first + 4 > steps:
+        return 0
+    for row in t.pattern.values():
+        row[first:first + 4] = [0, 0, 0, 0]
+    hits = [("snare", 12, 3), ("tom_hi", 13, 1), ("tom_mid", 14, 1), ("tom_lo", 15, 2)]
+    for pad, at, v in hits:
+        if pad in t.pattern:
+            t.pattern[pad][bar * 16 + at] = v
+    n = len(hits)
+    if "crash" in t.pattern and first + 4 < steps:
+        t.pattern["crash"][first + 4] = 2
+        n += 1
+    return n
+
+
+def fill_every(t, steps, every=4):
+    """A fill at the end of every `every`th bar (the 4th, 8th, ...). Returns the number of fills."""
+    count = 0
+    for bar in range(every - 1, steps // 16, every):
+        count += bool(drum_fill(t, bar, steps))
+    return count
+
+
+def bass_line(src, steps):
+    """A bass line for a melody track: in every bar that has notes, the lowest note of the bar, played low (below the 53rd key), struck on the
+    first and the third beat. Returns notes as [start, pitch, length]."""
+    out = []
+    for bar in range(steps // 16):
+        got = [n for n in src.notes if bar * 16 <= n[0] < bar * 16 + 16]
+        if not got:
+            continue
+        pitch = min(n[1] for n in got)
+        while pitch > 52:
+            pitch -= 12
+        while pitch < 28:
+            pitch += 12
+        out += [[bar * 16, pitch, 6], [bar * 16 + 8, pitch, 6]]
+    return out
+
+
+def make_idea(rng, key, steps):
+    """A new melody idea in a scale (key is (root, 0 major / 1 minor), or None for C major): it mostly moves by a step, sometimes jumps a third,
+    uses short and long notes that start on the beat grid, and ends on the root. Every call with a different random state gives a different tune.
+    Returns notes as [start, pitch, length]."""
+    root, mode = key if key is not None else (0, 0)
+    scale = SCALE_STEPS[mode]
+    base = 60 + root if root < 6 else 48 + root               # keep the tune between about C4 and B5
+
+    def pitch_of(degree):
+        return base + 12 * (degree // 7) + scale[degree % 7]
+
+    degree, at, out = 0, 0, []
+    while at < steps:
+        length = rng.choice([1, 2, 2, 2, 4, 4, 8] if at % 4 == 0 else [1, 1, 2])
+        length = min(length, steps - at)
+        if steps - at <= 4:                                    # the last note: the root, held
+            out.append([at, pitch_of(0), steps - at])
+            break
+        out.append([at, pitch_of(degree), length])
+        degree = max(-2, min(9, degree + rng.choice([-2, -1, -1, 0, 1, 1, 1, 2])))
+        at += length
+    return out
+
+
+def strum_notes(t, spread=0.5):
+    """Make every chord (notes that start together) start a little apart, lowest note first, each later note `spread` steps after the one
+    before; every note still ends where it did. Returns how many notes moved."""
+    by_start = {}
+    for n in t.notes:
+        by_start.setdefault(n[0], []).append(n)
+    moved = 0
+    for start, group in by_start.items():
+        if len(group) < 2:
+            continue
+        for k, n in enumerate(sorted(group, key=lambda x: x[1])):
+            shift = min(k * spread, max(0.0, n[2] - 0.25))
+            if shift > 0:
+                n[0], n[2] = _num(n[0] + shift), _num(n[2] - shift)
+                moved += 1
+    t.notes.sort()
+    return moved
+
+
+def ramp_picked(t, sel, start_velocity, end_velocity):
+    """Give the picked notes a loudness that rises (or falls) steadily from the first to the last. Returns how many notes changed."""
+    got = sorted(picked_notes(t, sel), key=lambda n: n[0])
+    for k, n in enumerate(got):
+        frac = k / (len(got) - 1) if len(got) > 1 else 0.0
+        set_note_velocity(n, round(start_velocity + (end_velocity - start_velocity) * frac))
+    return len(got)
+
+
 def quantize_track(t):
     """Snap every note's start to the nearest grid step (the opposite of humanize)."""
     for n in t.notes:
         n[0] = _num(round(n[0]))
     t.notes.sort()
+
+
+# ---- picking notes, then copy / cut / paste / move them (a pick is a set of (step, pitch) pairs) ----
+
+def picked_notes(t, sel):
+    """The notes of a melody track that are in the pick."""
+    return [n for n in t.notes if (n[0], n[1]) in sel]
+
+
+def pick_where(t, first=None, last=None):
+    """Pick every note, or the ones that start from step `first` up to (not including) step `last`."""
+    return {(n[0], n[1]) for n in t.notes if (first is None or n[0] >= first) and (last is None or n[0] < last)}
+
+
+def copy_notes(t, sel):
+    """What a copy remembers: the picked notes, with their steps counted from the first one."""
+    got = picked_notes(t, sel)
+    if not got:
+        return []
+    start = min(n[0] for n in got)
+    return [[_num(n[0] - start)] + list(n[1:]) for n in got]
+
+
+def paste_notes(t, clip, step, steps):
+    """Put copied notes in at `step`. A note that would start in the same place as one already there replaces it, and notes
+    past the end of the song are left out. Returns the new pick."""
+    new = set()
+    for c in clip:
+        s = _num(step + c[0])
+        if s >= steps:
+            continue
+        t.notes[:] = [n for n in t.notes if not (n[0] == s and n[1] == c[1])]
+        n = [s, c[1], _num(min(c[2], steps - s))] + list(c[3:])
+        t.notes.append(n)
+        new.add((s, c[1]))
+    t.notes.sort()
+    return new
+
+
+def delete_picked(t, sel):
+    """Remove the picked notes. Returns how many went."""
+    before = len(t.notes)
+    t.notes[:] = [n for n in t.notes if (n[0], n[1]) not in sel]
+    return before - len(t.notes)
+
+
+def move_picked(t, sel, dstep, dpitch, steps):
+    """Move the picked notes by whole steps and semitones (all of them or none, if one would leave the song or the keyboard).
+    Returns the new pick."""
+    got = picked_notes(t, sel)
+    for n in got:
+        if not 0 <= n[0] + dstep < steps or not 0 <= n[1] + dpitch <= 127:
+            return set(sel)
+    moved = {(n[0] + dstep, n[1] + dpitch) for n in got}
+    for n in got:
+        n[0], n[1] = _num(n[0] + dstep), n[1] + dpitch
+        n[2] = _num(min(n[2], steps - n[0]))
+    t.notes.sort()
+    return {(_num(a), b) for a, b in moved}
+
+
+def pick_box(t, first_step, last_step, low_pitch, high_pitch):
+    """Pick the notes that touch a box (a rectangle drawn over the roll): steps first..last, pitches low..high."""
+    return {(n[0], n[1]) for n in t.notes
+            if low_pitch <= n[1] <= high_pitch and n[0] < last_step and n[0] + n[2] > first_step}
+
+
+def duplicate_picked(t, sel, steps):
+    """Copy the picked notes right after themselves (rounded up to a whole beat). Returns the new pick, or the old one if there is no room."""
+    got = picked_notes(t, sel)
+    if not got:
+        return set(sel)
+    start = min(n[0] for n in got)
+    span = max(n[0] + n[2] for n in got) - start
+    span = max(4, -(-span // 4) * 4)                       # a whole number of beats, at least one
+    new = paste_notes(t, copy_notes(t, sel), start + span, steps)
+    return new or set(sel)
+
+
+def snap_to_scale(pitch, scale):
+    """The nearest pitch that is in the scale (scale is (root, 0 major or 1 minor)); a pitch already in it stays. Ties go down."""
+    if scale is None:
+        return pitch
+    ok = SCALE_STEPS[scale[1]]
+    for d in (0, -1, 1, -2, 2):
+        if (pitch + d - scale[0]) % 12 in ok:
+            return pitch + d
+    return pitch
 
 
 def note_at(t, step, pitch):
@@ -595,7 +966,77 @@ def render_stereo(p, sr=SR, tail=0.5, stems=None):
     if stems is not None:
         gain = 0.9 / peak if peak > 0 else 1.0
         stems.extend((t, x * gain) for t, x in zip(pool, parts))
-    return out / peak * 0.9 if peak > 0 else out
+    out = out / peak * 0.9 if peak > 0 else out
+    if p.fade:
+        out = out * fade_curve(p, len(out), sr)[:, None]
+    return out
+
+
+def fade_curve(p, n, sr=SR):
+    """Volume (1 down to 0) for each of n samples: the song fades out over its last 1 or 2 bars, and the tail after it is silent."""
+    curve = np.ones(n, np.float32)
+    end = min(n, int(p.seconds * sr))
+    length = min(end, int(p.fade * 16 * p.step_seconds * sr))
+    if length > 0:
+        curve[end - length:end] = np.linspace(1.0, 0.0, length, dtype=np.float32)
+        curve[end:] = 0.0
+    return curve
+
+
+def export_stems(p, folder, sr=SR):
+    """Save every audible track as its own mono WAV file in `folder` (with its effects and volume, at the levels it has in the mix).
+    Returns the list of file paths. Names come from the track names, made safe and never repeated."""
+    import re
+    from . import audio as _audio
+    stems, paths, used = [], [], set()
+    render_stereo(p, sr, stems=stems)
+    for k, (t, x) in enumerate(stems):
+        base = re.sub(r"[^A-Za-z0-9 _-]+", "", t.name).strip() or f"Track {k + 1}"
+        name, n = base, 2
+        while name.lower() in used:
+            name, n = f"{base} {n}", n + 1
+        used.add(name.lower())
+        path = os.path.join(folder, f"{name}.wav")
+        _audio.save_wav(path, x, sr)
+        paths.append(path)
+    return paths
+
+
+def tap_tempo(taps, now):
+    """Tap the tempo: add the time of a tap (seconds) to `taps` and say the beats per minute they suggest, or None while there are too few.
+    A pause of more than two seconds starts over; the last eight taps count."""
+    if taps and now - taps[-1] > 2.0:
+        taps.clear()
+    taps.append(now)
+    del taps[:-8]
+    if len(taps) < 3:
+        return None
+    gaps = [b - a for a, b in zip(taps, taps[1:])]
+    return int(round(max(40, min(300, 60.0 / (sum(gaps) / len(gaps))))))
+
+
+SCALE_STEPS = {0: (0, 2, 4, 5, 7, 9, 11), 1: (0, 2, 3, 5, 7, 8, 10)}      # major and natural minor
+NOTE_NAMES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
+
+
+def guess_key(t):
+    """The most likely key of a melody track from its notes (longer notes count more): (root 0-11, 0 major / 1 minor), or None.
+    A song in C major and one in A minor use the same notes, so the guess can land on the relative key."""
+    if t.kind != "melody" or len(t.notes) < 6:
+        return None
+    from .vocal import _MAJOR, _MINOR
+    hist = np.zeros(12)
+    for n in t.notes:
+        hist[n[1] % 12] += n[2]
+    if hist.std() == 0:
+        return None
+    best = (-2.0, 0, 0)
+    for mode, profile in ((0, _MAJOR), (1, _MINOR)):
+        for key in range(12):
+            r = float(np.corrcoef(hist, np.roll(profile, key))[0, 1])
+            if r > best[0]:
+                best = (r, key, mode)
+    return best[1], best[2]
 
 
 LEVEL_HOP = 0.04      # seconds between meter readings
@@ -765,6 +1206,8 @@ def save_project(p, path):
             d["pan"] = round(float(t.pan), 3)
         if t.auto:
             d["auto"] = clean_auto(t.auto, p.steps)
+        if t.color >= 0:
+            d["color"] = int(t.color)
         if t.kind == "audio" and t.audio is not None:
             d["audio"] = f"audio/{i}.wav"
             blobs[d["audio"]] = _wav_bytes(t.audio)
@@ -776,6 +1219,8 @@ def save_project(p, path):
         doc["lyrics"] = p.lyrics[:MAX_LYRICS]
     if p.sections:
         doc["sections"] = [list(x) for x in p.sections]
+    if p.fade:
+        doc["fade"] = int(p.fade)
     tmp = path + ".tmp"
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("project.json", json.dumps(doc, indent=1))
@@ -789,6 +1234,12 @@ def _clean_track(d, steps):
     t = Track(str(d.get("name", "Track"))[:40], kind, d.get("sound") if instruments.valid(d.get("sound")) else "piano",
               min(1.0, max(0.0, float(d.get("volume", 0.8)))), bool(d.get("mute")), bool(d.get("solo")))
     t.auto = clean_auto(d.get("auto"), steps)
+    try:
+        t.color = int(d.get("color", -1))
+    except (TypeError, ValueError):
+        t.color = -1
+    if not -1 <= t.color < 10:
+        t.color = -1
     try:
         t.pan = min(1.0, max(-1.0, float(d.get("pan", 0.0))))
     except (TypeError, ValueError):
@@ -829,6 +1280,7 @@ def load_project(path):
             p.master = rack.clean_rack(doc.get("master"))
             p.lyrics = str(doc.get("lyrics", ""))[:MAX_LYRICS] if isinstance(doc.get("lyrics", ""), str) else ""
             p.sections = clean_sections(doc.get("sections"), p.bars)
+            p.fade = doc.get("fade") if doc.get("fade") in (1, 2) else 0
             for d in doc.get("tracks", [])[:MAX_TRACKS]:
                 t = _clean_track(d, p.steps)
                 if t.kind == "audio" and d.get("audio") in z.namelist():

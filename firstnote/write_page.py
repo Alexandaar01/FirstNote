@@ -434,7 +434,7 @@ def save_to_studio(app):
             return
     studio_page.stop() if hasattr(studio_page, "stop") and getattr(studio_page, "play_started", None) is not None else None
     app.project, app.project_path, app.project_dirty = p, None, True
-    app.studio_undo, app.studio_selected, app.studio_page_start = [], 0, 0
+    app.studio_undo, app.studio_redo, app.studio_selected, app.studio_page_start = [], [], 0, 0
     app.studio_low, app.studio_view = 48, min(2, p.bars)
     app.show_page("studio")
     app.set_status(f"Your piece is in the Studio: {len(p.tracks)} track{'s' if len(p.tracks) != 1 else ''}, {p.bars} bar{'s' if p.bars != 1 else ''}.")

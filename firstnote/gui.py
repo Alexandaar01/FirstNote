@@ -1571,7 +1571,7 @@ class App:
                         f"{data_dir()}", "small", wraplength=640).pack(anchor="w", pady=(8, 0))
 
         about = self.card(self.main)
-        self.label(about, f"FirstNote Studio {__version__} · Copyright (c) 2026 Jamir Alexander Mack · MIT license", "small", wraplength=640).pack(anchor="w")
+        self.label(about, f"FirstNote Studio {__version__} · Copyright (c) 2026 Jamir Alexander Mack · PolyForm Strict license (no selling, sharing or forks)", "small", wraplength=640).pack(anchor="w")
         self.label(about, "Your music is analysed on this computer and never uploaded. The app only goes online "
                           "when you click Download, Search or Check for updates.", "small", wraplength=640).pack(anchor="w", pady=(4, 0))
 

@@ -20,7 +20,7 @@ An honest summary, written for the end of the first big run (0.7.0 to 0.20.0). T
 
 **Being a trustworthy app**
 - Mac, Windows, Linux and Ubuntu downloads, each built, tested and started on GitHub for every version. Mac was also checked by hand on a real Mac before each public version. Windows was tested on GitHub's Windows computers only.
-- Open source (MIT), open-licence data only, no hidden network use, per-version plain-language notes, a Known issues list by system.
+- Source-available (PolyForm Strict; older releases MIT), open-licence data only, no hidden network use, per-version plain-language notes, a Known issues list by system.
 
 ## What it does not do (yet)
 

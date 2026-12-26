@@ -2359,3 +2359,22 @@ def test_the_bars_of_the_picked_notes_can_be_looped(app):
     app.studio_sel = set()
     page.loop_picked()
     assert len(seen) == 1
+
+
+def test_autosave_and_recent_songs_menu(app, tmp_path):
+    from firstnote import studio
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    assert page.recent_items() == []                      # nothing yet
+    studio.toggle_note(app.project.tracks[0], 0, 60)
+    app.project_dirty = True
+    app.autosave_tick()                                   # the timer's job: copy unsaved work
+    assert studio.autosave_time() is not None
+    items = page.recent_items()
+    assert items and "Recover" in items[-1][0]
+    app._build_menu(app.root, items)                      # a real menu (never shown: pop-up menus wait for a click on Windows)
+    app.project_path = str(tmp_path / "a.firstnote")
+    assert page.save_song()                               # saving makes the autosave unneeded and puts the song in Recent
+    assert studio.autosave_time() is None
+    assert [n for n, _ in page.recent_items()] == ["a.firstnote"]

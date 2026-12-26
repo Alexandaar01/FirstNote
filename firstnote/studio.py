@@ -954,6 +954,29 @@ def audio_reverse(t):
     t.audio = np.ascontiguousarray(np.asarray(t.audio)[::-1])
 
 
+def audio_speed(t, factor):
+    """Play the recording faster (factor above 1) or slower (below 1), like a tape: the pitch changes with the speed. Returns the new length in seconds."""
+    import numpy as np
+    y = np.asarray(t.audio, np.float64)
+    factor = min(max(float(factor), 0.25), 4.0)
+    n = max(1, int(len(y) / factor))
+    if len(y) < 2:
+        return len(y) / SR
+    t.audio = np.interp(np.linspace(0, len(y) - 1, n), np.arange(len(y)), y).astype(np.float32)
+    return n / SR
+
+
+def audio_remove_offset(t):
+    """Take away a steady shift of the whole recording above or below zero (it wastes loudness and makes clicks). Returns the shift that was taken off."""
+    import numpy as np
+    y = np.asarray(t.audio, np.float64)
+    if not len(y):
+        return 0.0
+    shift = float(y.mean())
+    t.audio = (y - shift).astype(np.float32)
+    return shift
+
+
 def audio_fade(t, fade_in=0.05, fade_out=0.15, sr=SR):
     """A short fade at the start and a longer one at the end (stops clicks and abrupt endings)."""
     import numpy as np

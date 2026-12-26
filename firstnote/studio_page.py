@@ -1327,6 +1327,9 @@ class StudioPage:
                       ("Fade in and out", lambda: self.audio_edit(t, "fade")),
                       ("Trim silence at the ends", lambda: self.audio_edit(t, "trim")),
                       ("Reverse", lambda: self.audio_edit(t, "reverse")),
+                      ("Twice as fast (higher)", lambda: self.audio_edit(t, "fast")),
+                      ("Half as fast (lower)", lambda: self.audio_edit(t, "slow")),
+                      ("Remove a steady offset", lambda: self.audio_edit(t, "offset")),
                       ("Louder (+3 dB)", lambda: self.audio_edit(t, "louder")),
                       ("Quieter (-3 dB)", lambda: self.audio_edit(t, "quieter")),
                       ("Repeat to fill the song", lambda: self.audio_edit(t, "loop")),
@@ -1469,6 +1472,12 @@ class StudioPage:
         elif what == "trim":
             cut = studio.audio_trim_silence(t)
             self.app.set_status(f"Trimmed {cut:.1f} seconds of quiet from the ends." if cut > 0.01 else "Nothing quiet enough to trim.")
+        elif what in ("fast", "slow"):
+            secs = studio.audio_speed(t, 2.0 if what == "fast" else 0.5)
+            self.app.set_status(f"The recording is now {secs:.1f} seconds long and sounds an octave {'higher' if what == 'fast' else 'lower'}.")
+        elif what == "offset":
+            shift = studio.audio_remove_offset(t)
+            self.app.set_status("Took a steady shift off the recording." if abs(shift) > 1e-4 else "The recording had no steady shift to take off.")
         elif what in ("louder", "quieter"):
             studio.audio_gain(t, 3 if what == "louder" else -3)
             self.app.set_status("Made the recording 3 dB " + what + ".")

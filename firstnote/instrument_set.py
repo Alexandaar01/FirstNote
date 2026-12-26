@@ -527,6 +527,19 @@ NEW = {
                       presets={"Soft": dict(spectrum=[1, .3, .2]), "Reedy": dict(spectrum=[1, .9, .7, .5, .4, .3]), "Slow vibrato": dict(vibrato=(4.5, 14, 0.0))}),
     "pizzicato_bass": _string("Bass", "Pizzicato bass", 45, 0.9, 0.5, "bass", pick=0.3, excite=3, body_mix=0.7, release=0.1,
                               presets={"Soft": dict(soft=0.7), "Bright": dict(soft=0.3), "Long": dict(ring=1.5)}),
+    # ---- added in 0.41.0
+    "rhodes_bass": _voice("Bass", "Rhodes bass", 33, fm=(1.0, 1.4, 3.0), spectrum="sine", decay=1.4, floor=0.0, attack=0.004, release=0.12,
+                          presets={"Soft": dict(fm=(1.0, 0.6, 2.0)), "Bark": dict(fm=(1.0, 2.2, 4.0)), "Long": dict(decay=0.7)}),
+    "hoover_lead": _voice("Synth leads", "Hoover lead", 81, spectrum="saw", floor=1.0, decay=0.0, attack=0.02, release=0.2, unison=[-22, -9, 0, 9, 22], open=(4, 6, 0.15),
+                          presets={"Soft": dict(attack=0.1), "Tight": dict(unison=[-8, 0, 8]), "Wide": dict(unison=[-30, -14, 0, 14, 30])}),
+    "brass_pad": _voice("Synth pads", "Brass pad", 62, spectrum="saw", floor=1.0, decay=0.0, attack=0.25, release=0.5, unison=[-7, 0, 7], open=(1.6, 3, 0.3),
+                        presets={"Slow": dict(attack=0.5), "Bright": dict(open=(3.2, 5, 0.2)), "Soft": dict(open=(1.1, 2, 0.4))}),
+    "tenor_banjo": _string("Guitars and plucked", "Tenor banjo", 105, 0.9, 0.2, "small", pick=0.12, body_mix=0.8,
+                           presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.08), "Long": dict(ring=1.5)}),
+    "stage_piano": _voice("Keys", "Stage piano", 0, spectrum=[1, .5, .28, .15, .08, .04], stretch=0.0003, decay=1.5, bright=0.4, floor=0.0, attack=0.004, release=0.14,
+                          presets={"Mellow": dict(spectrum=[1, .3, .1]), "Bright": dict(bright=0.7), "Dream": dict(attack=0.05, release=0.5, unison=[-6, 6])}),
+    "breathy_flute": _voice("Woodwinds", "Breathy flute", 73, spectrum=[1, .1, .12, .04], floor=1.0, decay=0.0, attack=0.09, release=0.18, vibrato=(5.0, 8, 0.5), breath=0.09,
+                            presets={"Soft": dict(attack=0.16), "Plain": dict(vibrato=None), "Airy": dict(breath=0.16)}),
 }
 
 # Sound groups, in the order the sound browser shows them.

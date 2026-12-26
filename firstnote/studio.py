@@ -624,6 +624,32 @@ def reverse_notes(t, steps):
     t.notes.sort()
 
 
+def invert_notes(t):
+    """Turn the melody upside down: every pitch moves to the same distance on the other side of the track's middle (its lowest and
+    highest note swap places). Returns how many notes changed pitch."""
+    if not t.notes:
+        return 0
+    mid = (min(n[1] for n in t.notes) + max(n[1] for n in t.notes)) / 2.0
+    changed = 0
+    for n in t.notes:
+        new = int(round(2 * mid - n[1]))
+        changed += new != n[1]
+        n[1] = max(0, min(127, new))
+    t.notes.sort()
+    return changed
+
+
+def audio_fit_to_song(p, t, sr=SR):
+    """Stretch (or squeeze) a recording, keeping its pitch, so it lasts exactly as long as the song. Returns the factor used."""
+    total = p.bars * 16 * p.step_seconds
+    now = len(t.audio) / sr if t.audio is not None else 0.0
+    if now < 0.2 or total <= 0:
+        return 1.0
+    factor = min(max(total / now, 0.25), 4.0)
+    t.audio = stretch_samples(t.audio, factor, sr)
+    return factor
+
+
 def articulate_notes(t, how, steps):
     """Change how connected the notes are. "legato": each note lasts until the next one starts (the last one keeps its length).
     "staccato": each note becomes half as long (never shorter than a quarter of a step)."""
@@ -963,6 +989,68 @@ def audio_speed(t, factor):
     if len(y) < 2:
         return len(y) / SR
     t.audio = np.interp(np.linspace(0, len(y) - 1, n), np.arange(len(y)), y).astype(np.float32)
+    return n / SR
+
+
+def stretch_samples(y, factor, sr=SR):
+    """Change the length of a sound by `factor` (2.0 = twice as long) WITHOUT changing its pitch.
+
+    Overlap-add: short windows are taken from the sound at a steady pace and laid down again at another pace; each window is slid a few
+    milliseconds to where it lines up best with what is already there (so waves join without a click). Simple, offline and good enough for
+    speech and single instruments."""
+    import numpy as np
+    y = np.asarray(y, np.float64)
+    factor = min(max(float(factor), 0.25), 4.0)
+    win = int(0.04 * sr)
+    if len(y) < win * 4 or abs(factor - 1.0) < 1e-3:
+        return y.astype(np.float32) if abs(factor - 1.0) < 1e-3 else np.interp(np.linspace(0, len(y) - 1, max(1, int(len(y) * factor))), np.arange(len(y)), y).astype(np.float32)
+    hop_out = win // 2
+    hop_in = hop_out / factor
+    seek = int(0.01 * sr)
+    window = np.hanning(win)
+    n_out = int(len(y) * factor)
+    out = np.zeros(n_out + 2 * win)
+    norm = np.zeros(n_out + 2 * win)
+    pos_out, k, prev = 0, 0, None
+    while pos_out + win < n_out + win and k < 100000:
+        centre = int(k * hop_in)
+        best = centre
+        if prev is not None and centre + win + seek < len(y):
+            ref = y[prev + hop_out:prev + hop_out + win] if prev + hop_out + win <= len(y) else None
+            if ref is not None and len(ref) == win:
+                lo, hi = max(0, centre - seek), min(len(y) - win, centre + seek)
+                if hi > lo:
+                    starts = np.arange(lo, hi, 4)
+                    scores = [float(np.dot(y[st:st + win:4], ref[::4])) for st in starts]
+                    best = int(starts[int(np.argmax(scores))])
+        seg = y[best:best + win]
+        if len(seg) < win:
+            break
+        out[pos_out:pos_out + win] += seg * window
+        norm[pos_out:pos_out + win] += window
+        prev = best
+        pos_out += hop_out
+        k += 1
+    norm[norm < 1e-3] = 1.0
+    return (out / norm)[:n_out].astype(np.float32)
+
+
+def audio_time_stretch(t, factor):
+    """Make a recording `factor` times as long, keeping its pitch. Returns the new length in seconds."""
+    t.audio = stretch_samples(t.audio, factor)
+    return len(t.audio) / SR
+
+
+def audio_pitch_shift(t, semitones):
+    """Move a recording's pitch up or down by whole or part semitones, keeping its length."""
+    import numpy as np
+    y = np.asarray(t.audio, np.float64)
+    if not len(y) or abs(semitones) < 1e-6:
+        return len(y) / SR
+    ratio = 2.0 ** (semitones / 12.0)
+    stretched = stretch_samples(y, ratio)                       # longer by `ratio` at the same pitch...
+    n = len(y)
+    t.audio = np.interp(np.linspace(0, len(stretched) - 1, n), np.arange(len(stretched)), stretched).astype(np.float32)   # ...played back faster, so higher
     return n / SR
 
 

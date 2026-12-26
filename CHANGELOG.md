@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.41.0: recordings keep their pitch when stretched, Sky look
+
+Recordings can be made longer or shorter without changing their pitch, moved up or down a semitone without changing their length, and fitted to the length of the song. A melody can be turned upside down. A new Sky look, a slightly warmer bottom-right corner on the icon, 6 instruments and 60 presets (244 and 1,821 in all); the accuracy test now has 61 kinds of change (2,860 of 2,928 found, 0 of 90 false alarms, 2 of 200 in the 3,000-song library). Checked before release: automated tests, the accuracy tests, the random-click test, the self-check, and the app was started on GitHub's Mac, Windows, Linux and Ubuntu computers; Windows was tested on GitHub's Windows computers only, not on a personal PC.
+
 ## 0.40.0: automatic saving, Recent songs, audio speed tools
 
 Your song is copied to a safe place every 45 seconds while it has unsaved changes, and a new Recent button in the Studio lists your last songs and offers to recover unsaved work after a crash. Recordings get "twice as fast", "half as fast" and "remove a steady offset". A saved licence key is now covered by a test so it survives new versions and new copies. A thin coloured light on the icon's left edge, 6 instruments and 60 presets (238 and 1,761 in all); the accuracy test now has 58 kinds of change (2,716 of 2,784 found, 0 of 90 false alarms, 2 of 200 in the 3,000-song library). Checked before release: automated tests, the accuracy tests, the random-click test, the self-check, and the app was started on GitHub's Mac, Windows, Linux and Ubuntu computers; Windows was tested on GitHub's Windows computers only, not on a personal PC.

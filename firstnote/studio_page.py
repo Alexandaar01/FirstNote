@@ -53,7 +53,7 @@ def clean_menu(items):
 
 
 # The roll's right-click menu has many whole-track tools; on a short screen it ran off the bottom. These are folded into sub-menus.
-MENU_GROUPS = (("Move all the notes", ("Move all notes", "Keep notes in the scale")),
+MENU_GROUPS = (("Move all the notes", ("Move all notes", "Keep notes in the scale", "Turn the tune upside down")),
                ("Timing and feel", ("Humanize", "Quantize", "Join notes that touch", "Play the notes backwards", "Make the notes flow", "Make the notes short")),
                ("Loudness of all the notes", ("Accent the beats", "Vary the loudness", "Give every note the same loudness")),
                ("Repeat, double and cut", ("Repeat the picked", "Add the picked", "Cut the picked", "Loop the bars", "Echo the picked", "Make the picked notes twice", "Make the picked notes half", "Take the notes out of bar")),
@@ -1327,8 +1327,14 @@ class StudioPage:
                       ("Fade in and out", lambda: self.audio_edit(t, "fade")),
                       ("Trim silence at the ends", lambda: self.audio_edit(t, "trim")),
                       ("Reverse", lambda: self.audio_edit(t, "reverse")),
-                      ("Twice as fast (higher)", lambda: self.audio_edit(t, "fast")),
-                      ("Half as fast (lower)", lambda: self.audio_edit(t, "slow")),
+                      ("Fit to the song (same pitch, stretched to the song's length)", lambda: self.audio_edit(t, "fit")),
+                      ("Speed and pitch", [("Slower, same pitch (25% longer)", lambda: self.audio_edit(t, "stretch_long")),
+                                           ("Faster, same pitch (20% shorter)", lambda: self.audio_edit(t, "stretch_short")),
+                                           ("Pitch up a semitone", lambda: self.audio_edit(t, "pitch_up")),
+                                           ("Pitch down a semitone", lambda: self.audio_edit(t, "pitch_down")),
+                                           None,
+                                           ("Twice as fast (higher, like a tape)", lambda: self.audio_edit(t, "fast")),
+                                           ("Half as fast (lower, like a tape)", lambda: self.audio_edit(t, "slow"))]),
                       ("Remove a steady offset", lambda: self.audio_edit(t, "offset")),
                       ("Louder (+3 dB)", lambda: self.audio_edit(t, "louder")),
                       ("Quieter (-3 dB)", lambda: self.audio_edit(t, "quieter")),
@@ -1400,6 +1406,7 @@ class StudioPage:
                       ("Quantize (snap to the grid)", lambda: self.track_notes(t, "quantize")),
                       ("Join notes that touch (same note, one right after another)", lambda: self.track_notes(t, "join")),
                       ("Play the notes backwards", lambda: self.track_notes(t, "reverse")),
+                      ("Turn the tune upside down (high becomes low)", lambda: self.track_notes(t, "invert")),
                       ("Make the notes flow (each lasts until the next)", lambda: self.track_notes(t, "legato")),
                       ("Make the notes short and detached", lambda: self.track_notes(t, "staccato")),
                       ("Accent the beats (louder on the beat, softer between)", lambda: self.track_notes(t, "accent")),
@@ -1475,6 +1482,15 @@ class StudioPage:
         elif what in ("fast", "slow"):
             secs = studio.audio_speed(t, 2.0 if what == "fast" else 0.5)
             self.app.set_status(f"The recording is now {secs:.1f} seconds long and sounds an octave {'higher' if what == 'fast' else 'lower'}.")
+        elif what in ("stretch_long", "stretch_short"):
+            secs = studio.audio_time_stretch(t, 1.25 if what == "stretch_long" else 0.8)
+            self.app.set_status(f"The recording is now {secs:.1f} seconds long and still the same pitch.")
+        elif what in ("pitch_up", "pitch_down"):
+            studio.audio_pitch_shift(t, 1 if what == "pitch_up" else -1)
+            self.app.set_status("Moved the recording a semitone " + ("up" if what == "pitch_up" else "down") + ". It is the same length.")
+        elif what == "fit":
+            f = studio.audio_fit_to_song(self.p, t)
+            self.app.set_status("The recording already lasts as long as the song." if abs(f - 1) < 0.01 else f"Stretched the recording to the song's length ({f:.2f} times as long), same pitch.")
         elif what == "offset":
             shift = studio.audio_remove_offset(t)
             self.app.set_status("Took a steady shift off the recording." if abs(shift) > 1e-4 else "The recording had no steady shift to take off.")
@@ -1618,6 +1634,9 @@ class StudioPage:
             self.app.set_status(f"Turned {n} chord{'s' if n != 1 else ''} into arpeggios." if n else "There are no chords (three or more notes at the same moment) to turn into arpeggios.")
         elif what == "reverse":
             studio.reverse_notes(t, self.p.steps)
+        elif what == "invert":
+            n = studio.invert_notes(t)
+            self.app.set_status(f"Turned the tune upside down ({n} notes changed pitch)." if n else "The notes are all the same pitch, so there is nothing to turn.")
         elif what in ("legato", "staccato"):
             studio.articulate_notes(t, what, self.p.steps)
         elif what == "scale":

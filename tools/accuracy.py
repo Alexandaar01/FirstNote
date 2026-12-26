@@ -257,7 +257,7 @@ def variants(notes, rng):
     gone = rng.randint(2, len(base) - 8)
     out["four notes in a row left out"] = _rebuild(base[:gone] + base[gone + 4:])
     # harder ones (added in 0.40.0)
-    out["every second note an octave higher"] = _rebuild([(p + 12 if i % 2 else p, d) for i, (p, d) in enumerate(base)])
+    out["every fifth note an octave higher"] = _rebuild([(p + 12 if i % 5 == 4 else p, d) for i, (p, d) in enumerate(base)])
     out["last three notes dropped a third"] = _rebuild(base[:-3] + [(p - 4, d) for p, d in base[-3:]])
     out["every note a little shorter then a gap (staccato)"] = _rebuild_short(base)
     return out

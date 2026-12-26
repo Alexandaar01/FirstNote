@@ -706,3 +706,32 @@ def test_upside_down_swaps_high_and_low_and_fit_matches_the_song():
     rec = studio.Track("R", "audio", audio=(0.3 * np.sin(np.arange(sr * 2) * 0.05)).astype(np.float32))
     f = studio.audio_fit_to_song(p, rec)
     assert abs(len(rec.audio) / sr - p.bars * 16 * p.step_seconds) < 0.1 and f > 0
+
+
+def test_shorten_gaps_and_noise_gate():
+    import numpy as np
+    sr = studio.SR
+    x = np.arange(sr) / sr
+    tone = (0.4 * np.sin(2 * np.pi * 330 * x)).astype(np.float32)
+    hiss = (np.random.RandomState(1).randn(sr * 2) * 0.002).astype(np.float32)           # a steady hiss, far under the tone
+    y = np.concatenate([tone, hiss, tone])
+    t = studio.Track("R", "audio", audio=y.copy())
+    cut = studio.audio_shorten_gaps(t)
+    assert 1.0 < cut < 2.0 and abs((len(y) - len(t.audio)) / sr - cut) < 1e-6          # two seconds of pause became about a quarter
+    assert np.abs(t.audio[:sr // 2]).max() > 0.3                                       # the sound itself is untouched
+    t = studio.Track("R", "audio", audio=y.copy())
+    share = studio.audio_gate(t)
+    assert 0.3 < share < 0.6 and np.abs(t.audio[sr + sr // 2:sr + sr + sr // 2]).max() < 1e-4 and len(t.audio) == len(y)
+    assert np.abs(t.audio[:sr]).max() > 0.3
+    short = studio.Track("S", "audio", audio=np.zeros(100, np.float32))
+    assert studio.audio_shorten_gaps(short) == 0.0 and studio.audio_gate(studio.Track("E", "audio", audio=np.zeros(0, np.float32))) == 0.0
+
+
+def test_sliding_the_tune_wraps_round_and_keeps_every_note():
+    t = studio.Track("M", "melody", notes=[[0, 60, 2], [8, 62, 1], [30, 64, 4]])
+    studio.rotate_notes(t, 4, 32)
+    assert sorted(n[0] for n in t.notes) == [2, 4, 12] and len(t.notes) == 3
+    assert all(n[0] + n[2] <= 32 for n in t.notes)                      # a note never runs past the end of the song
+    studio.rotate_notes(t, -4, 32)
+    assert sorted(n[0] for n in t.notes) == [0, 8, 30]
+    studio.rotate_notes(studio.Track("E", "melody", notes=[]), 4, 32)

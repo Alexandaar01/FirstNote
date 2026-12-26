@@ -1090,6 +1090,48 @@ def audio_trim_silence(t, threshold_db=-50.0, sr=SR):
     return (len(y) - (hi - lo)) / sr
 
 
+def _quiet_mask(y, threshold_db, sr, window=0.02):
+    """True for every sample that sits in a stretch whose loudness (over `window` seconds) is under the threshold."""
+    import numpy as np
+    w = max(1, int(window * sr))
+    power = np.convolve(np.asarray(y, np.float64) ** 2, np.ones(w) / w, mode="same")
+    return power < 10 ** (threshold_db / 10)
+
+
+def audio_shorten_gaps(t, threshold_db=-45.0, longest=0.6, keep=0.25, sr=SR):
+    """Make every long quiet stretch in the middle of a recording shorter (a pause longer than `longest` seconds is cut down to
+    `keep` seconds). Returns how many seconds were removed."""
+    import numpy as np
+    y = np.asarray(t.audio, np.float64)
+    if len(y) < sr:
+        return 0.0
+    quiet = _quiet_mask(y, threshold_db, sr)
+    edges = np.flatnonzero(np.diff(np.concatenate(([0], quiet.astype(np.int8), [0]))))
+    cut = np.zeros(len(y), bool)
+    for a, b in zip(edges[::2], edges[1::2]):
+        if a > 0 and b < len(y) and (b - a) > longest * sr:        # only pauses between sounds, never the start or the end
+            fade = int(keep * sr / 2)
+            cut[a + fade:b - fade] = True
+    if not cut.any():
+        return 0.0
+    t.audio = y[~cut].astype(np.float32)
+    return int(cut.sum()) / sr
+
+
+def audio_gate(t, threshold_db=-45.0, sr=SR):
+    """A noise gate: stretches quieter than the threshold are faded to silence (and back up when the sound returns), which hides a
+    steady hiss between phrases. Returns the share of the recording that was silenced (0 to 1)."""
+    import numpy as np
+    y = np.asarray(t.audio, np.float64)
+    if not len(y):
+        return 0.0
+    quiet = _quiet_mask(y, threshold_db, sr)
+    ramp = max(1, int(0.015 * sr))
+    gain = np.convolve(np.where(quiet, 0.0, 1.0), np.ones(ramp) / ramp, mode="same")     # soft edges, so the gate never clicks
+    t.audio = (y * np.clip(gain, 0.0, 1.0)).astype(np.float32)
+    return float(quiet.mean())
+
+
 def copy_rack(r):
     return [{"type": e["type"], "on": e["on"], "p": dict(e["p"])} for e in r]
 

@@ -706,3 +706,22 @@ def test_upside_down_swaps_high_and_low_and_fit_matches_the_song():
     rec = studio.Track("R", "audio", audio=(0.3 * np.sin(np.arange(sr * 2) * 0.05)).astype(np.float32))
     f = studio.audio_fit_to_song(p, rec)
     assert abs(len(rec.audio) / sr - p.bars * 16 * p.step_seconds) < 0.1 and f > 0
+
+
+def test_shorten_gaps_and_noise_gate():
+    import numpy as np
+    sr = studio.SR
+    x = np.arange(sr) / sr
+    tone = (0.4 * np.sin(2 * np.pi * 330 * x)).astype(np.float32)
+    hiss = (np.random.RandomState(1).randn(sr * 2) * 0.002).astype(np.float32)           # a steady hiss, far under the tone
+    y = np.concatenate([tone, hiss, tone])
+    t = studio.Track("R", "audio", audio=y.copy())
+    cut = studio.audio_shorten_gaps(t)
+    assert 1.0 < cut < 2.0 and abs((len(y) - len(t.audio)) / sr - cut) < 1e-6          # two seconds of pause became about a quarter
+    assert np.abs(t.audio[:sr // 2]).max() > 0.3                                       # the sound itself is untouched
+    t = studio.Track("R", "audio", audio=y.copy())
+    share = studio.audio_gate(t)
+    assert 0.3 < share < 0.6 and np.abs(t.audio[sr + sr // 2:sr + sr + sr // 2]).max() < 1e-4 and len(t.audio) == len(y)
+    assert np.abs(t.audio[:sr]).max() > 0.3
+    short = studio.Track("S", "audio", audio=np.zeros(100, np.float32))
+    assert studio.audio_shorten_gaps(short) == 0.0 and studio.audio_gate(studio.Track("E", "audio", audio=np.zeros(0, np.float32))) == 0.0

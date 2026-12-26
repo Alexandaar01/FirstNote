@@ -1326,6 +1326,8 @@ class StudioPage:
                       ("Normalize (make it as loud as it can be)", lambda: self.audio_edit(t, "normalize")),
                       ("Fade in and out", lambda: self.audio_edit(t, "fade")),
                       ("Trim silence at the ends", lambda: self.audio_edit(t, "trim")),
+                      ("Shorten long pauses", lambda: self.audio_edit(t, "gaps")),
+                      ("Silence the quiet bits (noise gate)", lambda: self.audio_edit(t, "gate")),
                       ("Reverse", lambda: self.audio_edit(t, "reverse")),
                       ("Fit to the song (same pitch, stretched to the song's length)", lambda: self.audio_edit(t, "fit")),
                       ("Speed and pitch", [("Slower, same pitch (25% longer)", lambda: self.audio_edit(t, "stretch_long")),
@@ -1491,6 +1493,12 @@ class StudioPage:
         elif what == "fit":
             f = studio.audio_fit_to_song(self.p, t)
             self.app.set_status("The recording already lasts as long as the song." if abs(f - 1) < 0.01 else f"Stretched the recording to the song's length ({f:.2f} times as long), same pitch.")
+        elif what == "gaps":
+            cut = studio.audio_shorten_gaps(t)
+            self.app.set_status(f"Cut {cut:.1f} seconds out of the long pauses." if cut > 0.01 else "There are no long pauses to shorten.")
+        elif what == "gate":
+            share = studio.audio_gate(t)
+            self.app.set_status(f"Silenced the quiet bits ({share * 100:.0f}% of the recording)." if share > 0.001 else "Nothing was quiet enough to silence.")
         elif what == "offset":
             shift = studio.audio_remove_offset(t)
             self.app.set_status("Took a steady shift off the recording." if abs(shift) > 1e-4 else "The recording had no steady shift to take off.")

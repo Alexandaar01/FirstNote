@@ -311,6 +311,13 @@ DRUM_PRESETS = {
     "Bossa nova": {"kick": "x..x..x...x..x..", "rim": "x..x..x...x..x..", "hat": "x.x.x.x.x.x.x.x."},
     "Soft ballad": {"kick": "x.......x.x.....", "snare": "........x.......", "hat": "x...x...x...x...", "shaker": "x.x.x.x.x.x.x.x."},
     "Afrobeat": {"kick": "x.....x...x.....", "snare": "....x..x.x..x...", "hat": "xxxxxxxxxxxxxxxx", "cowbell": "x..x..x...x.x..."},
+    # ---- added in 0.36.0
+    "Shuffle": {"kick": "x.....x...x.....", "snare": "....x.......x...", "hat": "x.xx.xx.xx.xx.xx"},
+    "Garage": {"kick": "x.......x..x....", "snare": "....x.......x...", "hat": "x.x.x.x.x.x.x.x.", "openhat": "..x.......x....."},
+    "Punk": {"kick": "x.x.x.x.x.x.x.x.", "snare": "....x.......x...", "hat": "xxxxxxxxxxxxxxxx", "crash": "x..............."},
+    "Motown": {"kick": "x.....x.x.......", "snare": "....x.......x...", "shaker": "x.x.x.x.x.x.x.x.", "hat": "x.x.x.x.x.x.x.x."},
+    "Second line": {"kick": "x..x..x.x.x.....", "snare": "..x.x.x.xx.x..x.", "hat": "x.x.x.x.x.x.x.x."},
+    "Samba": {"kick": "x..x..x.x..x..x.", "snare": "..o.x.o...o.x.o.", "hat": "x.x.x.x.x.x.x.x.", "cowbell": "x..x..x...x.x..."},
 }
 _STEP_CHAR = {"x": 1, "X": 2, "o": 3}
 
@@ -406,6 +413,42 @@ def humanize_notes(t, amount=0.2, seed=None, steps=None):
 CHORDS = {"major": (0, 4, 7), "minor": (0, 3, 7), "7th": (0, 4, 7, 10), "major 7th": (0, 4, 7, 11), "sus4": (0, 5, 7)}
 
 
+# Shapes the chord namer knows: name -> the semitones above the root (the bass note does not matter, so inversions are found too).
+CHORD_SHAPES = {"major": (0, 4, 7), "minor": (0, 3, 7), "7th": (0, 4, 7, 10), "major 7th": (0, 4, 7, 11), "minor 7th": (0, 3, 7, 10),
+                "sus4": (0, 5, 7), "sus2": (0, 2, 7), "diminished": (0, 3, 6), "augmented": (0, 4, 8), "6th": (0, 4, 7, 9), "minor 6th": (0, 3, 7, 9)}
+
+
+def chord_name(pitches):
+    """The name of the chord that some pitches make, like 'C major' or 'A minor 7th', or None when they are not a chord the app knows
+    (needs three different notes; octaves and the order of the notes do not matter)."""
+    classes = sorted({p % 12 for p in pitches})
+    if len(classes) < 3:
+        return None
+    best = None
+    for root in classes:
+        shape = tuple(sorted((c - root) % 12 for c in classes))
+        for name, intervals in CHORD_SHAPES.items():
+            if shape == intervals:
+                score = (len(intervals), root == min(pitches) % 12)       # prefer the reading whose root is the lowest note
+                if best is None or score[1] > best[0][1]:
+                    best = (score, f"{NOTE_NAMES[root]} {name}")
+    return best[1] if best else None
+
+
+def song_facts(p):
+    """One plain sentence about the song: length in bars and seconds, tempo, tracks, notes and the best guess of the key."""
+    seconds = p.steps * 60.0 / p.bpm / 4
+    melody = [t for t in p.tracks if t.kind == "melody"]
+    notes = sum(len(t.notes) for t in melody)
+    hits = sum(1 for t in p.tracks if t.kind == "drums" for row in t.pattern.values() for v in row if v)
+    text = f"{p.bars} bar{'s' if p.bars != 1 else ''} at {p.bpm:g} beats a minute is {seconds:.0f} seconds; {len(p.tracks)} tracks, {notes} notes, {hits} drum hits"
+    busiest = max(melody, key=lambda t: len(t.notes), default=None)
+    guess = guess_key(busiest) if busiest is not None and busiest.notes else None
+    if guess:
+        text += f"; the key looks like {NOTE_NAMES[guess[0]]} {'minor' if guess[1] else 'major'} (best guess)"
+    return text + "."
+
+
 def add_chord(t, step, root, kind="major", length=4, steps=None):
     """Put a chord on a melody track: notes starting together at `step` on top of the `root` pitch. Notes that would land on a note that is
     already there (or past the end of the song) are skipped. Returns how many notes were added."""
@@ -422,8 +465,9 @@ def add_chord(t, step, root, kind="major", length=4, steps=None):
     return added
 
 
-def arpeggiate(t, steps):
-    """Turn each chord (three or more notes that start together) into an arpeggio: its notes one after another, low to high, filling the chord's length.
+def arpeggiate(t, steps, style="up"):
+    """Turn each chord (three or more notes that start together) into an arpeggio: its notes one after another, filling the chord's length.
+    style is "up" (low to high), "down" (high to low) or "updown" (up, then back down without playing the top and bottom twice).
     Returns how many chords were changed."""
     groups = {}
     for n in t.notes:
@@ -433,12 +477,50 @@ def arpeggiate(t, steps):
         if len(g) < 3:
             continue
         g.sort(key=lambda n: n[1])
-        each = max(0.25, g[0][2] / len(g))
-        for k, n in enumerate(g):
+        length = g[0][2]
+        order = list(g)
+        if style == "down":
+            order.reverse()
+        elif style == "updown":
+            order = g + g[-2:0:-1]
+        each = max(0.25, length / len(order))
+        for k, n in enumerate(order):
+            if n in g and any(n is m for m in order[:k]):                  # a note that comes round again is a copy
+                n = list(n)
+                t.notes.append(n)
             n[0] = _num(min(steps - 0.25, start + k * each))
             n[2] = _num(each)
         changed += 1
     t.notes.sort()
+    return changed
+
+
+def echo_picked(t, sel, steps, times=2, gap=2):
+    """After each picked note, add `times` softer copies `gap` steps apart (like an echo). Returns how many notes were added."""
+    added = 0
+    have = {(n[0], n[1]) for n in t.notes}
+    for n in list(picked_notes(t, sel)):
+        spacing = max(gap, n[2])
+        for k in range(1, times + 1):
+            at = _num(n[0] + k * spacing)
+            if at >= steps or (at, n[1]) in have:
+                continue
+            t.notes.append([at, n[1], _num(n[2]), max(10, int(note_velocity(n) * 0.6 ** k))])
+            have.add((at, n[1]))
+            added += 1
+    t.notes.sort()
+    return added
+
+
+def stretch_picked(t, sel, factor, steps):
+    """Make the picked notes longer (factor above 1) or shorter (below 1), at least a quarter step and never past the end of the song.
+    Returns how many notes changed."""
+    changed = 0
+    for n in picked_notes(t, sel):
+        new = _num(max(0.25, min(n[2] * factor, steps - n[0])))
+        if new != n[2]:
+            n[2] = new
+            changed += 1
     return changed
 
 
@@ -473,6 +555,66 @@ def ghost_hits(t, seed=None, chance=0.2):
             row[k] = 3
             added += 1
     return added
+
+
+def busier_beat(t, seed=None):
+    """Make a drum beat busier: quiet hi-hat hits in every empty step of the hi-hat row, and one extra soft kick on an off-beat before each snare.
+    Returns how many hits were added."""
+    import random
+    rng = random.Random(seed)
+    added = 0
+    hat = t.pattern.get("hat")
+    if hat:
+        for k in range(len(hat)):
+            if hat[k] == 0:
+                hat[k] = 3
+                added += 1
+    kick, snare = t.pattern.get("kick"), t.pattern.get("snare")
+    if kick and snare:
+        for k in range(2, len(snare)):
+            if snare[k] and kick[k - 2] == 0 and rng.random() < 0.5:
+                kick[k - 2] = 3
+                added += 1
+    return added
+
+
+def sparser_beat(t):
+    """Make a drum beat sparser: take out all the quiet (ghost) hits and every second hi-hat hit that is not on the beat. Returns how many were removed."""
+    removed = 0
+    for row in t.pattern.values():
+        for k, v in enumerate(row):
+            if v == 3:
+                row[k] = 0
+                removed += 1
+    hat = t.pattern.get("hat")
+    if hat:
+        for k in range(len(hat)):
+            if hat[k] and k % 4 in (1, 3):
+                hat[k] = 0
+                removed += 1
+    return removed
+
+
+def join_touching(t):
+    """Join notes of the same pitch where one ends exactly where the next begins into one longer note (the first one's loudness stays).
+    Returns how many notes were joined into another."""
+    joined = 0
+    by_pitch = {}
+    for n in sorted(t.notes, key=lambda n: (n[1], n[0])):
+        by_pitch.setdefault(n[1], []).append(n)
+    keep = []
+    for notes in by_pitch.values():
+        cur = notes[0]
+        keep.append(cur)
+        for n in notes[1:]:
+            if abs(cur[0] + cur[2] - n[0]) < 1e-6:
+                cur[2] = _num(cur[2] + n[2])
+                joined += 1
+            else:
+                cur = n
+                keep.append(cur)
+    t.notes[:] = sorted(keep)
+    return joined
 
 
 def reverse_notes(t, steps):
@@ -695,6 +837,50 @@ def duplicate_picked(t, sel, steps):
     return new or set(sel)
 
 
+def double_octave(t, sel, shift):
+    """Add a copy of every picked note `shift` semitones away (12 = an octave above, -12 = below), skipping places that are off the keyboard
+    or already hold a note. Returns the pick (the old notes and the new ones) and how many were added."""
+    new, added = set(sel), 0
+    have = {(n[0], n[1]) for n in t.notes}
+    for n in picked_notes(t, sel):
+        pitch = n[1] + shift
+        if 0 <= pitch <= 127 and (n[0], pitch) not in have:
+            t.notes.append([n[0], pitch] + list(n[2:]))
+            have.add((n[0], pitch))
+            new.add((n[0], pitch))
+            added += 1
+    t.notes.sort()
+    return new, added
+
+
+def split_picked(t, sel):
+    """Cut every picked note of two steps or more into two notes of half the length (a long note becomes a repeated one).
+    Returns the new pick and how many notes were cut."""
+    new, cut = set(), 0
+    for n in picked_notes(t, sel):
+        if n[2] >= 2:
+            half = _num(n[2] / 2)
+            t.notes.append([_num(n[0] + half), n[1], half] + list(n[3:]))
+            n[2] = half
+            new.add((_num(n[0] + half), n[1]))
+            cut += 1
+        new.add((n[0], n[1]))
+    t.notes.sort()
+    return new, cut
+
+
+def clear_bar(t, bar):
+    """Take out the notes that start in one bar (16 steps) of a melody track. Returns how many."""
+    before = len(t.notes)
+    t.notes[:] = [n for n in t.notes if not bar * 16 <= n[0] < bar * 16 + 16]
+    return before - len(t.notes)
+
+
+def note_label(pitch):
+    """A pitch as a name with its octave, like C4 for middle C."""
+    return f"{NOTE_NAMES[pitch % 12]}{pitch // 12 - 1}"
+
+
 def snap_to_scale(pitch, scale):
     """The nearest pitch that is in the scale (scale is (root, 0 major or 1 minor)); a pitch already in it stays. Ties go down."""
     if scale is None:
@@ -766,6 +952,29 @@ def audio_loop(p, t, sr=SR):
 def audio_reverse(t):
     import numpy as np
     t.audio = np.ascontiguousarray(np.asarray(t.audio)[::-1])
+
+
+def audio_speed(t, factor):
+    """Play the recording faster (factor above 1) or slower (below 1), like a tape: the pitch changes with the speed. Returns the new length in seconds."""
+    import numpy as np
+    y = np.asarray(t.audio, np.float64)
+    factor = min(max(float(factor), 0.25), 4.0)
+    n = max(1, int(len(y) / factor))
+    if len(y) < 2:
+        return len(y) / SR
+    t.audio = np.interp(np.linspace(0, len(y) - 1, n), np.arange(len(y)), y).astype(np.float32)
+    return n / SR
+
+
+def audio_remove_offset(t):
+    """Take away a steady shift of the whole recording above or below zero (it wastes loudness and makes clicks). Returns the shift that was taken off."""
+    import numpy as np
+    y = np.asarray(t.audio, np.float64)
+    if not len(y):
+        return 0.0
+    shift = float(y.mean())
+    t.audio = (y - shift).astype(np.float32)
+    return shift
 
 
 def audio_fade(t, fade_in=0.05, fade_out=0.15, sr=SR):
@@ -1190,6 +1399,36 @@ def _wav_bytes(samples):
         w.setframerate(SR)
         w.writeframes((np.clip(samples, -1, 1) * 32767).astype("<i2").tobytes())
     return buf.getvalue()
+
+
+def autosave_path():
+    """Where the song that is being worked on is copied every so often, so a crash or a power cut does not lose it."""
+    from .library import data_dir
+    return os.path.join(data_dir(), "studio-autosave" + EXTENSION)
+
+
+def write_autosave(p):
+    """Save a copy of the song to the autosave file. Returns True when it was written (a problem with the disk is never worth an error)."""
+    try:
+        save_project(p, autosave_path())
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def autosave_time():
+    """When the autosave file was written (seconds since 1970), or None when there is none."""
+    try:
+        return os.path.getmtime(autosave_path())
+    except OSError:
+        return None
+
+
+def clear_autosave():
+    try:
+        os.remove(autosave_path())
+    except OSError:
+        pass
 
 
 def save_project(p, path):

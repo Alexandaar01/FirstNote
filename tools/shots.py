@@ -218,15 +218,15 @@ shot("record", root)
 # the Learn page after a few answers
 from firstnote import learn  # noqa: E402
 for ok in (True, True, True, False, True, True, True, True, False, True, True, True):
-    learn.record_answer(app.prefs, "interval", 2, ok)
-app.prefs["learn_kind"], app.prefs["learn_level"] = "interval", 2
+    learn.record_answer(app.prefs, "scale", 2, ok)
+app.prefs["learn_kind"], app.prefs["learn_level"] = "scale", 2
 app.show_page("learn")
 end = time.time() + 0.6
 while time.time() < end:
     root.update()
     time.sleep(0.02)
 v = app.learn_view
-v.answer(v.q["choices"][-1])
+v.show_cheat_sheet()
 root.update()
 shot("learn", root)
 app.prefs["learn"] = {}
@@ -272,7 +272,7 @@ shot("names", root)
 del app.studio_row_h
 
 # the Dusk and Sand looks (0.29.0 and 0.30.0)
-for look in ("dusk", "sand", "ocean"):
+for look in ("dusk", "sand", "ocean", "rose", "contrast", "mint"):
     app.set_theme(look)
     app.studio_selected = 0
     app.show_page("studio")
@@ -297,4 +297,41 @@ while time.time() < end:
     root.update()
     time.sleep(0.02)
 shot("scale", root)
+
+# a picked chord is named above the sound name (0.37.0)
+app.set_theme("dark")
+t0.notes = []
+for k, pitch in enumerate((60, 64, 67)):
+    studio.toggle_note(t0, 0, pitch, 4)
+studio.toggle_note(t0, 6, 62, 2)
+studio.add_track(app.project, "melody", name="Strings 2") if sum(1 for x in app.project.tracks if x.kind == "melody") < 3 else None
+app.studio_ghost = True
+app.studio_sel = {(0, 60), (0, 64), (0, 67)}
+app.studio_scale = None
+app.studio_low = 48
+app.show_page("studio")
+end = time.time() + 0.8
+while time.time() < end:
+    root.update()
+    time.sleep(0.02)
+app.studio.draw()
+shot("chord", root)
+app.studio_sel = set()
+
+# the logo on the Studio page, zoomed in 4 times, so every release's notes can show it is sharp (Alex saw a pixelated one in 0.13.1 to 0.33.0)
+app.set_theme("dark")
+app.show_page("studio")
+end = time.time() + 0.8
+while time.time() < end:
+    root.update()
+    time.sleep(0.02)
+logo = app.studio.bar_icon
+if logo is not None:
+    from PIL import Image
+    x, y = logo.winfo_rootx() - root.winfo_rootx(), logo.winfo_rooty() - root.winfo_rooty()
+    w, h = logo.winfo_width(), logo.winfo_height()
+    shot("studio-full", root)
+    im = Image.open(os.path.join(out, f"{version}-studio-full.png")).crop((x - 6, y - 6, x + w + 40, y + h + 6))
+    im.resize((im.width * 4, im.height * 4), Image.NEAREST).save(os.path.join(out, f"{version}-studio-logo-zoom.png"))
+    os.remove(os.path.join(out, f"{version}-studio-full.png"))
 root.destroy()

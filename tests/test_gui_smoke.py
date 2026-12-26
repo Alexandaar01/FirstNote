@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -421,7 +421,7 @@ def test_version_is_shown_in_the_title_and_settings_has_repair(app):
 
 
 def test_window_has_the_firstnote_icon(app):
-    assert getattr(app.root, "_icon_image", None) is not None and app.root._icon_image.width() == 256
+    assert getattr(app.root, "_icon_image", None) is not None and app.root._icon_image.width() == (512 if sys.platform == "darwin" else 256)
 
 
 def test_colour_schemes_apply_live_and_are_remembered(app):
@@ -434,7 +434,7 @@ def test_colour_schemes_apply_live_and_are_remembered(app):
         assert app.header_icon is None and app.header.find_withtag("logo")
     else:
         assert app.header_icon is not None
-    assert app.root._icon_image.width() == 256
+    assert app.root._icon_image.width() == (512 if sys.platform == "darwin" else 256)
     app.prefs.update(custom_accent="#112233", custom_accent2="#445566")
     app.set_palette("custom")
     assert app.c["accent"] == "#112233"
@@ -670,7 +670,8 @@ def test_sound_browser_picks_an_instrument_and_preset(app, monkeypatch):
     groups.selection_set(instruments.CATEGORIES.index("Mallets"))
     groups.event_generate("<<ListboxSelect>>")
     app.root.update()
-    assert [insts.get(i) for i in range(insts.size())] == ["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica", "Tuned cowbell", "Wind-up box", "Handbells", "Ice bells", "Rain chimes", "Wood block", "FM marimba", "Gong"]
+    listed = [insts.get(i) for i in range(insts.size())]
+    assert set(["Bell", "Marimba", "Music box", "Vibraphone", "Xylophone", "Glockenspiel", "Steel drum", "Kalimba", "Tubular bells", "Steel pan", "Chapel bells", "Glass harmonica", "Tuned cowbell", "Wind-up box", "Handbells", "Ice bells", "Rain chimes", "Wood block", "FM marimba", "Gong"]) <= set(listed) and len(listed) == len(set(listed))          # new instruments may join the group; none may vanish or repeat
     insts.selection_set(0)
     insts.event_generate("<<ListboxSelect>>")
     app.root.update()
@@ -2165,3 +2166,215 @@ def test_shift_arrows_move_picked_notes_by_an_octave_or_a_beat(app):
     assert page.move_picked(0, 12) and t.notes[0][:2] == [4, 72]
     assert page.move_picked(4, 0) and t.notes[0][:2] == [8, 72]
     app.studio_sel = set()
+
+
+def test_double_cut_and_clear_tools_and_the_note_count_label(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    studio.toggle_note(t, 0, 60, 4)
+    studio.toggle_note(t, 20, 64, 1)
+    app.studio_sel = {(0, 60), (20, 64)}
+    sel, added = studio.double_octave(t, app.studio_sel, 12)
+    assert added == 2 and {(0, 72), (20, 76)} <= sel and len(t.notes) == 4
+    assert studio.double_octave(t, {(0, 60)}, 12)[1] == 0                    # already there
+    assert studio.double_octave(t, {(0, 72)}, 60)[1] == 0                    # off the keyboard
+    app.studio_sel = {(0, 60), (20, 64)}
+    page.split_picked()
+    assert sorted(n[2] for n in t.notes if n[1] == 60) == [2, 2]            # cut in two
+    assert [n for n in t.notes if n[1] == 64][0][2] == 1                    # too short: stays
+    page.clear_bar(1)
+    assert all(n[0] < 16 for n in t.notes)
+    assert studio.note_label(60) == "C4" and studio.note_label(73) == "C#5"
+    from firstnote.studio_page import group_menu
+    studio.toggle_note(t, 0, 60, 4)
+    app.studio_sel = {(0, 60)}
+    flat = page.roll_menu(types.SimpleNamespace(x=5, y=5))
+    names = [i[0] for i in group_menu(flat) if i]
+    assert "Repeat, double and cut" in names
+    page.draw_track_list() if hasattr(page, "draw_track_list") else None
+
+
+def test_arpeggio_styles_echo_and_stretch(app):
+    app.show_page("studio")
+    app.root.update()
+    t = app.project.tracks[0]
+    t.notes = []
+    for pitch in (60, 64, 67):
+        studio.toggle_note(t, 0, pitch, 4)
+    assert studio.arpeggiate(t, 64, "down") == 1
+    assert [n[1] for n in sorted(t.notes)] == [67, 64, 60]
+    t.notes = []
+    for pitch in (60, 64, 67):
+        studio.toggle_note(t, 0, pitch, 4)
+    assert studio.arpeggiate(t, 64, "updown") == 1
+    assert [n[1] for n in sorted(t.notes)] == [60, 64, 67, 64]               # up, then back down without the top twice
+    assert len({tuple(n[:2]) for n in t.notes}) == 4 and all(n[2] == 1 for n in t.notes)
+    t.notes = []
+    studio.toggle_note(t, 0, 60, 2)
+    assert studio.echo_picked(t, {(0, 60)}, 64) == 2
+    assert [n[0] for n in t.notes] == [0, 2, 4] and t.notes[1][3] < t.notes[0][3] if len(t.notes[0]) > 3 else t.notes[1][3] < 100
+    assert studio.stretch_picked(t, {(0, 60)}, 2, 64) == 1 and t.notes[0][2] == 4
+    assert studio.stretch_picked(t, {(0, 60)}, 0.5, 64) == 1 and t.notes[0][2] == 2
+    assert studio.stretch_picked(t, {(0, 60)}, 100, 3) == 1 and t.notes[0][2] == 3     # never past the end of the song
+
+
+def test_playing_in_the_mixer_view_does_not_trip_over_the_missing_parts_strip(app):
+    """The random-click test found that Play drew the Parts strip even when another view had replaced it (an error box in 0.33.0)."""
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    page.sections.destroy()                                   # the strip's canvas no longer exists
+    page.draw_sections()                                      # must simply do nothing
+    page.play(0, 1, False)
+    page.stop()
+
+
+def test_the_note_count_above_the_sound_name_follows_every_edit(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    page.draw()
+    assert "NOTES" not in page.group_label.cget("text")
+    studio.toggle_note(t, 0, 62, 2)
+    studio.toggle_note(t, 4, 67, 2)
+    page.draw()
+    assert page.group_label.cget("text").endswith("2 NOTES, D4 TO G4")
+    page.clear_bar(0)
+    assert "NOTES" not in page.group_label.cget("text")
+
+
+def test_new_drum_patterns_and_busier_and_sparser_beats(app):
+    app.show_page("studio")
+    app.root.update()
+    from firstnote import drums
+    for name in ("Shuffle", "Garage", "Punk", "Motown", "Second line", "Samba"):
+        rows = studio.DRUM_PRESETS[name]
+        assert all(len(r) == 16 and set(r) <= set("xXo.") and pad in drums.DRUMS for pad, r in rows.items()), name
+    t = next(x for x in app.project.tracks if x.kind == "drums")
+    studio.apply_drum_preset(t, "Rock", app.project.steps)
+    before = sum(1 for r in t.pattern.values() for v in r if v)
+    busy = studio.busier_beat(t, seed=1)
+    assert busy > 0 and sum(1 for r in t.pattern.values() for v in r if v) == before + busy
+    gone = studio.sparser_beat(t)
+    assert gone >= busy and all(v != 3 for r in t.pattern.values() for v in r)
+    assert studio.sparser_beat(t) == 0
+
+
+def test_touching_notes_of_the_same_pitch_can_be_joined(app):
+    app.show_page("studio")
+    app.root.update()
+    t = app.project.tracks[0]
+    t.notes = []
+    studio.toggle_note(t, 0, 60, 2)
+    studio.toggle_note(t, 2, 60, 2)
+    studio.toggle_note(t, 4, 60, 1)
+    studio.toggle_note(t, 8, 60, 2)          # a gap: stays separate
+    studio.toggle_note(t, 2, 64, 2)          # another pitch: untouched
+    assert studio.join_touching(t) == 2
+    assert sorted((n[0], n[1], n[2]) for n in t.notes) == [(0, 60, 5), (2, 64, 2), (8, 60, 2)]
+    assert studio.join_touching(t) == 0
+
+
+def test_chord_names_song_facts_and_the_picked_chord_label(app):
+    assert studio.chord_name([60, 64, 67]) == "C major"
+    assert studio.chord_name([64, 67, 72]) == "C major"                     # an inversion
+    assert studio.chord_name([57, 60, 64]) == "A minor"
+    assert studio.chord_name([55, 59, 62, 65]) == "G 7th"
+    assert studio.chord_name([62, 65, 69, 72]) == "D minor 7th"
+    assert studio.chord_name([60, 63, 66]) == "C diminished"
+    assert studio.chord_name([60, 67]) is None and studio.chord_name([60, 61, 62]) is None
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = app.project.tracks[0]
+    t.notes = []
+    for pitch in (60, 64, 67):
+        studio.toggle_note(t, 0, pitch, 4)
+    app.studio_sel = {(0, 60), (0, 64), (0, 67)}
+    page.draw()
+    assert page.group_label.cget("text").endswith("PICKED: C MAJOR")
+    page.canvas.update_idletasks()
+    assert page.group_label.winfo_reqwidth() <= page.group_label.master.winfo_reqwidth() + 1     # the line must not push the Sounds button out
+    app.studio_sel = set()
+    page.draw()
+    assert "PICKED" not in page.group_label.cget("text") and "NOTES" in page.group_label.cget("text")
+    for k, pitch in enumerate((60, 62, 64, 65, 67, 69, 71, 72)):
+        studio.toggle_note(t, 8 + k * 2, pitch, 2)
+    facts = studio.song_facts(app.project)
+    assert "bar" in facts and "seconds" in facts and "C major" in facts and facts.endswith(".")
+    items = page.sections_menu(types.SimpleNamespace(x=5, y=5))
+    assert any(i and i[0].startswith("Song facts") for i in items)
+
+
+def test_other_tracks_show_faintly_behind_the_notes_and_can_be_turned_off(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    if sum(1 for x in app.project.tracks if x.kind == "melody") < 2:
+        studio.add_track(app.project, "melody", name="Second")
+    melodies = [k for k, x in enumerate(app.project.tracks) if x.kind == "melody"]
+    assert len(melodies) >= 2
+    for k in melodies:
+        app.project.tracks[k].notes = []
+        app.project.tracks[k].mute = False
+    app.studio_selected = melodies[0]
+    studio.toggle_note(app.project.tracks[melodies[0]], 0, 60, 2)
+    studio.toggle_note(app.project.tracks[melodies[1]], 0, 64, 2)
+    studio.toggle_note(app.project.tracks[melodies[1]], 4, 67, 2)
+    app.studio_ghost = True
+    page.draw()
+    with_ghosts = len(page.canvas.find_all())
+    app.studio_ghost = False
+    page.draw()
+    without = len(page.canvas.find_all())
+    assert with_ghosts == without + 2                                          # one faint bar for each note of the other track
+    page.toggle_ghost()
+    assert app.studio_ghost is True
+
+
+def test_the_bars_of_the_picked_notes_can_be_looped(app):
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    app.project.bars = 4
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = next(x for x in app.project.tracks if x.kind == "melody")
+    app.studio_selected = app.project.tracks.index(t)
+    t.notes = []
+    studio.toggle_note(t, 20, 60, 2)          # bar 2
+    studio.toggle_note(t, 40, 64, 2)          # bar 3
+    app.studio_sel = {(20, 60), (40, 64)}
+    seen = []
+    page.stop = lambda: None
+    page.play = lambda f=0, to=None, loop=None: seen.append((f, to, loop))
+    page.loop_picked()
+    assert seen == [(1, 3, True)]
+    app.studio_sel = set()
+    page.loop_picked()
+    assert len(seen) == 1
+
+
+def test_autosave_and_recent_songs_menu(app, tmp_path):
+    from firstnote import studio
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    assert page.recent_items() == []                      # nothing yet
+    studio.toggle_note(app.project.tracks[0], 0, 60)
+    app.project_dirty = True
+    app.autosave_tick()                                   # the timer's job: copy unsaved work
+    assert studio.autosave_time() is not None
+    items = page.recent_items()
+    assert items and "Recover" in items[-1][0]
+    app._build_menu(app.root, items)                      # a real menu (never shown: pop-up menus wait for a click on Windows)
+    app.project_path = str(tmp_path / "a.firstnote")
+    assert page.save_song()                               # saving makes the autosave unneeded and puts the song in Recent
+    assert studio.autosave_time() is None
+    assert [n for n, _ in page.recent_items()] == ["a.firstnote"]

@@ -69,6 +69,8 @@ RELATION_EXPECT = {"moved up a fifth": "7 semitones higher", "moved down a sixth
 RELATION_IF_SAID = {"key change in the middle (second half a tone higher)": "2 semitones higher",
                     "slowing down all the way (each note 3% longer than the last)": "slow",
                     "twice as fast with one wrong note": "twice as fast",
+                    "second half an octave higher": "octave higher",
+                    "speeding up all the way (each note 3% shorter than the last)": "fast",
                     "moved down an octave with two notes left out": "1 octave lower"}
 
 
@@ -80,6 +82,15 @@ def _rebuild_with_pause(base, at, beats):
             t += beats
         out.append(Note(p, t, d * 0.9))
         t += d
+    return out
+
+
+def _rebuild_rests(base):
+    """Like _rebuild, with half a beat of silence after every fourth note."""
+    out, t = [], 0.0
+    for i, (p, d) in enumerate(base):
+        out.append(Note(p, t, d))
+        t += d + (0.5 if i % 4 == 3 else 0.0)
     return out
 
 
@@ -196,6 +207,59 @@ def variants(notes, rng):
     out["a lot of timing wobble (each note 30% longer or shorter)"] = _rebuild([(p, d * rng.uniform(0.7, 1.3)) for p, d in base])
     out["played short and detached (each note a third of its length, then a rest)"] = _rebuild_short(base)
     out["a harmony note added above every fourth note"] = _rebuild_harmony(base)
+    # harder ones (added in 0.34.0)
+    grace = []
+    for i, (p, d) in enumerate(base):
+        if i % 6 == 5 and d >= 0.5:
+            grace.append((p + 2, 0.125))
+            grace.append((p, d - 0.125))
+        else:
+            grace.append((p, d))
+    out["a quick extra note (grace note) before every sixth note"] = _rebuild(grace)
+    hop = rng.randint(2, len(base) - 3)
+    out["one note an octave too high"] = _rebuild([(p + 12 if i == hop else p, d) for i, (p, d) in enumerate(base)])
+    out["last quarter of the tune cut off"] = _rebuild(base[: max(6, len(base) * 3 // 4)])
+    # harder ones (added in 0.35.0)
+    out["every other note only half as long"] = _rebuild([(p, d / 2 if i % 2 else d) for i, (p, d) in enumerate(base)])
+    out["two pick-up notes added before the start"] = _rebuild([(base[0][0], 0.5), (base[1][0], 0.5)] + base)
+    swap = rng.randint(2, len(base) - 4)
+    swapped = list(base)
+    swapped[swap], swapped[swap + 1] = (swapped[swap + 1][0], swapped[swap][1]), (swapped[swap][0], swapped[swap + 1][1])
+    out["two neighbouring notes played in the wrong order"] = _rebuild(swapped)
+    # harder ones (added in 0.36.0)
+    off = set(rng.sample(range(2, len(base) - 2), 3))
+    out["three notes a semitone off"] = _rebuild([(p + rng.choice((-1, 1)) if i in off else p, d) for i, (p, d) in enumerate(base)])
+    q = len(base) // 4
+    out["only the middle half of the tune"] = _rebuild(base[q: len(base) - q]) if len(base) - 2 * q >= 6 else _rebuild(base)
+    out["first two and last two notes cut off"] = _rebuild(base[2:-2])
+    # harder ones (added in 0.37.0)
+    out["a different last note (two semitones higher)"] = _rebuild(base[:-1] + [(base[-1][0] + 2, base[-1][1])])
+    merged, k = [], 0
+    while k < len(base):
+        if k % 8 == 0 and k + 1 < len(base):                      # every eighth note swallows the next one (two notes become one long note)
+            merged.append((base[k][0], base[k][1] + base[k + 1][1]))
+            k += 2
+        else:
+            merged.append(base[k])
+            k += 1
+    out["every eighth note swallows the next one (two notes become one long note)"] = _rebuild(merged)
+    cut = rng.randint(3, len(base) - 6)
+    out["a short phrase played twice in a row"] = _rebuild(base[:cut + 3] + base[cut:cut + 3] + base[cut + 3:])
+    # harder ones (added in 0.38.0)
+    half = len(base) // 2
+    out["second half an octave higher"] = _rebuild(base[:half] + [(p + 12, d) for p, d in base[half:]])
+    out["speeding up all the way (each note 3% shorter than the last)"] = _rebuild([(p, d * 0.97 ** i) for i, (p, d) in enumerate(base)])
+    out["the first note cut off"] = _rebuild(base[1:])
+    # harder ones (added in 0.39.0)
+    mid = len(base) // 2
+    out["one note in the middle held twice as long"] = _rebuild([(p, d * 2 if i == mid else d) for i, (p, d) in enumerate(base)])
+    out["a short rest after every fourth note"] = _rebuild_rests(base)
+    gone = rng.randint(2, len(base) - 8)
+    out["four notes in a row left out"] = _rebuild(base[:gone] + base[gone + 4:])
+    # harder ones (added in 0.40.0)
+    out["every fifth note an octave higher"] = _rebuild([(p + 12 if i % 5 == 4 else p, d) for i, (p, d) in enumerate(base)])
+    out["last three notes dropped a third"] = _rebuild(base[:-3] + [(p - 4, d) for p, d in base[-3:]])
+    out["every note a little shorter then a gap (staccato)"] = _rebuild_short(base)
     return out
 
 

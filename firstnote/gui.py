@@ -45,6 +45,15 @@ THEMES = {
     "ocean": dict(bg="#07121c", card="#0d1d2b", card2="#14293b", text="#e3f1fa", muted="#7d9db3",       # deep blue-green, like the sea at dusk
                   accent="#33c8ff", accent2="#7ee8c0", line="#1d3a50", entry="#08151f", rail="#0a1824",
                   good="#3ecf8e", warn="#f5b74e", bad="#ff5d6c", key_white="#e9f0f6", key_black="#0e1a26"),
+    "rose": dict(bg="#190e14", card="#25151e", card2="#341e2b", text="#f8e9ef", muted="#b393a2",         # deep wine and rose, like a stage curtain
+                 accent="#ff6b9d", accent2="#ffb86b", line="#472a39", entry="#1a0f15", rail="#1f121a",
+                 good="#3ecf8e", warn="#f5b74e", bad="#ff5d6c", key_white="#f4eaee", key_black="#20121a"),
+    "contrast": dict(bg="#000000", card="#0a0a0a", card2="#181818", text="#ffffff", muted="#cfcfcf",       # black and white with strong edges, easy to read for everyone
+                     accent="#ffd400", accent2="#4dd2ff", line="#6a6a6a", entry="#000000", rail="#050505",
+                     good="#3dff8b", warn="#ffd400", bad="#ff7a7a", key_white="#ffffff", key_black="#000000"),
+    "mint": dict(bg="#e3efe9", card="#f5fbf8", card2="#e8f3ee", text="#12261f", muted="#5d7a6e",         # fresh pale green, a calm daylight look
+                 accent="#0e9f77", accent2="#2f6fdd", line="#cfe2d9", entry="#edf6f1", rail="#eaf4ef",
+                 good="#1f9d63", warn="#b97800", bad="#d3384a", key_white="#ffffff", key_black="#1c2a25"),
     "light": dict(bg="#e8eaf0", card="#ffffff", card2="#eef0f6", text="#14171f", muted="#5a6275",
                   accent="#0fa87c", accent2="#3a63e0", line="#d9dde8", entry="#f4f5f9", rail="#f6f7fa",
                   good="#1f9d63", warn="#c98500", bad="#e0384a", key_white="#ffffff", key_black="#232734"),
@@ -93,7 +102,7 @@ def set_window_icon(root, accent="#7c6cff", accent2="#22c1c3"):
             pass
     try:
         from . import icon
-        root._icon_image = tk.PhotoImage(master=root, data=icon.tk_data(accent, accent2))
+        root._icon_image = tk.PhotoImage(master=root, data=icon.tk_data(accent, accent2, 512 if sys.platform == "darwin" else 256))   # the Dock is big and sharp on a Mac
     except Exception:                                                       # no numpy mask file: use the picture as shipped
         try:
             root._icon_image = tk.PhotoImage(file=asset("icon-256.png"))
@@ -402,6 +411,7 @@ class App:
         for ev in ("<Shift-MouseWheel>", "<Shift-Button-4>", "<Shift-Button-5>"):
             self.root.bind_all(ev, self._ignore_sideways)
         self._bind_shortcuts()
+        self._autosave_job = self.root.after(self.AUTOSAVE_MS, self.autosave_tick)
         self.root.bind("<Configure>", self._root_resized, add="+")
         self.root.bind("<KeyPress>", self._on_key, add="+")
         self.root.bind_all("<Button-1>", self._release_focus, add="+")
@@ -460,6 +470,21 @@ class App:
             self.header_icon = tk.PhotoImage(master=self.root, data=icon.tk_data(accent, accent2, self.LOGO_SIZE, tile_only=True))
         except Exception:
             self.header_icon = None
+
+    def logo_canvas(self, parent, size, bg):
+        """A small logo of exactly size x size pixels for any page. On a Mac it is drawn as vector shapes (sharp on Retina screens);
+        elsewhere it is a picture rendered at exactly this size (never a bigger picture shrunk by dropping pixels, which looks pixelated)."""
+        from . import icon, settings
+        accent, accent2 = settings.palette_colors(self.prefs)
+        cv = tk.Canvas(parent, width=size, height=size, bg=bg, bd=0, highlightthickness=0)
+        cv.logo_image = None
+        if sys.platform == "darwin":
+            from . import logo
+            logo.draw(cv, 0, 0, size, accent, accent2)
+        else:
+            cv.logo_image = tk.PhotoImage(master=self.root, data=icon.tk_data(accent, accent2, size, tile_only=True))
+            cv.create_image(0, 0, image=cv.logo_image, anchor="nw")
+        return cv
 
     def refresh_icon(self):
         """Repaint the window icon and the header icon in the current colours."""
@@ -1480,16 +1505,13 @@ class App:
                    kind="primary" if self.prefs.get("theme") == "midnight" else "secondary").pack(side="left")
         FlatButton(row, "Light", lambda: self.set_theme("light"), self,
                    kind="primary" if self.prefs.get("theme") == "light" else "secondary").pack(side="left", padx=(8, 0))
-        row2 = tk.Frame(look, bg=c["card"])
-        row2.pack(anchor="w", pady=(8, 0))
-        FlatButton(row2, "Forest", lambda: self.set_theme("forest"), self,
-                   kind="primary" if self.prefs.get("theme") == "forest" else "secondary").pack(side="left")
-        FlatButton(row2, "Dusk", lambda: self.set_theme("dusk"), self,
-                   kind="primary" if self.prefs.get("theme") == "dusk" else "secondary").pack(side="left", padx=8)
-        FlatButton(row2, "Sand", lambda: self.set_theme("sand"), self,
-                   kind="primary" if self.prefs.get("theme") == "sand" else "secondary").pack(side="left")
-        FlatButton(row2, "Ocean", lambda: self.set_theme("ocean"), self,
-                   kind="primary" if self.prefs.get("theme") == "ocean" else "secondary").pack(side="left", padx=8)
+        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("High contrast", "contrast"))
+        for first in range(0, len(more), 4):                          # four looks to a row, so the page never gets wider than the window
+            rowx = tk.Frame(look, bg=c["card"])
+            rowx.pack(anchor="w", pady=(8, 0))
+            for k, (label, key) in enumerate(more[first:first + 4]):
+                FlatButton(rowx, label, lambda key=key: self.set_theme(key), self,
+                           kind="primary" if self.prefs.get("theme") == key else "secondary").pack(side="left", padx=(0 if k == 0 else 8, 0))
         self.label(look, "Colours (these also colour the app icon, the header and the Dock or taskbar icon while "
                          "FirstNote Studio is open)", "small", wraplength=640).pack(anchor="w", pady=(14, 6))
         from . import settings
@@ -1843,6 +1865,31 @@ class App:
         self.root.bind("<Up>", studio_key(lambda: self.studio.move_picked(0, +1)))
         self.root.bind("<Down>", studio_key(lambda: self.studio.move_picked(0, -1)))
 
+    AUTOSAVE_MS = 45000
+
+    def autosave_tick(self):
+        """Every 45 seconds, copy a song with unsaved changes to the autosave file (the Studio's Recent button offers it back after a crash)."""
+        try:
+            from . import studio
+            proj = getattr(self, "project", None)
+            if proj is not None and getattr(self, "project_dirty", False) and not studio.is_empty(proj):
+                studio.write_autosave(proj)
+        except Exception:                                           # an autosave must never disturb the work
+            pass
+        try:
+            self._autosave_job = self.root.after(self.AUTOSAVE_MS, self.autosave_tick)
+        except tk.TclError:
+            pass
+
+    def remember_studio_recent(self, path):
+        from . import settings
+        values = self.prefs
+        values["studio_recent"] = ([path] + [f for f in values.get("studio_recent", []) if f != path])[:8]
+        try:
+            settings.save(values)
+        except OSError:
+            pass
+
     def remember_recent(self, path):
         from . import settings
         settings.add_recent(self.prefs, path)
@@ -1974,7 +2021,7 @@ class App:
         ("Making a song in FirstNote Studio", [
             "FirstNote Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
             "grid (or pick a preset), and press Play.",
-            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 196 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
+            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 238 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
             "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (29 effects, including Denoise, Auto-tune with a key finder and pitch graph, Harmonizer, Robot voice, Vocoder, Gater, Octaver, Auto-wah and Resonator; up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Comp takes... (when you have two or more recordings) lets you pick the best bar from each take. Presets... opens the Preset menu: 815 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
             "Record a take opens the Record page. It has a mic setup panel (pick the input, set the gain, test the level, use the tuner, count-in and click) and a list of your takes; nothing records until you click Record, and a red banner shows while the microphone is on. Then choose Use in Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit). Right-click a take for clean-up and mic chains.",
             "Pan places each track left or right (mixer strip, Inspector or right-click), and the Volume lane button under the track list opens a volume lane above the piano roll you draw on (click to add points, drag to move, right-click for fade in, fade out and duck). Right-click a track, a note, a mixer strip or a recording for the quick menus (rename, duplicate, humanize, quantize, denoise, normalize, fade, trim, louder, quieter, repeat to fill the song, split). Inspector shows the picked track on the right in a wide window. Settings has Dark, Studio grey, Midnight, Forest and Light looks.",

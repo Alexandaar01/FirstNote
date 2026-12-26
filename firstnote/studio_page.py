@@ -5,6 +5,7 @@ The song lives on the App (app.project) so it is still there when you visit anot
 
 import os
 import time
+import types
 import tkinter as tk
 from tkinter import filedialog, messagebox
 
@@ -53,8 +54,9 @@ def clean_menu(items):
 
 # The roll's right-click menu has many whole-track tools; on a short screen it ran off the bottom. These are folded into sub-menus.
 MENU_GROUPS = (("Move all the notes", ("Move all notes", "Keep notes in the scale")),
-               ("Timing and feel", ("Humanize", "Quantize", "Play the notes backwards", "Make the notes flow", "Make the notes short")),
+               ("Timing and feel", ("Humanize", "Quantize", "Join notes that touch", "Play the notes backwards", "Make the notes flow", "Make the notes short")),
                ("Loudness of all the notes", ("Accent the beats", "Vary the loudness", "Give every note the same loudness")),
+               ("Repeat, double and cut", ("Repeat the picked", "Add the picked", "Cut the picked", "Loop the bars", "Echo the picked", "Make the picked notes twice", "Make the picked notes half", "Take the notes out of bar")),
                ("Make music from your notes", ("Give me a melody idea", "Add a bass line", "Add a harmony", "Turn chords into an arpeggio", "Strum the chords")))
 
 
@@ -164,17 +166,18 @@ class StudioPage:
         bar.pack(fill="x", pady=(0, 8), padx=(0, 6))
         FlatButton(bar, "< Back", a.leave_studio, a, kind="ghost").pack(side="left")
         try:
-            from . import icon, settings
-            accent, accent2 = settings.palette_colors(a.prefs)
-            self.bar_icon = tk.PhotoImage(master=a.root, data=icon.tk_data(accent, accent2)).subsample(8)   # 256 px -> 32 px
-            tk.Label(bar, image=self.bar_icon, bg=c["bg"], bd=0).pack(side="left", padx=(10, 0))
+            self.bar_icon = a.logo_canvas(bar, 32, c["bg"])             # drawn at exactly 32 px (vector on a Mac), never a shrunk big picture
+            self.bar_icon.pack(side="left", padx=(10, 0))
         except Exception:                                               # no icon file: the title is enough
             self.bar_icon = None
         a.label(bar, "FirstNote Studio", "h2").pack(side="left", padx=(8, 12))
         self.name_label = a.label(bar, "", "small")
         self.name_label.pack(side="left")
-        for text, fn in reversed([("New", self.new), ("Open...", self.open_song), ("Save", self.save_song)]):
-            FlatButton(bar, text, fn, a, kind="secondary").pack(side="right", padx=(6, 0))
+        for text, fn in reversed([("New", self.new), ("Open...", self.open_song), ("Recent", None), ("Save", self.save_song)]):
+            btn = FlatButton(bar, text, fn or (lambda: None), a, kind="secondary")
+            btn.pack(side="right", padx=(6, 0))
+            if fn is None:                                           # the Recent button opens a menu where it was pressed
+                btn.command = lambda b=btn: self.recent_menu(b)
         tk.Frame(bar, bg=c["line"], width=1, height=26).pack(side="right", padx=(12, 6))
         for text, fn in reversed([("WAV...", self.export_wav), ("MIDI...", self.export_midi)]):
             FlatButton(bar, text, fn, a, kind="secondary").pack(side="right", padx=(6, 0))
@@ -590,7 +593,7 @@ class StudioPage:
 
     def draw_sections(self):
         cv = getattr(self, "sections", None)
-        if cv is None:
+        if cv is None or not cv.winfo_exists():                    # the strip is gone (another view is showing): nothing to draw
             return
         a, c, p = self.app, self.app.c, self.p
         from .gui import mix
@@ -654,7 +657,8 @@ class StudioPage:
         if part is not None:
             only = [(f"Play only '{part[2]}' (bars {part[0] + 1} to {part[1]})", lambda: (self.stop(), self.play(part[0], part[1], False))),
                     (f"Loop '{part[2]}' again and again", lambda: (self.stop(), self.play(part[0], part[1], True)))] + only
-        items = [(f"Play from bar {bar + 1}", lambda: (self.stop(), self.play(bar)))] + only + switches + fades + [None] + copies + [None] + keys + [None] + items
+        facts = [("Song facts (length, tracks, notes, key)", lambda: self.app.set_status(studio.song_facts(self.p)))]
+        items = [(f"Play from bar {bar + 1}", lambda: (self.stop(), self.play(bar)))] + only + switches + fades + [None] + facts + copies + [None] + keys + [None] + items
         if here is not None:
             items += [None, (f"Remove '{here}' at bar {bar + 1}", lambda: self.section_edit("remove", bar))]
         if self.p.sections:
@@ -848,11 +852,33 @@ class StudioPage:
         kw = PAD_KEY_W if self.track().kind == "drums" else KEY_W
         return steps, kw, (w - kw - 2) / steps
 
+    @staticmethod
+    def note_count_text(t):
+        """'   -   5 NOTES, D4 TO G4' for the line above the sound name (nothing for an empty track)."""
+        if not t.notes:
+            return ""
+        lo, hi = min(n[1] for n in t.notes), max(n[1] for n in t.notes)
+        return f"   -   {len(t.notes)} NOTES, {studio.note_label(lo)} TO {studio.note_label(hi)}"
+
+    def refresh_note_count(self):
+        """Keep the note count in step with edits (it is drawn once with the track card, so every redraw of the roll updates it)."""
+        label = getattr(self, "group_label", None)
+        t = self.track()
+        if label is None or t.kind != "melody":
+            return
+        try:
+            chord = studio.chord_name([n[1] for n in studio.picked_notes(t, getattr(self.app, "studio_sel", set()))])
+            tail = f"   -   PICKED: {chord.upper()}" if chord else self.note_count_text(t)          # the chord replaces the count, so the line never grows wider
+            label.configure(text=self.group_name.upper() + tail)
+        except tk.TclError:
+            self.group_label = None
+
     def draw(self):
         a, c, p = self.app, self.app.c, self.p
         cv = self.canvas
         if cv is None:
             return
+        self.refresh_note_count()
         self.draw_sections()
         self.draw_overview()
         cv.delete("all")
@@ -884,6 +910,16 @@ class StudioPage:
                     cv.create_rectangle(0, y + 1, (x0 - 2) * 0.62, y + self.row_h - 1, fill=c["key_black"], outline="")
                 if pitch % 12 == 0:
                     cv.create_text(x0 - 6, y + self.row_h / 2, text=f"C{pitch // 12 - 1}", anchor="e", font=a.f_small, fill=c["muted"])
+            if getattr(a, "studio_ghost", True):             # the other tracks' notes sit faintly behind this track's, so you can write against them
+                for k, other in enumerate(p.tracks):
+                    if k == a.studio_selected or other.kind != "melody" or other.mute:
+                        continue
+                    faint = mix(track_color(k, other), c["entry"], 0.78)
+                    for n in other.notes:
+                        gs, gr = n[0] - base, a.studio_low + ROWS - 1 - n[1]
+                        if 0 <= gr < ROWS and -n[2] < gs < steps:
+                            cv.create_rectangle(x0 + max(gs, 0) * sw + 1, gr * self.row_h + 3, x0 + min(gs + n[2], steps) * sw - 1, gr * self.row_h + self.row_h - 3,
+                                                fill=faint, outline="")
             for n in t.notes:
                 s, pitch, ln = n[0], n[1], n[2]
                 s -= base
@@ -1078,6 +1114,62 @@ class StudioPage:
         a.set_status("Repeated the picked notes right after themselves.")
         self.draw()
 
+    def echo_picked(self):
+        a, t = self.app, self.track()
+        self.edit()
+        n = studio.echo_picked(t, getattr(a, "studio_sel", set()), self.p.steps)
+        a.set_status(f"Added {n} softer echo notes after the picked notes." if n else "No room for an echo after those notes.")
+        self.draw()
+
+    def stretch_picked(self, factor):
+        a, t = self.app, self.track()
+        self.edit()
+        n = studio.stretch_picked(t, getattr(a, "studio_sel", set()), factor, self.p.steps)
+        a.set_status(f"Made {n} picked notes {'longer' if factor > 1 else 'shorter'}." if n else "Those notes cannot get any " + ("longer." if factor > 1 else "shorter."))
+        self.draw()
+
+    def double_picked(self, shift):
+        a, t = self.app, self.track()
+        sel = getattr(a, "studio_sel", set())
+        self.edit()
+        a.studio_sel, n = studio.double_octave(t, sel, shift)
+        a.set_status(f"Added {n} notes {'an octave above' if shift > 0 else 'an octave below'} the picked ones." if n else "Nothing added: those places are off the keyboard or already hold a note.")
+        self.draw()
+
+    def split_picked(self):
+        a, t = self.app, self.track()
+        self.edit()
+        a.studio_sel, n = studio.split_picked(t, getattr(a, "studio_sel", set()))
+        a.set_status(f"Cut {n} long notes in half." if n else "The picked notes are too short to cut (a note needs at least two steps).")
+        self.draw()
+
+    def clear_bar(self, bar):
+        a, t = self.app, self.track()
+        self.edit()
+        n = studio.clear_bar(t, bar)
+        a.studio_sel = set()
+        a.set_status(f"Took {n} notes out of bar {bar + 1}." if n else f"Bar {bar + 1} has no notes on this track.")
+        self.draw()
+
+    def loop_picked(self):
+        """Play the bars that the picked notes are in, again and again (the first bar they touch to the last)."""
+        a, t = self.app, self.track()
+        got = studio.picked_notes(t, getattr(a, "studio_sel", set()))
+        if not got:
+            a.set_status("Pick some notes first (Shift+click), then loop their bars.")
+            return
+        first = int(min(n[0] for n in got) // 16)
+        last = int(max(n[0] + n[2] - 1e-6 for n in got) // 16) + 1
+        self.stop()
+        self.play(first, min(last, self.p.bars), True)
+        a.set_status(f"Looping bar {first + 1}" + (f" to {last}" if last - first > 1 else "") + " (press Stop to end).")
+
+    def toggle_ghost(self):
+        a = self.app
+        a.studio_ghost = not getattr(a, "studio_ghost", True)
+        a.set_status("The other tracks' notes show faintly behind this track's." if a.studio_ghost else "Only this track's notes show.")
+        self.draw()
+
     def toggle_snap(self):
         a = self.app
         a.studio_snap = not getattr(a, "studio_snap", False)
@@ -1177,7 +1269,9 @@ class StudioPage:
                 inst, preset = instruments.split(t.sound)
                 group, name = instruments.INSTRUMENTS[inst]["cat"], instruments.INSTRUMENTS[inst]["name"]
                 preset = "" if preset == "Default" else preset
-            tk.Label(info, text=group.upper(), font=a.f_small, bg=c["card2"], fg=c["muted"]).pack(anchor="w")
+            self.group_name = group
+            self.group_label = tk.Label(info, text=group.upper() + self.note_count_text(t), font=a.f_small, bg=c["card2"], fg=c["muted"])
+            self.group_label.pack(anchor="w")
             tk.Label(info, text=name + (f"  -  {preset}" if preset else ""), font=a.f_button, bg=c["card2"], fg=c["text"]).pack(anchor="w")
         else:
             tk.Label(info, text="DRUM MACHINE", font=a.f_small, bg=c["card2"], fg=c["muted"]).pack(anchor="w")
@@ -1233,6 +1327,9 @@ class StudioPage:
                       ("Fade in and out", lambda: self.audio_edit(t, "fade")),
                       ("Trim silence at the ends", lambda: self.audio_edit(t, "trim")),
                       ("Reverse", lambda: self.audio_edit(t, "reverse")),
+                      ("Twice as fast (higher)", lambda: self.audio_edit(t, "fast")),
+                      ("Half as fast (lower)", lambda: self.audio_edit(t, "slow")),
+                      ("Remove a steady offset", lambda: self.audio_edit(t, "offset")),
                       ("Louder (+3 dB)", lambda: self.audio_edit(t, "louder")),
                       ("Quieter (-3 dB)", lambda: self.audio_edit(t, "quieter")),
                       ("Repeat to fill the song", lambda: self.audio_edit(t, "loop")),
@@ -1284,7 +1381,16 @@ class StudioPage:
                       None]
             if scale is not None:
                 items += [("New notes snap to the scale: turn off" if getattr(self.app, "studio_snap", False) else "New notes snap to the scale: turn on", self.toggle_snap)]
-            items += [("Repeat the picked notes right after themselves", self.duplicate_picked) if picked else False, None]
+            items += [("Repeat the picked notes right after themselves", self.duplicate_picked) if picked else False,
+                      ("Add the picked notes an octave higher too", lambda: self.double_picked(12)) if picked else False,
+                      ("Add the picked notes an octave lower too", lambda: self.double_picked(-12)) if picked else False,
+                      ("Cut the picked notes in half", self.split_picked) if picked else False,
+                      ("Loop the bars of the picked notes", self.loop_picked) if picked else False,
+                      ("Echo the picked notes (softer copies after them)", self.echo_picked) if picked else False,
+                      ("Make the picked notes twice as long", lambda: self.stretch_picked(2)) if picked else False,
+                      ("Make the picked notes half as long", lambda: self.stretch_picked(0.5)) if picked else False,
+                      (f"Take the notes out of bar {s // 16 + 1}", lambda: self.clear_bar(s // 16)) if 0 <= s < steps else False, None]
+            items += [("Show the other tracks' notes faintly behind these: " + ("turn off" if getattr(self.app, "studio_ghost", True) else "turn on"), self.toggle_ghost), None]
             items += [("Make the rows taller", lambda: self.roll_zoom(+1)) if self.row_h < 22 else False,
                       ("Make the rows shorter", lambda: self.roll_zoom(-1)) if self.row_h > 10 else False, None]
             items += [("Move all notes up a step", lambda: self.track_notes(t, "up")), ("Move all notes down a step", lambda: self.track_notes(t, "down")),
@@ -1292,6 +1398,7 @@ class StudioPage:
                       ("Keep notes in the scale of the Write page", lambda: self.track_notes(t, "scale")) if getattr(self.app, "write_scale", None) is not None and self.app.write_scale.get() != "Off" else False,
                       None, ("Humanize timing (a little off the grid)", lambda: self.track_notes(t, "humanize")),
                       ("Quantize (snap to the grid)", lambda: self.track_notes(t, "quantize")),
+                      ("Join notes that touch (same note, one right after another)", lambda: self.track_notes(t, "join")),
                       ("Play the notes backwards", lambda: self.track_notes(t, "reverse")),
                       ("Make the notes flow (each lasts until the next)", lambda: self.track_notes(t, "legato")),
                       ("Make the notes short and detached", lambda: self.track_notes(t, "staccato")),
@@ -1302,6 +1409,8 @@ class StudioPage:
                       ("Add a bass line on a new track (follows your lowest notes)", self.add_bass_line) if t.notes else False,
                       ("Add a harmony on a new track (a third above)", self.add_harmony),
                       ("Turn chords into an arpeggio (notes one after another)", lambda: self.track_notes(t, "arpeggio")),
+                      ("Turn chords into an arpeggio going down", lambda: self.track_notes(t, "arp_down")),
+                      ("Turn chords into an arpeggio going up and down", lambda: self.track_notes(t, "arp_updown")),
                       ("Strum the chords (notes of a chord start a little apart)", lambda: self.track_notes(t, "strum")),
                       None, ("Clear all notes", lambda: self.track_notes(t, "clear"))]
         else:
@@ -1310,6 +1419,8 @@ class StudioPage:
                       ("Move every hit one step later", lambda: self.track_notes(t, "later")),
                       ("Move every hit one step earlier", lambda: self.track_notes(t, "earlier")),
                       ("Add a few quiet hi-hat hits (ghost notes)", lambda: self.track_notes(t, "ghost")),
+                      ("Make the beat busier (fill the gaps with quiet hits)", lambda: self.track_notes(t, "busier")),
+                      ("Make the beat sparser (take out quiet and off-beat hits)", lambda: self.track_notes(t, "sparser")),
                       None, ("Clear all drum hits", lambda: self.track_notes(t, "clear"))]
         return clean_menu(items)
 
@@ -1361,6 +1472,12 @@ class StudioPage:
         elif what == "trim":
             cut = studio.audio_trim_silence(t)
             self.app.set_status(f"Trimmed {cut:.1f} seconds of quiet from the ends." if cut > 0.01 else "Nothing quiet enough to trim.")
+        elif what in ("fast", "slow"):
+            secs = studio.audio_speed(t, 2.0 if what == "fast" else 0.5)
+            self.app.set_status(f"The recording is now {secs:.1f} seconds long and sounds an octave {'higher' if what == 'fast' else 'lower'}.")
+        elif what == "offset":
+            shift = studio.audio_remove_offset(t)
+            self.app.set_status("Took a steady shift off the recording." if abs(shift) > 1e-4 else "The recording had no steady shift to take off.")
         elif what in ("louder", "quieter"):
             studio.audio_gain(t, 3 if what == "louder" else -3)
             self.app.set_status("Made the recording 3 dB " + what + ".")
@@ -1471,6 +1588,15 @@ class StudioPage:
             studio.quantize_track(t)
         elif what in ("later", "earlier"):
             studio.shift_pattern(t, 1 if what == "later" else -1)
+        elif what == "join":
+            n = studio.join_touching(t)
+            self.app.set_status(f"Joined {n} notes into the notes before them." if n else "No notes touch end to start on the same pitch.")
+        elif what == "busier":
+            n = studio.busier_beat(t)
+            self.app.set_status(f"Made the beat busier: {n} quiet hits added." if n else "The beat is already as busy as it gets.")
+        elif what == "sparser":
+            n = studio.sparser_beat(t)
+            self.app.set_status(f"Made the beat sparser: {n} hits taken out." if n else "There are no quiet or off-beat hi-hat hits to take out.")
         elif what == "ghost":
             n = studio.ghost_hits(t)
             self.app.set_status(f"Added {n} quiet hi-hat hit{'s' if n != 1 else ''}." if n else "There was no room for ghost hits (or no hi-hat steps free).")
@@ -1487,8 +1613,8 @@ class StudioPage:
             studio.even_out_notes(t)
         elif what == "vary":
             studio.vary_velocity(t)
-        elif what == "arpeggio":
-            n = studio.arpeggiate(t, self.p.steps)
+        elif what in ("arpeggio", "arp_down", "arp_updown"):
+            n = studio.arpeggiate(t, self.p.steps, {"arpeggio": "up", "arp_down": "down", "arp_updown": "updown"}[what])
             self.app.set_status(f"Turned {n} chord{'s' if n != 1 else ''} into arpeggios." if n else "There are no chords (three or more notes at the same moment) to turn into arpeggios.")
         elif what == "reverse":
             studio.reverse_notes(t, self.p.steps)
@@ -1974,6 +2100,44 @@ class StudioPage:
         if path:
             self.open_path(path)
 
+    def recent_items(self):
+        """The menu behind the Recent button: the songs opened or saved lately that are still there, and the autosaved work if there is any."""
+        a = self.app
+        items = []
+        for f in [f for f in a.prefs.get("studio_recent", []) if os.path.isfile(f)][:8]:
+            items.append((os.path.basename(f), lambda f=f: self.open_path(f)))
+        stamp = studio.autosave_time()
+        if stamp is not None and a.project_dirty is not None:
+            import time
+            if items:
+                items.append(None)
+            items.append((f"Recover the unsaved work from {time.strftime('%H:%M', time.localtime(stamp))}", self.recover))
+        return items
+
+    def recent_menu(self, widget):
+        items = self.recent_items()
+        if not items:
+            self.app.set_status("No songs yet. Songs you open or save show up here, and so does unsaved work after a crash.")
+            return
+        self.app.popup_menu(items, types.SimpleNamespace(x_root=widget.winfo_rootx(), y_root=widget.winfo_rooty() + widget.winfo_height()))
+
+    def recover(self):
+        """Open the autosaved copy as a new, unsaved song."""
+        from .audio import AudioError
+        a = self.app
+        if not self.ok_to_leave("recover the autosaved work"):
+            return
+        try:
+            proj = studio.load_project(studio.autosave_path())
+        except (AudioError, OSError) as e:
+            messagebox.showerror("Recover", f"The autosaved work could not be opened: {e}")
+            return
+        self.stop()
+        a.project, a.project_path, a.project_dirty = proj, None, True
+        a.studio_undo, a.studio_redo, a.studio_selected, a.studio_page_start = [], [], 0, 0
+        a.show_page("studio")
+        a.set_status("Recovered the autosaved work. Save it to keep it.")
+
     def open_path(self, path):
         from .audio import AudioError
         a = self.app
@@ -1988,6 +2152,7 @@ class StudioPage:
         a.project, a.project_path, a.project_dirty = proj, path, False
         a.studio_undo, a.studio_redo, a.studio_selected, a.studio_page_start = [], [], 0, 0
         a.show_page("studio")
+        a.remember_studio_recent(path)
         a.set_status(f"Opened {os.path.basename(path)}.")
 
     def save_song(self):
@@ -2004,6 +2169,8 @@ class StudioPage:
             messagebox.showerror("Save song", f"The song could not be saved: {e.strerror or e}")
             return False
         a.project_path, a.project_dirty = path, False
+        a.remember_studio_recent(path)
+        studio.clear_autosave()
         self.update_name()
         a.set_status(f"Saved {os.path.basename(path)}.")
         return True

@@ -82,3 +82,39 @@ def test_icon_is_drawn_for_each_size_with_narrow_crisp_edges():
     b = icon.render("#2ee6a8", "#5b8cff", 64)
     assert np.array_equal(a, b)
     assert 2 <= len(set(icon.render("#2ee6a8", "#5b8cff", 16)[..., 3].ravel().tolist())) <= 256
+
+
+def test_no_logo_is_ever_shrunk_or_stretched_from_another_size():
+    """Alex saw a pixelated logo again in an update: a 256 px picture was shrunk with subsample(8), which throws pixels away (and a
+    Retina screen doubles it again). Every logo must be drawn for exactly the size it is shown at (icon.render) or as vector shapes
+    (logo.draw), so no source file may resize a picture with PhotoImage.subsample or .zoom."""
+    import glob
+    import os
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for path in glob.glob(os.path.join(root, "firstnote", "*.py")):
+        text = open(path, encoding="utf-8").read()
+        assert ".subsample(" not in text and ".zoom(" not in text.replace("self.zoom(", "").replace("def zoom(", ""), \
+            f"{os.path.basename(path)} resizes a picture; draw the logo at its real size instead (App.logo_canvas)"
+
+
+def test_the_studio_bar_logo_is_drawn_at_exactly_its_size():
+    import sys
+    import tkinter as tk
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        import pytest
+        pytest.skip("no display available")
+    try:
+        from firstnote import gui
+        app = gui.App.__new__(gui.App)
+        app.root = root
+        app.prefs = {}
+        cv = gui.App.logo_canvas(app, root, 32, "#000000")
+        assert int(cv["width"]) == 32 and int(cv["height"]) == 32
+        if sys.platform != "darwin":
+            assert cv.logo_image.width() == 32 and cv.logo_image.height() == 32       # made for 32 px, not 256 px shrunk
+        else:
+            assert len(cv.find_all()) > 10                                            # vector shapes
+    finally:
+        root.destroy()

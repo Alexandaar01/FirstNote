@@ -18,6 +18,7 @@ DEFAULTS = {
     "learn_kind": "interval",
     "learn_level": 1,
     "recent": [],                      # files you checked lately (names only stay on this computer)
+    "studio_recent": [],               # songs you opened or saved in the Studio lately (names only stay on this computer)
 }
 
 MAX_RECENT = 8

@@ -27,7 +27,7 @@ SCALES = {"Major": (0, 2, 4, 5, 7, 9, 11, 12), "Natural minor": (0, 2, 3, 5, 7, 
 SCALE_LEVELS = {1: ["Major", "Natural minor"], 2: ["Major", "Natural minor", "Harmonic minor", "Dorian", "Mixolydian"], 3: list(SCALES)}
 
 LEVEL_NAMES = {1: "Easy", 2: "Medium", 3: "Hard"}
-EXERCISES = {"interval": "Intervals", "chord": "Chords", "higher": "Higher or lower", "scale": "Scales", "changed": "Changed note"}
+EXERCISES = {"interval": "Intervals", "chord": "Chords", "higher": "Higher or lower", "scale": "Scales", "changed": "Changed note", "tempo": "Tempo"}
 
 
 def _root(rng):
@@ -90,7 +90,23 @@ def changed_question(rng, level=1):
             "notes": notes, "choices": ["Note 1", "Note 2", "Note 3", "Note 4"], "answer": f"Note {spot + 1}"}
 
 
-MAKERS = {"interval": interval_question, "chord": chord_question, "higher": higher_question, "scale": scale_question, "changed": changed_question}
+def tempo_question(rng, level=1):
+    """The same four-note pattern twice, the second time faster or slower. The speed change shrinks with the level (half as fast again,
+    a quarter, then a tenth)."""
+    ratio = {1: 1.5, 2: 1.25, 3: 1.1}[level]
+    faster = rng.random() < 0.5
+    root = _root(rng)
+    pitches = [root + rng.choice((0, 2, 4, 5, 7)) for _ in range(4)]
+    gap1 = 0.5
+    gap2 = gap1 / ratio if faster else gap1 * ratio
+    notes = [[gap1 * i, p, 0.3] for i, p in enumerate(pitches)]
+    start2 = gap1 * 3 + 1.2
+    notes += [[start2 + gap2 * i, p, 0.3] for i, p in enumerate(pitches)]
+    return {"kind": "tempo", "prompt": "The same pattern plays twice. Was the second time faster or slower?",
+            "notes": notes, "choices": ["Faster", "Slower"], "answer": "Faster" if faster else "Slower"}
+
+
+MAKERS = {"tempo": tempo_question, "interval": interval_question, "chord": chord_question, "higher": higher_question, "scale": scale_question, "changed": changed_question}
 
 
 CLUES = {
@@ -105,6 +121,7 @@ CLUES = {
               "Dorian": "minor, but with a lift near the top", "Mixolydian": "major with a bluesy, relaxed ending", "Lydian": "dreamy, floating, a bright fourth note",
               "Phrygian": "dark and Spanish, the second note is very close to the first"},
     "higher": {"Higher": "the second note is above the first", "Lower": "the second note is below the first"},
+    "tempo": {"Faster": "the notes of the second pattern come closer together", "Slower": "the notes of the second pattern are further apart"},
     "changed": {"Note 1": "the first note of the tune", "Note 2": "the second note", "Note 3": "the third note", "Note 4": "the last note"},
 }
 

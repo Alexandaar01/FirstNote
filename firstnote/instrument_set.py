@@ -566,6 +566,19 @@ NEW = {
                        presets={"Deep": dict(spectrum=[1, .1]), "Warm": dict(spectrum=[1, .5, .25]), "Short": dict(release=0.1)}),
     "glide_lead": _voice("Synth leads", "Glide lead", 82, spectrum="saw", floor=1.0, decay=0.0, attack=0.04, release=0.25, unison=[-5, 5], vibrato=(5.5, 14, 0.2),
                          presets={"Soft": dict(attack=0.12), "Plain": dict(vibrato=None), "Wide": dict(unison=[-14, -5, 5, 14])}),
+    # ---- added in 0.44.0
+    "upright_piano": _voice("Keys", "Upright piano", 0, spectrum=[1, .6, .35, .22, .14, .09, .05], stretch=0.0005, decay=1.3, bright=0.5, floor=0.0, attack=0.004, release=0.14, noise=0.04, noise_decay=90,
+                            presets={"Mellow": dict(spectrum=[1, .3, .1]), "Bright": dict(bright=0.8), "Felt": dict(spectrum=[1, .2, .05], decay=1.0)}),
+    "brass_swell": _voice("Brass", "Brass swell", 61, spectrum="saw", floor=1.0, decay=0.0, attack=0.45, release=0.3, open=(1.8, 8, 0.2), res=0.4,
+                          presets={"Slow": dict(attack=0.8), "Quick": dict(attack=0.2), "Bright": dict(open=(3.5, 12, 0.1))}),
+    "male_choir": _voice("Voices", "Male choir", 52, spectrum="saw", floor=1.0, decay=0.0, attack=0.28, release=0.5, unison=[-16, -6, 5, 15], formants=[(f * 0.85, b, g) for f, b, g in AH],
+                         vibrato=(4.8, 12, 0.35), breath=0.012, presets={"Soft": dict(attack=0.5), "Big": dict(unison=[-28, -14, -4, 6, 16, 29]), "Oo": dict(formants=[(f * 0.85, b, g) for f, b, g in OO])}),
+    "female_choir": _voice("Voices", "Female choir", 52, spectrum="saw", floor=1.0, decay=0.0, attack=0.26, release=0.5, unison=[-15, -5, 6, 16], formants=[(f * 1.15, b, g) for f, b, g in AH],
+                           vibrato=(5.4, 12, 0.35), breath=0.012, presets={"Soft": dict(attack=0.5), "Big": dict(unison=[-28, -14, -4, 6, 16, 29]), "Oo": dict(formants=[(f * 1.15, b, g) for f, b, g in OO])}),
+    "vox_lead": _voice("Synth leads", "Vox lead", 85, spectrum="saw", floor=1.0, decay=0.0, attack=0.04, release=0.2, formants=EE, vibrato=(5.5, 14, 0.35), breath=0.01,
+                       presets={"Soft": dict(attack=0.12), "Plain": dict(vibrato=None), "Open": dict(formants=AH)}),
+    "chime_pad": _voice("Synth pads", "Chime pad", 88, ratios=[1, 2.76, 5.4], spectrum=[1, .5, .3], floor=1.0, decay=0.0, attack=0.4, release=0.8, unison=[-5, 5],
+                       presets={"Slow": dict(attack=0.8), "Soft": dict(spectrum=[1, .2, .1]), "Wide": dict(unison=[-13, -5, 5, 13])}),
 }
 
 # Sound groups, in the order the sound browser shows them.

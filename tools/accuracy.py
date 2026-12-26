@@ -274,6 +274,10 @@ def variants(notes, rng):
     out["the first note an octave higher"] = _rebuild([(base[0][0] + 12, base[0][1])] + base[1:])
     out["the last two notes swapped"] = _rebuild(base[:-2] + [base[-1], base[-2]])
     out["every note a sixth longer then a short rest"] = _rebuild_rests([(p, d * 1.15) for p, d in base])
+    # harder ones (added in 0.44.0)
+    out["the second note a whole tone too low"] = _rebuild([(p - 2 if i == 1 else p, d) for i, (p, d) in enumerate(base)])
+    out["the tune played twice in a row"] = _rebuild(base + base)
+    out["every fourth note an octave lower"] = _rebuild([(p - 12 if i % 4 == 3 else p, d) for i, (p, d) in enumerate(base)])
     return out
 
 

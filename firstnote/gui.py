@@ -63,6 +63,9 @@ THEMES = {
     "lavender": dict(bg="#ece6f5", card="#f8f5fd", card2="#efeaf8", text="#211a33", muted="#6e6486",     # a soft lilac daylight look
                      accent="#7a4fd8", accent2="#d0489a", line="#dcd2ee", entry="#f2eefa", rail="#f0ebf9",
                      good="#2a9d62", warn="#b97800", bad="#d3384a", key_white="#ffffff", key_black="#241c36"),
+    "copper": dict(bg="#17110e", card="#211915", card2="#2c221c", text="#f1e6df", muted="#a08b7d",         # a dark warm brown with copper highlights
+                   accent="#e8935a", accent2="#d9658a", line="#3a2c24", entry="#130e0b", rail="#1a130f",
+                   good="#4cc38a", warn="#f5b74e", bad="#ff6a6a", key_white="#f1e6df", key_black="#1a130f"),
     "light": dict(bg="#e8eaf0", card="#ffffff", card2="#eef0f6", text="#14171f", muted="#5a6275",
                   accent="#0fa87c", accent2="#3a63e0", line="#d9dde8", entry="#f4f5f9", rail="#f6f7fa",
                   good="#1f9d63", warn="#c98500", bad="#e0384a", key_white="#ffffff", key_black="#232734"),
@@ -1514,7 +1517,7 @@ class App:
                    kind="primary" if self.prefs.get("theme") == "midnight" else "secondary").pack(side="left")
         FlatButton(row, "Light", lambda: self.set_theme("light"), self,
                    kind="primary" if self.prefs.get("theme") == "light" else "secondary").pack(side="left", padx=(8, 0))
-        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("High contrast", "contrast"))
+        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("High contrast", "contrast"))
         for first in range(0, len(more), 4):                          # four looks to a row, so the page never gets wider than the window
             rowx = tk.Frame(look, bg=c["card"])
             rowx.pack(anchor="w", pady=(8, 0))

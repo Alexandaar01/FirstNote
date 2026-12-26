@@ -761,3 +761,19 @@ def test_freezing_a_track_makes_a_recording_and_mutes_the_original():
     empty = studio.Track("E", "melody", notes=[])
     p2 = studio.Project(120, 2, [empty])
     assert studio.freeze_track(p2, 0) is None
+
+
+def test_double_song_plays_everything_again_after_itself():
+    p = studio.new_project()
+    studio.set_bars(p, 2)
+    mel = next(t for t in p.tracks if t.kind == "melody")
+    mel.notes = [[0, 60, 2], [20, 64, 4]]
+    studio.section_set(p, 0, "Verse")
+    drum = next(t for t in p.tracks if t.kind == "drums")
+    drum.pattern["kick"] = [1] + [0] * 31
+    assert studio.double_song(p) == 4 and p.bars == 4
+    assert sorted(n[0] for n in mel.notes) == [0, 20, 32, 52] and len(drum.pattern["kick"]) == 64 and drum.pattern["kick"][32] == 1
+    assert [x[0] for x in p.sections] == [0, 2]
+    studio.set_bars(p, 32)
+    assert studio.double_song(p) == 0
+    assert studio.double_song(studio.new_project()) == 0                    # an empty song is left alone

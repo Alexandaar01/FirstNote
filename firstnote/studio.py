@@ -809,6 +809,22 @@ def pick_where(t, first=None, last=None):
     return {(n[0], n[1]) for n in t.notes if (first is None or n[0] >= first) and (last is None or n[0] < last)}
 
 
+def pick_some(t, what):
+    """Pick a share of the notes: "high" (the upper half by pitch), "low" (the lower half), "beats" (notes that start on a beat) or
+    "alternate" (every second note in time order). Returns the picked set."""
+    notes = sorted(t.notes)
+    if not notes:
+        return set()
+    if what in ("high", "low"):
+        mid = (min(n[1] for n in notes) + max(n[1] for n in notes)) / 2.0
+        return {(n[0], n[1]) for n in notes if (n[1] > mid if what == "high" else n[1] < mid)}
+    if what == "beats":
+        return {(n[0], n[1]) for n in notes if n[0] % 4 == 0}
+    if what == "alternate":
+        return {(n[0], n[1]) for i, n in enumerate(notes) if i % 2 == 0}
+    return set()
+
+
 def copy_notes(t, sel):
     """What a copy remembers: the picked notes, with their steps counted from the first one."""
     got = picked_notes(t, sel)

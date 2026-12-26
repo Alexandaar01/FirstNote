@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.43.0: Tempo ear training, pick some of the notes, Lavender look
+
+A sixth Learn exercise (was the second pattern faster or slower), quick ways to pick the high, low, on-the-beat or every-second notes, a new Lavender look, a faint cool glow low in the icon, 6 instruments and 60 presets (256 and 1,941 in all); the accuracy test now has 67 kinds of change (3,148 of 3,216 found, 0 of 90 false alarms, 2 of 200 in the 3,000-song library). Checked before release: automated tests, the accuracy tests, the random-click test, the self-check, and the app was started on GitHub's Mac, Windows, Linux and Ubuntu computers; Windows was tested on GitHub's Windows computers only, not on a personal PC.
+
 ## 0.42.0: shorten pauses, noise gate, Peach look
 
 Recordings can have their long pauses shortened and the quiet bits silenced (a noise gate). A tune can be slid a beat later with the end wrapping round to the start. A new Peach look, a faint pearly glow on the icon, 6 instruments and 60 presets (250 and 1,881 in all); the accuracy test now has 64 kinds of change (3,004 of 3,072 found, 0 of 90 false alarms, 2 of 200 in the 3,000-song library). Checked before release: automated tests, the accuracy tests, the random-click test, the self-check, and the app was started on GitHub's Mac, Windows, Linux and Ubuntu computers; Windows was tested on GitHub's Windows computers only, not on a personal PC.

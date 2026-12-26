@@ -106,3 +106,18 @@ def test_cheat_sheet_has_a_clue_for_every_answer_and_never_names_the_right_one()
             assert [l.split(":")[0] for l in lines] == names and all(len(l.split(": ", 1)[1]) > 8 for l in lines)
     assert len(learn.cheat_sheet("higher")) == 2 and len(learn.cheat_sheet("changed")) == 4
     assert set(learn.CLUES["interval"]) == {n for n, _ in learn.INTERVALS}
+
+
+def test_tempo_questions_change_only_the_speed_and_get_harder():
+    import random
+    for level, ratio in ((1, 1.5), (2, 1.25), (3, 1.1)):
+        rng = random.Random(level)
+        for _ in range(20):
+            q = learn.tempo_question(rng, level)
+            a, b = q["notes"][:4], q["notes"][4:]
+            assert [n[1] for n in a] == [n[1] for n in b]                      # the same notes both times
+            gap_a, gap_b = a[1][0] - a[0][0], b[1][0] - b[0][0]
+            assert abs(max(gap_a, gap_b) / min(gap_a, gap_b) - ratio) < 1e-9
+            assert q["answer"] == ("Faster" if gap_b < gap_a else "Slower") and q["choices"] == ["Faster", "Slower"]
+    assert learn.render(learn.question("tempo", 2, random.Random(1))).size > 0
+    assert len(learn.cheat_sheet("tempo")) == 2 and "tempo" in learn.EXERCISES

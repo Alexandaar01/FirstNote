@@ -1372,6 +1372,8 @@ class StudioPage:
                 self.last_step = step
             picked = getattr(self.app, "studio_sel", set())
             items += [("Pick every note", lambda: self.pick("all")), ("Pick the notes in the first bar on show", lambda: self.pick("bar")),
+                      ("Pick some of the notes", [("The high notes (upper half)", lambda: self.pick("high")), ("The low notes (lower half)", lambda: self.pick("low")),
+                                                  ("The notes on the beat", lambda: self.pick("beats")), ("Every second note", lambda: self.pick("alternate"))]),
                       ("Make the picked notes grow louder (crescendo)", lambda: self.ramp_picked(50, 112)) if picked else False,
                       ("Make the picked notes grow softer (decrescendo)", lambda: self.ramp_picked(112, 50)) if picked else False,
                       ("Copy the picked notes", lambda: self.copy_picked()) if picked else False,
@@ -1546,7 +1548,10 @@ class StudioPage:
         if t.kind != "melody":
             return
         start = a.studio_page_start * 16
-        a.studio_sel = (studio.pick_where(t) if what == "all" else studio.pick_where(t, start, start + 16) if what == "bar" else set())
+        if what in ("high", "low", "beats", "alternate"):
+            a.studio_sel = studio.pick_some(t, what)
+        else:
+            a.studio_sel = (studio.pick_where(t) if what == "all" else studio.pick_where(t, start, start + 16) if what == "bar" else set())
         n = len(a.studio_sel)
         a.set_status("Picked %d note%s. Ctrl+C copies, Ctrl+X cuts, Delete removes, the arrow keys move them." % (n, "" if n == 1 else "s")
                      if n else "No notes picked. Shift+click a note to pick it.")

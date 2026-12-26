@@ -990,6 +990,22 @@ def audio_split(p, k, at=None, sr=SR):
     return new
 
 
+def freeze_track(p, k, sr=SR):
+    """Turn a melody or drums track into a recording of how it sounds now, on a new track right after it, and mute the original (its notes
+    stay, so Undo or un-muting brings everything back). Returns the new track, or None if it can't be done."""
+    t = p.tracks[k]
+    if t.kind not in ("melody", "drums") or len(p.tracks) >= MAX_TRACKS or (t.kind == "melody" and not t.notes):
+        return None
+    y = render_track(p, t, sr)
+    if not len(y) or not float(abs(y).max()) > 0:
+        return None
+    new = Track(f"{t.name} (frozen)", "audio", audio=y.astype(np.float32))
+    new.volume, new.pan = t.volume, t.pan
+    t.mute = True
+    p.tracks.insert(k + 1, new)
+    return new
+
+
 def audio_loop(p, t, sr=SR):
     """Repeat a recording until it fills the whole song. Returns how many times it now plays (1 when it already fills the song)."""
     import numpy as np

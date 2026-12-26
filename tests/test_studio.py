@@ -669,3 +669,26 @@ def test_autosave_writes_and_recovers(tmp_path, monkeypatch):
     assert back.tracks[0].notes
     studio.clear_autosave()
     assert studio.autosave_time() is None
+
+
+def test_time_stretch_keeps_pitch_and_pitch_shift_keeps_length():
+    import numpy as np
+    sr = studio.SR
+    x = np.arange(sr * 2) / sr
+    y = (0.4 * np.sin(2 * np.pi * 220 * x)).astype(np.float32)
+
+    def pitch(z):
+        z = z[sr // 4:sr // 4 + sr]
+        return np.argmax(np.abs(np.fft.rfft(z * np.hanning(len(z))))) * sr / len(z)
+
+    for factor in (0.8, 1.25):
+        t = studio.Track("R", "audio", audio=y.copy())
+        secs = studio.audio_time_stretch(t, factor)
+        assert abs(secs - 2 * factor) < 0.05 and abs(pitch(t.audio) - 220) < 3
+        assert np.isfinite(t.audio).all() and np.abs(t.audio).max() < 0.6
+    t = studio.Track("R", "audio", audio=y.copy())
+    studio.audio_pitch_shift(t, 12)
+    assert len(t.audio) == len(y) and abs(pitch(t.audio) - 440) < 4
+    tiny = studio.Track("T", "audio", audio=np.zeros(10, np.float32))
+    studio.audio_time_stretch(tiny, 2.0)
+    studio.audio_pitch_shift(tiny, 1)

@@ -1327,8 +1327,13 @@ class StudioPage:
                       ("Fade in and out", lambda: self.audio_edit(t, "fade")),
                       ("Trim silence at the ends", lambda: self.audio_edit(t, "trim")),
                       ("Reverse", lambda: self.audio_edit(t, "reverse")),
-                      ("Twice as fast (higher)", lambda: self.audio_edit(t, "fast")),
-                      ("Half as fast (lower)", lambda: self.audio_edit(t, "slow")),
+                      ("Speed and pitch", [("Slower, same pitch (25% longer)", lambda: self.audio_edit(t, "stretch_long")),
+                                           ("Faster, same pitch (20% shorter)", lambda: self.audio_edit(t, "stretch_short")),
+                                           ("Pitch up a semitone", lambda: self.audio_edit(t, "pitch_up")),
+                                           ("Pitch down a semitone", lambda: self.audio_edit(t, "pitch_down")),
+                                           None,
+                                           ("Twice as fast (higher, like a tape)", lambda: self.audio_edit(t, "fast")),
+                                           ("Half as fast (lower, like a tape)", lambda: self.audio_edit(t, "slow"))]),
                       ("Remove a steady offset", lambda: self.audio_edit(t, "offset")),
                       ("Louder (+3 dB)", lambda: self.audio_edit(t, "louder")),
                       ("Quieter (-3 dB)", lambda: self.audio_edit(t, "quieter")),
@@ -1475,6 +1480,12 @@ class StudioPage:
         elif what in ("fast", "slow"):
             secs = studio.audio_speed(t, 2.0 if what == "fast" else 0.5)
             self.app.set_status(f"The recording is now {secs:.1f} seconds long and sounds an octave {'higher' if what == 'fast' else 'lower'}.")
+        elif what in ("stretch_long", "stretch_short"):
+            secs = studio.audio_time_stretch(t, 1.25 if what == "stretch_long" else 0.8)
+            self.app.set_status(f"The recording is now {secs:.1f} seconds long and still the same pitch.")
+        elif what in ("pitch_up", "pitch_down"):
+            studio.audio_pitch_shift(t, 1 if what == "pitch_up" else -1)
+            self.app.set_status("Moved the recording a semitone " + ("up" if what == "pitch_up" else "down") + ". It is the same length.")
         elif what == "offset":
             shift = studio.audio_remove_offset(t)
             self.app.set_status("Took a steady shift off the recording." if abs(shift) > 1e-4 else "The recording had no steady shift to take off.")

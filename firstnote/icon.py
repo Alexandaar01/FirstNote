@@ -94,6 +94,8 @@ def render(accent, accent2, size=256, tile_only=False):
     rgb = rgb * (1 - cool) + np.array([70.0, 110.0, 200.0]) * cool
     streak = np.exp(-(((x + y * 0.9 - 520.0) / 55.0) ** 2))[..., None] * (1.0 - np.clip((y - TILE[1]) / 420.0, 0.0, 1.0))[..., None] * 0.05 * body[..., None]     # a soft diagonal reflection, like glass
     rgb = rgb * (1 - streak) + 255.0 * streak
+    side = np.exp(-np.maximum(tile_distance(x, y) + 3.0, 0.0) / 7.0)[..., None] * np.clip(1.0 - (x - TILE[0]) / 140.0, 0.0, 1.0)[..., None] * 0.08 * body[..., None]     # a thin coloured light along the left edge, as if from a lamp beside the tile
+    rgb = rgb * (1 - side) + rim_colour * side
     vignette = np.clip(np.hypot(x - 512.0, y - 512.0) / 520.0 - 0.55, 0.0, 1.0)[..., None] * 0.18 * body[..., None]      # the tile's corners fall off a little darker, so the middle draws the eye
     rgb = rgb * (1 - vignette)
     glow = np.exp(-np.maximum(mark_distance(x, y), 0.0) / 55.0)[..., None] * 0.16 * body[..., None]     # a soft glow of the mark's colours on the tile round it

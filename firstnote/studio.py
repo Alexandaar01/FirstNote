@@ -954,6 +954,29 @@ def audio_reverse(t):
     t.audio = np.ascontiguousarray(np.asarray(t.audio)[::-1])
 
 
+def audio_speed(t, factor):
+    """Play the recording faster (factor above 1) or slower (below 1), like a tape: the pitch changes with the speed. Returns the new length in seconds."""
+    import numpy as np
+    y = np.asarray(t.audio, np.float64)
+    factor = min(max(float(factor), 0.25), 4.0)
+    n = max(1, int(len(y) / factor))
+    if len(y) < 2:
+        return len(y) / SR
+    t.audio = np.interp(np.linspace(0, len(y) - 1, n), np.arange(len(y)), y).astype(np.float32)
+    return n / SR
+
+
+def audio_remove_offset(t):
+    """Take away a steady shift of the whole recording above or below zero (it wastes loudness and makes clicks). Returns the shift that was taken off."""
+    import numpy as np
+    y = np.asarray(t.audio, np.float64)
+    if not len(y):
+        return 0.0
+    shift = float(y.mean())
+    t.audio = (y - shift).astype(np.float32)
+    return shift
+
+
 def audio_fade(t, fade_in=0.05, fade_out=0.15, sr=SR):
     """A short fade at the start and a longer one at the end (stops clicks and abrupt endings)."""
     import numpy as np
@@ -1376,6 +1399,36 @@ def _wav_bytes(samples):
         w.setframerate(SR)
         w.writeframes((np.clip(samples, -1, 1) * 32767).astype("<i2").tobytes())
     return buf.getvalue()
+
+
+def autosave_path():
+    """Where the song that is being worked on is copied every so often, so a crash or a power cut does not lose it."""
+    from .library import data_dir
+    return os.path.join(data_dir(), "studio-autosave" + EXTENSION)
+
+
+def write_autosave(p):
+    """Save a copy of the song to the autosave file. Returns True when it was written (a problem with the disk is never worth an error)."""
+    try:
+        save_project(p, autosave_path())
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def autosave_time():
+    """When the autosave file was written (seconds since 1970), or None when there is none."""
+    try:
+        return os.path.getmtime(autosave_path())
+    except OSError:
+        return None
+
+
+def clear_autosave():
+    try:
+        os.remove(autosave_path())
+    except OSError:
+        pass
 
 
 def save_project(p, path):

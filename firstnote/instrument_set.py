@@ -514,6 +514,19 @@ NEW = {
                          presets={"Slow": dict(attack=0.3), "Plain": dict(vibrato=None), "Wide": dict(unison=[-16, -6, 6, 16])}),
     "growl_bass": _voice("Bass", "Growl bass", 38, spectrum="saw", floor=1.0, decay=0.0, attack=0.01, release=0.08, unison=[-12, 0, 12], open=(3, 4, 0.2), res=1.0,
                          presets={"Soft": dict(open=(2, 3, 0.25)), "Tight": dict(release=0.04), "Wide": dict(unison=[-20, -8, 8, 20])}),
+    # ---- added in 0.40.0
+    "gamelan": _voice("Mallets", "Gamelan", 14, ratios=[1, 2.3, 4.1, 6.2], spectrum=[1, .6, .35, .2], decay=2.4, bright=0.35, floor=0.0, attack=0.001, release=0.3,
+                      presets={"Short": dict(decay=4.5), "Long": dict(decay=1.2), "Soft": dict(bright=0.15)}),
+    "balafon": _voice("Mallets", "Balafon", 12, ratios=[1, 3.9, 9.0], spectrum=[1, .4, .12], decay=5.0, bright=0.3, floor=0.0, attack=0.001, release=0.1, noise=0.08, noise_decay=90,
+                      presets={"Short": dict(decay=8.0), "Long": dict(decay=2.8), "Bright": dict(bright=0.6)}),
+    "bansuri": _voice("Woodwinds", "Bansuri", 75, spectrum=[1, .12, .2, .05], floor=1.0, decay=0.0, attack=0.07, release=0.15, vibrato=(5.0, 10, 0.4), breath=0.05,
+                      presets={"Soft": dict(attack=0.12), "Plain": dict(vibrato=None), "Airy": dict(breath=0.1)}),
+    "nyckelharpa": _voice("Strings", "Nyckelharpa", 110, spectrum="saw", floor=1.0, decay=0.0, attack=0.06, release=0.15, unison=[-4, 4], vibrato=(5.0, 8, 0.4), open=(2.4, 10, 0.12), breath=0.01,
+                          presets={"Soft": dict(attack=0.14), "Plain": dict(vibrato=None), "Bright": dict(open=(4, 14, 0.08))}),
+    "farfisa": _voice("Keys", "Farfisa organ", 16, spectrum=[1, .7, .55, .4, .3, .2], floor=1.0, decay=0.0, attack=0.008, release=0.04, vibrato=(6.0, 8, 0.0), gain=0.85,
+                      presets={"Soft": dict(spectrum=[1, .3, .2]), "Reedy": dict(spectrum=[1, .9, .7, .5, .4, .3]), "Slow vibrato": dict(vibrato=(4.5, 14, 0.0))}),
+    "pizzicato_bass": _string("Bass", "Pizzicato bass", 45, 0.9, 0.5, "bass", pick=0.3, excite=3, body_mix=0.7, release=0.1,
+                              presets={"Soft": dict(soft=0.7), "Bright": dict(soft=0.3), "Long": dict(ring=1.5)}),
 }
 
 # Sound groups, in the order the sound browser shows them.

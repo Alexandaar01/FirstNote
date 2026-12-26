@@ -411,6 +411,7 @@ class App:
         for ev in ("<Shift-MouseWheel>", "<Shift-Button-4>", "<Shift-Button-5>"):
             self.root.bind_all(ev, self._ignore_sideways)
         self._bind_shortcuts()
+        self._autosave_job = self.root.after(self.AUTOSAVE_MS, self.autosave_tick)
         self.root.bind("<Configure>", self._root_resized, add="+")
         self.root.bind("<KeyPress>", self._on_key, add="+")
         self.root.bind_all("<Button-1>", self._release_focus, add="+")
@@ -1864,6 +1865,31 @@ class App:
         self.root.bind("<Up>", studio_key(lambda: self.studio.move_picked(0, +1)))
         self.root.bind("<Down>", studio_key(lambda: self.studio.move_picked(0, -1)))
 
+    AUTOSAVE_MS = 45000
+
+    def autosave_tick(self):
+        """Every 45 seconds, copy a song with unsaved changes to the autosave file (the Studio's Recent button offers it back after a crash)."""
+        try:
+            from . import studio
+            proj = getattr(self, "project", None)
+            if proj is not None and getattr(self, "project_dirty", False) and not studio.is_empty(proj):
+                studio.write_autosave(proj)
+        except Exception:                                           # an autosave must never disturb the work
+            pass
+        try:
+            self._autosave_job = self.root.after(self.AUTOSAVE_MS, self.autosave_tick)
+        except tk.TclError:
+            pass
+
+    def remember_studio_recent(self, path):
+        from . import settings
+        values = self.prefs
+        values["studio_recent"] = ([path] + [f for f in values.get("studio_recent", []) if f != path])[:8]
+        try:
+            settings.save(values)
+        except OSError:
+            pass
+
     def remember_recent(self, path):
         from . import settings
         settings.add_recent(self.prefs, path)
@@ -1995,7 +2021,7 @@ class App:
         ("Making a song in FirstNote Studio", [
             "FirstNote Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
             "grid (or pick a preset), and press Play.",
-            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 232 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
+            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 238 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
             "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (29 effects, including Denoise, Auto-tune with a key finder and pitch graph, Harmonizer, Robot voice, Vocoder, Gater, Octaver, Auto-wah and Resonator; up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Comp takes... (when you have two or more recordings) lets you pick the best bar from each take. Presets... opens the Preset menu: 815 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
             "Record a take opens the Record page. It has a mic setup panel (pick the input, set the gain, test the level, use the tuner, count-in and click) and a list of your takes; nothing records until you click Record, and a red banner shows while the microphone is on. Then choose Use in Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit). Right-click a take for clean-up and mic chains.",
             "Pan places each track left or right (mixer strip, Inspector or right-click), and the Volume lane button under the track list opens a volume lane above the piano roll you draw on (click to add points, drag to move, right-click for fade in, fade out and duck). Right-click a track, a note, a mixer strip or a recording for the quick menus (rename, duplicate, humanize, quantize, denoise, normalize, fade, trim, louder, quieter, repeat to fill the song, split). Inspector shows the picked track on the right in a wide window. Settings has Dark, Studio grey, Midnight, Forest and Light looks.",

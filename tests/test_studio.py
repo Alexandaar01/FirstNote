@@ -640,3 +640,32 @@ def test_a_fade_out_brings_the_end_of_the_song_down_to_silence_and_is_saved(tmp_
     path = str(tmp_path / "f.firstnote")
     studio.save_project(p, path)
     assert studio.load_project(path).fade == 1 and studio.copy_project(p).fade == 1
+
+
+def test_audio_speed_and_offset():
+    import numpy as np
+    y = (np.sin(np.arange(8000) * 0.05) * 0.3 + 0.2).astype(np.float32)
+    t = studio.Track("Rec", "audio", audio=y.copy())
+    shift = studio.audio_remove_offset(t)
+    assert abs(shift - 0.2) < 0.01 and abs(float(t.audio.mean())) < 1e-4
+    t = studio.Track("Rec", "audio", audio=y.copy())
+    studio.audio_speed(t, 2.0)
+    assert abs(len(t.audio) - 4000) <= 1
+    studio.audio_speed(t, 0.5)
+    assert abs(len(t.audio) - 8000) <= 2
+    assert studio.audio_speed(studio.Track("E", "audio", audio=np.zeros(1, np.float32)), 2.0) >= 0
+
+
+def test_autosave_writes_and_recovers(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    monkeypatch.setattr("os.path.expanduser", lambda p: str(tmp_path) if p.startswith("~") else p)
+    studio.clear_autosave()
+    assert studio.autosave_time() is None
+    p = studio.new_project()
+    studio.toggle_note(p.tracks[0], 0, 60)
+    assert studio.write_autosave(p) and studio.autosave_time() is not None
+    back = studio.load_project(studio.autosave_path())
+    assert back.tracks[0].notes
+    studio.clear_autosave()
+    assert studio.autosave_time() is None

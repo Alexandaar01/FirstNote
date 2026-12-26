@@ -692,3 +692,17 @@ def test_time_stretch_keeps_pitch_and_pitch_shift_keeps_length():
     tiny = studio.Track("T", "audio", audio=np.zeros(10, np.float32))
     studio.audio_time_stretch(tiny, 2.0)
     studio.audio_pitch_shift(tiny, 1)
+
+
+def test_upside_down_swaps_high_and_low_and_fit_matches_the_song():
+    import numpy as np
+    t = studio.Track("M", "melody", notes=[[0, 60, 1], [1, 64, 1], [2, 67, 1], [3, 72, 1]])
+    assert studio.invert_notes(t) == 4
+    assert sorted(n[1] for n in t.notes) == [60, 65, 68, 72]            # the lowest and highest note swap places
+    assert [n[1] for n in sorted(t.notes)] == [72, 68, 65, 60]
+    assert studio.invert_notes(studio.Track("E", "melody", notes=[])) == 0
+    p = studio.new_project()
+    sr = studio.SR
+    rec = studio.Track("R", "audio", audio=(0.3 * np.sin(np.arange(sr * 2) * 0.05)).astype(np.float32))
+    f = studio.audio_fit_to_song(p, rec)
+    assert abs(len(rec.audio) / sr - p.bars * 16 * p.step_seconds) < 0.1 and f > 0

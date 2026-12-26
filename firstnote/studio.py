@@ -624,6 +624,32 @@ def reverse_notes(t, steps):
     t.notes.sort()
 
 
+def invert_notes(t):
+    """Turn the melody upside down: every pitch moves to the same distance on the other side of the track's middle (its lowest and
+    highest note swap places). Returns how many notes changed pitch."""
+    if not t.notes:
+        return 0
+    mid = (min(n[1] for n in t.notes) + max(n[1] for n in t.notes)) / 2.0
+    changed = 0
+    for n in t.notes:
+        new = int(round(2 * mid - n[1]))
+        changed += new != n[1]
+        n[1] = max(0, min(127, new))
+    t.notes.sort()
+    return changed
+
+
+def audio_fit_to_song(p, t, sr=SR):
+    """Stretch (or squeeze) a recording, keeping its pitch, so it lasts exactly as long as the song. Returns the factor used."""
+    total = p.bars * 16 * p.step_seconds
+    now = len(t.audio) / sr if t.audio is not None else 0.0
+    if now < 0.2 or total <= 0:
+        return 1.0
+    factor = min(max(total / now, 0.25), 4.0)
+    t.audio = stretch_samples(t.audio, factor, sr)
+    return factor
+
+
 def articulate_notes(t, how, steps):
     """Change how connected the notes are. "legato": each note lasts until the next one starts (the last one keeps its length).
     "staccato": each note becomes half as long (never shorter than a quarter of a step)."""

@@ -72,7 +72,8 @@ RELATION_IF_SAID = {"key change in the middle (second half a tone higher)": "2 s
                     "second half an octave higher": "octave higher",
                     "speeding up all the way (each note 3% shorter than the last)": "fast",
                     "moved down an octave with two notes left out": "1 octave lower",
-                    "every note a quarter longer": "slow"}
+                    "every note a quarter longer": "slow",
+                    "every note a sixth longer then a short rest": "slow"}
 
 
 def _rebuild_with_pause(base, at, beats):
@@ -269,6 +270,10 @@ def variants(notes, rng):
     out["the first three notes an octave lower"] = _rebuild([(p - 12 if i < 3 else p, d) for i, (p, d) in enumerate(base)])
     out["one note in the middle repeated"] = _rebuild(base[:mid] + [base[mid]] + base[mid:])
     out["every sixth note a semitone sharp"] = _rebuild([(p + 1 if i % 6 == 5 else p, d) for i, (p, d) in enumerate(base)])
+    # harder ones (added in 0.43.0)
+    out["the first note an octave higher"] = _rebuild([(base[0][0] + 12, base[0][1])] + base[1:])
+    out["the last two notes swapped"] = _rebuild(base[:-2] + [base[-1], base[-2]])
+    out["every note a sixth longer then a short rest"] = _rebuild_rests([(p, d * 1.15) for p, d in base])
     return out
 
 

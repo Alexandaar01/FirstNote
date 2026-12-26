@@ -553,6 +553,19 @@ NEW = {
                       presets={"Soft": dict(attack=0.16), "Bright": dict(spectrum=[1, .9, .7, .5, .35, .2]), "Plain": dict(vibrato=None)}),
     "soft_sax": _voice("Woodwinds", "Soft sax", 65, spectrum=[1, .35, .25, .12, .06], floor=1.0, decay=0.0, attack=0.07, release=0.14, vibrato=(5.2, 10, 0.4), breath=0.04,
                        presets={"Soft": dict(attack=0.14), "Plain": dict(vibrato=None), "Warm": dict(spectrum=[1, .2, .1])}),
+    # ---- added in 0.43.0
+    "analog_pad": _voice("Synth pads", "Analog pad", 89, spectrum="saw", floor=1.0, decay=0.0, attack=0.3, release=0.6, unison=[-11, 0, 11], open=(1.4, 2, 0.3),
+                         presets={"Slow": dict(attack=0.6), "Bright": dict(open=(2.8, 4, 0.2)), "Wide": dict(unison=[-20, -8, 8, 20])}),
+    "ice_pad": _voice("Synth pads", "Ice pad", 91, ratios=[1, 2.0, 3.01, 4.0], spectrum=[1, .5, .35, .2], floor=1.0, decay=0.0, attack=0.35, release=0.7, unison=[-6, 6],
+                      presets={"Slow": dict(attack=0.7), "Soft": dict(spectrum=[1, .2, .1]), "Wide": dict(unison=[-14, -5, 5, 14])}),
+    "fm_bell": _voice("Mallets", "FM bell", 14, fm=(3.5, 1.6, 6.0), spectrum="sine", decay=2.6, floor=0.0, attack=0.002, release=0.3,
+                      presets={"Short": dict(decay=1.2), "Long": dict(decay=4.5), "Soft": dict(fm=(3.5, 0.8, 3.0))}),
+    "funk_bass": _voice("Bass", "Funk bass", 36, spectrum="saw", floor=0.2, decay=5.0, attack=0.003, release=0.06, open=(7, 9, 0.12), res=0.5,
+                        presets={"Tight": dict(decay=8.0), "Round": dict(open=(3, 6, 0.2)), "Snap": dict(open=(10, 12, 0.08))}),
+    "dub_bass": _voice("Bass", "Dub bass", 38, spectrum=[1, .35, .1], floor=1.0, decay=0.0, attack=0.02, release=0.25, gain=1.0,
+                       presets={"Deep": dict(spectrum=[1, .1]), "Warm": dict(spectrum=[1, .5, .25]), "Short": dict(release=0.1)}),
+    "glide_lead": _voice("Synth leads", "Glide lead", 82, spectrum="saw", floor=1.0, decay=0.0, attack=0.04, release=0.25, unison=[-5, 5], vibrato=(5.5, 14, 0.2),
+                         presets={"Soft": dict(attack=0.12), "Plain": dict(vibrato=None), "Wide": dict(unison=[-14, -5, 5, 14])}),
 }
 
 # Sound groups, in the order the sound browser shows them.

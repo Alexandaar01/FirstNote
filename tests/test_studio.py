@@ -735,3 +735,11 @@ def test_sliding_the_tune_wraps_round_and_keeps_every_note():
     studio.rotate_notes(t, -4, 32)
     assert sorted(n[0] for n in t.notes) == [0, 8, 30]
     studio.rotate_notes(studio.Track("E", "melody", notes=[]), 4, 32)
+
+
+def test_pick_some_chooses_high_low_beat_and_alternate_notes():
+    t = studio.Track("M", "melody", notes=[[0, 60, 1], [1, 64, 1], [4, 72, 1], [6, 67, 1]])
+    assert studio.pick_some(t, "high") == {(4, 72), (6, 67)} and studio.pick_some(t, "low") == {(0, 60), (1, 64)}
+    assert studio.pick_some(t, "beats") == {(0, 60), (4, 72)}
+    assert studio.pick_some(t, "alternate") == {(0, 60), (4, 72)}
+    assert studio.pick_some(studio.Track("E", "melody", notes=[]), "high") == set() and studio.pick_some(t, "nothing") == set()

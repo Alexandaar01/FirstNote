@@ -725,3 +725,13 @@ def test_shorten_gaps_and_noise_gate():
     assert np.abs(t.audio[:sr]).max() > 0.3
     short = studio.Track("S", "audio", audio=np.zeros(100, np.float32))
     assert studio.audio_shorten_gaps(short) == 0.0 and studio.audio_gate(studio.Track("E", "audio", audio=np.zeros(0, np.float32))) == 0.0
+
+
+def test_sliding_the_tune_wraps_round_and_keeps_every_note():
+    t = studio.Track("M", "melody", notes=[[0, 60, 2], [8, 62, 1], [30, 64, 4]])
+    studio.rotate_notes(t, 4, 32)
+    assert sorted(n[0] for n in t.notes) == [2, 4, 12] and len(t.notes) == 3
+    assert all(n[0] + n[2] <= 32 for n in t.notes)                      # a note never runs past the end of the song
+    studio.rotate_notes(t, -4, 32)
+    assert sorted(n[0] for n in t.notes) == [0, 8, 30]
+    studio.rotate_notes(studio.Track("E", "melody", notes=[]), 4, 32)

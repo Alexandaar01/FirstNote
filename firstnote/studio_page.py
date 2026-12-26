@@ -53,7 +53,7 @@ def clean_menu(items):
 
 
 # The roll's right-click menu has many whole-track tools; on a short screen it ran off the bottom. These are folded into sub-menus.
-MENU_GROUPS = (("Move all the notes", ("Move all notes", "Keep notes in the scale", "Turn the tune upside down")),
+MENU_GROUPS = (("Move all the notes", ("Move all notes", "Keep notes in the scale", "Turn the tune upside down", "Slide the tune later")),
                ("Timing and feel", ("Humanize", "Quantize", "Join notes that touch", "Play the notes backwards", "Make the notes flow", "Make the notes short")),
                ("Loudness of all the notes", ("Accent the beats", "Vary the loudness", "Give every note the same loudness")),
                ("Repeat, double and cut", ("Repeat the picked", "Add the picked", "Cut the picked", "Loop the bars", "Echo the picked", "Make the picked notes twice", "Make the picked notes half", "Take the notes out of bar")),
@@ -1409,6 +1409,7 @@ class StudioPage:
                       ("Join notes that touch (same note, one right after another)", lambda: self.track_notes(t, "join")),
                       ("Play the notes backwards", lambda: self.track_notes(t, "reverse")),
                       ("Turn the tune upside down (high becomes low)", lambda: self.track_notes(t, "invert")),
+                      ("Slide the tune later by a beat (wraps round)", lambda: self.track_notes(t, "rotate")),
                       ("Make the notes flow (each lasts until the next)", lambda: self.track_notes(t, "legato")),
                       ("Make the notes short and detached", lambda: self.track_notes(t, "staccato")),
                       ("Accent the beats (louder on the beat, softer between)", lambda: self.track_notes(t, "accent")),
@@ -1642,6 +1643,9 @@ class StudioPage:
             self.app.set_status(f"Turned {n} chord{'s' if n != 1 else ''} into arpeggios." if n else "There are no chords (three or more notes at the same moment) to turn into arpeggios.")
         elif what == "reverse":
             studio.reverse_notes(t, self.p.steps)
+        elif what == "rotate":
+            studio.rotate_notes(t, 4, self.p.steps)
+            self.app.set_status("Slid every note a beat later. Notes that ran off the end came round to the start.")
         elif what == "invert":
             n = studio.invert_notes(t)
             self.app.set_status(f"Turned the tune upside down ({n} notes changed pitch)." if n else "The notes are all the same pitch, so there is nothing to turn.")

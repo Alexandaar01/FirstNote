@@ -624,6 +624,17 @@ def reverse_notes(t, steps):
     t.notes.sort()
 
 
+def rotate_notes(t, by, steps):
+    """Slide every note `by` steps later (earlier when negative) and wrap what falls off the end round to the start, so the tune
+    keeps all its notes and loops the same way. `steps` is the song's length in steps."""
+    if not steps:
+        return
+    for n in t.notes:
+        n[0] = _num((n[0] + by) % steps)
+        n[2] = _num(min(n[2], steps - n[0]))
+    t.notes.sort()
+
+
 def invert_notes(t):
     """Turn the melody upside down: every pitch moves to the same distance on the other side of the track's middle (its lowest and
     highest note swap places). Returns how many notes changed pitch."""
